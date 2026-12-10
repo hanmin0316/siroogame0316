@@ -1,0 +1,54 @@
+using System;
+using UnityEngine;
+
+namespace IdleGacha.Core
+{
+    /// <summary>저장되는 진행 상황. 필드를 추가해도 예전 저장은 기본값으로 읽힙니다.</summary>
+    [Serializable]
+    public class SaveData
+    {
+        public double gold;
+        public long diamonds;
+        public int stage = 1;
+        public int bestStage = 1;
+        public int weaponLevel;
+        public long lastSaveUtcTicks; // 오프라인 보상 계산용
+    }
+
+    /// <summary>PlayerPrefs 에 JSON 으로 저장합니다. (프로토타입용, 나중에 서버 저장으로 교체 가능)</summary>
+    public static class SaveSystem
+    {
+        const string Key = "idlegacha_save_v1";
+
+        public static SaveData Load()
+        {
+            if (!PlayerPrefs.HasKey(Key)) return new SaveData();
+            try
+            {
+                var data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key));
+                if (data == null) return new SaveData();
+                if (data.stage < 1) data.stage = 1;
+                if (data.bestStage < data.stage) data.bestStage = data.stage;
+                return data;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("저장 데이터를 읽지 못해 새로 시작합니다: " + e.Message);
+                return new SaveData();
+            }
+        }
+
+        public static void Save(SaveData data)
+        {
+            data.lastSaveUtcTicks = DateTime.UtcNow.Ticks;
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+        }
+
+        public static void Delete()
+        {
+            PlayerPrefs.DeleteKey(Key);
+            PlayerPrefs.Save();
+        }
+    }
+}

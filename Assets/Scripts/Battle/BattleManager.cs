@@ -1,0 +1,211 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using IdleGacha.Content;
+using IdleGacha.Core;
+using IdleGacha.Data;
+using UnityEngine;
+
+namespace IdleGacha.Battle
+{
+    /// <summary>
+    /// 자동 전투 진행. 파티를 배치하고, 컨텐츠(IBattleContent)가 주는 웨이브를 순서대로 소환합니다.
+    /// 웨이브를 모두 깨면 content.OnCleared(), 파티가 전멸하면 content.OnFailed() 를 부릅니다.
+    /// </summary>
+    public class BattleManager : MonoBehaviour
+    {
+        // 화면 배치 (세로 화면 기준, 월드 좌표)
+        static readonly Vector2[] HeroSlots =
+        {
+            new Vector2(-2.0f, 1.6f),  // 주인공 (앞줄)
+            new Vector2(-3.6f, 3.4f),
+            new Vector2(-3.8f, 1.0f),
+            new Vector2(-3.6f, -1.2f),
+        };
+        const float MonsterSpawnX = 4.8f;
+        const float FieldTop = 4.2f;
+        const float FieldBottom = -1.8f;
+
+        public bool IsRunning { get; private set; }
+        public IBattleContent Content { get; private set; }
+        public int WaveIndex { get; private set; }
+
+        /// <summary>(컨텐츠 제목, 현재 웨이브 1부터, 전체 웨이브, 보스 웨이브 여부)</summary>
+        public event Action<string, int, int, bool> WaveStarted;
+        public event Action<bool> BattleEnded; // true = 승리
+
+        GameManager game;
+        readonly List<Unit> heroes = new List<Unit>();
+        readonly List<HeroData> heroData = new List<HeroData>();
+        readonly List<Unit> monsters = new List<Unit>();
+
+        public void Init(GameManager owner)
+        {
+            game = owner;
+            var party = game.Config.party;
+            for (int i = 0; i < party.Count; i++)
+            {
+                var data = party[i];
+                var go = new GameObject("Hero_" + data.id);
+                go.transform.SetParent(transform, false);
+                var unit = go.AddComponent<Unit>();
+                unit.isHealer = data.role == HeroRole.Healer;
+                unit.attackInterval = data.attackInterval;
+                unit.attackRange = data.attackRange;
+                unit.moveSpeed = data.moveSpeed;
+                unit.Setup(this, Team.Hero, data.displayName, data.color, data.size, false);
+                unit.homePosition = Slot(i);
+                unit.Died += OnHeroDied;
+                heroes.Add(unit);
+                heroData.Add(data);
+            }
+            RefreshPartyStats();
+        }
+
+        static Vector2 Slot(int index)
+        {
+            if (index < HeroSlots.Length) return HeroSlots[index];
+            // 영웅이 4명보다 많아지면 뒤쪽에 추가 배치
+            return new Vector2(-4.6f, FieldBottom + (index - HeroSlots.Length) * 1.5f);
+        }
+
+        /// <summary>무기 레벨에 맞춰 파티 능력치를 다시 계산합니다.</summary>
+        public void RefreshPartyStats()
+        {
+            double atkMul = game.WeaponAttackMultiplier;
+            double hpMul = game.WeaponHpMultiplier;
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                heroes[i].SetStats(heroData[i].maxHp * hpMul, heroData[i].attack * atkMul);
+            }
+        }
+
+        public void StartContent(IBattleContent content)
+        {
+            StopAllCoroutines();
+            foreach (var m in monsters)
+            {
+                if (m != null) Destroy(m.gameObject);
+            }
+            monsters.Clear();
+
+            foreach (var h in heroes) h.ResetForBattle(h.homePosition);
+
+            Content = content;
+            WaveIndex = 0;
+            IsRunning = true;
+            StartCoroutine(SpawnWave(0.6f));
+        }
+
+        IEnumerator SpawnWave(float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (!IsRunning) yield break;
+
+            var spawns = Content.BuildWave(WaveIndex);
+            for (int i = 0; i < spawns.Count; i++)
+            {
+                float t = spawns.Count == 1 ? 0.5f : i / (float)(spawns.Count - 1);
+                var pos = new Vector2(MonsterSpawnX + UnityEngine.Random.Range(0f, 0.8f), Mathf.Lerp(FieldTop, FieldBottom, t));
+                SpawnMonster(spawns[i], pos);
+            }
+            WaveStarted?.Invoke(Content.Title, WaveIndex + 1, Content.WaveCount, Content.IsBossWave(WaveIndex));
+        }
+
+        void SpawnMonster(MonsterSpawn spawn, Vector2 position)
+        {
+            var data = spawn.data;
+            var go = new GameObject("Monster_" + data.id);
+            go.transform.SetParent(transform, false);
+            go.transform.position = position;
+            var unit = go.AddComponent<Unit>();
+            unit.attackInterval = data.attackInterval;
+            unit.attackRange = data.attackRange * Mathf.Max(1f, spawn.sizeScale * 0.7f);
+            unit.moveSpeed = data.moveSpeed;
+            unit.isBoss = spawn.isBoss;
+            unit.goldReward = spawn.gold;
+            string label = spawn.isBoss ? "[보스] " + data.displayName : data.displayName;
+            unit.Setup(this, Team.Monster, label, data.color, data.size * spawn.sizeScale, true);
+            unit.maxHp = data.maxHp * spawn.hpScale;
+            unit.attack = data.attack * spawn.attackScale;
+            unit.ResetForBattle(position);
+            unit.Died += OnMonsterDied;
+            monsters.Add(unit);
+        }
+
+        void OnMonsterDied(Unit monster)
+        {
+            monsters.Remove(monster);
+            game.AddGold(monster.goldReward);
+            if (!IsRunning || monsters.Count > 0) return;
+
+            WaveIndex++;
+            if (WaveIndex >= Content.WaveCount)
+            {
+                IsRunning = false;
+                StartCoroutine(EndBattle(true));
+            }
+            else
+            {
+                StartCoroutine(SpawnWave(0.5f));
+            }
+        }
+
+        void OnHeroDied(Unit hero)
+        {
+            if (!IsRunning) return;
+            foreach (var h in heroes)
+            {
+                if (h.IsAlive) return;
+            }
+            IsRunning = false;
+            StartCoroutine(EndBattle(false));
+        }
+
+        IEnumerator EndBattle(bool victory)
+        {
+            BattleEnded?.Invoke(victory);
+            yield return new WaitForSeconds(victory ? 1.0f : 2.0f);
+            var content = Content;
+            if (victory) content.OnCleared();
+            else content.OnFailed();
+        }
+
+        public Unit FindNearestEnemy(Unit self)
+        {
+            var list = self.team == Team.Hero ? monsters : heroes;
+            Unit best = null;
+            float bestDist = float.MaxValue;
+            Vector2 pos = self.transform.position;
+            foreach (var u in list)
+            {
+                if (u == null || !u.IsAlive) continue;
+                float d = ((Vector2)u.transform.position - pos).sqrMagnitude;
+                if (d < bestDist)
+                {
+                    bestDist = d;
+                    best = u;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>체력 비율이 가장 낮은 다친 아군. 다친 아군이 없으면 null.</summary>
+        public Unit FindHealTarget(Unit self)
+        {
+            var list = self.team == Team.Hero ? heroes : monsters;
+            Unit best = null;
+            float bestRatio = 0.95f;
+            foreach (var u in list)
+            {
+                if (u == null || !u.IsAlive) continue;
+                if (u.HpRatio < bestRatio)
+                {
+                    bestRatio = u.HpRatio;
+                    best = u;
+                }
+            }
+            return best;
+        }
+    }
+}

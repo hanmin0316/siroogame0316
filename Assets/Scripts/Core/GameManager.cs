@@ -1,0 +1,215 @@
+using System;
+using IdleGacha.Battle;
+using IdleGacha.Content;
+using IdleGacha.Data;
+using IdleGacha.UI;
+using UnityEngine;
+
+namespace IdleGacha.Core
+{
+    public enum UpgradeResult { Success, Fail, NotEnoughGold, MaxLevel }
+
+    /// <summary>
+    /// 게임 전체를 묶는 관리자. 데이터 로드, 저장, 재화, 무기 강화, 스테이지 진행, 오프라인 보상을 담당합니다.
+    /// 씬에 아무것도 없어도 Bootstrap 이 자동으로 만들어 줍니다.
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        public GameConfig Config { get; private set; }
+        public SaveData Save { get; private set; }
+        public BattleManager Battle { get; private set; }
+        public UIManager UI { get; private set; }
+
+        /// <summary>골드, 무기, 스테이지 등이 바뀌면 호출 (UI 갱신용)</summary>
+        public event Action Changed;
+
+        const float AutoSaveInterval = 10f;
+        float autoSaveTimer;
+
+        public double WeaponAttackMultiplier => Config.weapon.AttackMultiplier(Save.weaponLevel);
+        public double WeaponHpMultiplier => Config.weapon.HpMultiplier(Save.weaponLevel);
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instance = this;
+
+            Application.targetFrameRate = 60;
+            Screen.orientation = ScreenOrientation.Portrait;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+            Config = GameConfig.LoadOrDefault();
+            Save = SaveSystem.Load();
+
+            SetupCamera();
+            SetupBackground();
+
+            Battle = new GameObject("Battle").AddComponent<BattleManager>();
+            Battle.transform.SetParent(transform, false);
+            Battle.Init(this);
+
+            UI = new GameObject("UI").AddComponent<UIManager>();
+            UI.transform.SetParent(transform, false);
+            UI.Init(this);
+        }
+
+        void Start()
+        {
+            GrantOfflineReward();
+            StartStage();
+        }
+
+        void Update()
+        {
+            autoSaveTimer += Time.unscaledDeltaTime;
+            if (autoSaveTimer >= AutoSaveInterval) SaveNow();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveNow();
+            else GrantOfflineReward(); // 앱으로 돌아왔을 때도 방치 보상
+        }
+
+        void OnApplicationQuit() => SaveNow();
+
+        public void SaveNow()
+        {
+            autoSaveTimer = 0f;
+            if (Save != null) SaveSystem.Save(Save);
+        }
+
+        // ---------- 재화 ----------
+
+        public void AddGold(double amount)
+        {
+            if (amount <= 0) return;
+            Save.gold += amount;
+            Changed?.Invoke();
+        }
+
+        public void AddDiamonds(long amount)
+        {
+            if (amount <= 0) return;
+            Save.diamonds += amount;
+            Changed?.Invoke();
+        }
+
+        // ---------- 무기 강화 ----------
+
+        public double UpgradeCost => Config.weapon.Cost(Save.weaponLevel);
+        public float UpgradeSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel);
+        public bool IsWeaponMaxLevel => Save.weaponLevel >= Config.weapon.maxLevel;
+
+        public UpgradeResult TryUpgradeWeapon()
+        {
+            if (IsWeaponMaxLevel) return UpgradeResult.MaxLevel;
+            double cost = UpgradeCost;
+            if (Save.gold < cost) return UpgradeResult.NotEnoughGold;
+
+            Save.gold -= cost;
+            bool success = UnityEngine.Random.value < UpgradeSuccessRate;
+            if (success)
+            {
+                Save.weaponLevel++;
+                Battle.RefreshPartyStats();
+            }
+            SaveNow();
+            Changed?.Invoke();
+            return success ? UpgradeResult.Success : UpgradeResult.Fail;
+        }
+
+        // ---------- 스테이지 ----------
+
+        public void StartStage()
+        {
+            Battle.StartContent(new StageContent(this, Save.stage));
+            Changed?.Invoke();
+        }
+
+        public void OnStageCleared()
+        {
+            Save.stage++;
+            if (Save.stage > Save.bestStage) Save.bestStage = Save.stage;
+            SaveNow();
+            StartStage();
+        }
+
+        public void OnStageFailed()
+        {
+            UI.Toast("패배! 무기를 강화하고 다시 도전해요", new Color(1f, 0.5f, 0.5f));
+            StartStage();
+        }
+
+        // ---------- 방치 보상 ----------
+
+        /// <summary>현재 스테이지에서 1초에 버는 골드 추정치 (오프라인 보상 기준).</summary>
+        public double IdleGoldPerSecond()
+        {
+            double avg = 0;
+            foreach (var m in Config.monsters) avg += m.goldReward;
+            avg /= Mathf.Max(1, Config.monsters.Count);
+            return avg * Config.stageTable.GoldScale(Save.stage) * Config.offlineKillsPerMinute / 60.0;
+        }
+
+        void GrantOfflineReward()
+        {
+            if (Save.lastSaveUtcTicks <= 0) return;
+            double seconds = (DateTime.UtcNow - new DateTime(Save.lastSaveUtcTicks, DateTimeKind.Utc)).TotalSeconds;
+            if (seconds < Config.offlineMinSeconds) return;
+            seconds = Math.Min(seconds, Config.offlineMaxHours * 3600.0);
+
+            double reward = Math.Floor(IdleGoldPerSecond() * seconds);
+            SaveNow(); // 같은 시간에 대해 두 번 받지 않도록 기준 시각을 지금으로
+            if (reward <= 0) return;
+
+            UI.ShowOfflineReward(reward, seconds, () => AddGold(reward));
+        }
+
+        /// <summary>개발용: 진행 상황 초기화.</summary>
+        public void ResetProgress()
+        {
+            SaveSystem.Delete();
+            Save = new SaveData();
+            Battle.RefreshPartyStats();
+            SaveNow();
+            StartStage();
+        }
+
+        // ---------- 화면 ----------
+
+        static void SetupCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+            {
+                var go = new GameObject("Main Camera");
+                go.tag = "MainCamera";
+                cam = go.AddComponent<Camera>();
+            }
+            cam.orthographic = true;
+            cam.orthographicSize = 9.6f; // 1080x1920 세로 화면에서 가로 약 10.8칸
+            cam.transform.position = new Vector3(0f, 0f, -10f);
+            cam.transform.rotation = Quaternion.identity;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.10f, 0.11f, 0.16f);
+        }
+
+        void SetupBackground()
+        {
+            var ground = new GameObject("Ground").AddComponent<SpriteRenderer>();
+            ground.sprite = SpriteFactory.Square;
+            ground.color = new Color(0.16f, 0.24f, 0.18f);
+            ground.sortingOrder = -10;
+            ground.transform.SetParent(transform, false);
+            ground.transform.position = new Vector3(0f, 1.2f, 0f);
+            ground.transform.localScale = new Vector3(30f, 8.4f, 1f);
+        }
+    }
+}
