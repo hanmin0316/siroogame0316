@@ -23,8 +23,9 @@ namespace IdleGacha.Core
         public UIManager UI { get; private set; }
         public DailyDungeonManager DailyDungeon { get; private set; }
         public WeekendDungeonManager WeekendDungeon { get; private set; }
+        public RaidManager Raid { get; private set; }
 
-        /// <summary>지금 기본 사냥이 아닌 던전(요일/주말)을 도는 중인지.</summary>
+        /// <summary>지금 기본 사냥이 아닌 던전(요일/주말/레이드)을 도는 중인지.</summary>
         public bool IsInDungeon => Battle != null && Battle.Content != null && !(Battle.Content is StageContent);
 
         /// <summary>골드, 무기, 스테이지 등이 바뀌면 호출 (UI 갱신용)</summary>
@@ -53,6 +54,7 @@ namespace IdleGacha.Core
             Save = SaveSystem.Load();
             DailyDungeon = new DailyDungeonManager(this);
             WeekendDungeon = new WeekendDungeonManager(this);
+            Raid = new RaidManager(this);
 
             SetupCamera();
             SetupBackground();
@@ -116,6 +118,15 @@ namespace IdleGacha.Core
             if (amount <= 0 || string.IsNullOrEmpty(id)) return;
             SaveData.Set(Save.materials, id, GetMaterial(id) + amount);
             Changed?.Invoke();
+        }
+
+        /// <summary>던전/레이드를 포기하고 사냥으로 돌아가요 (입장 횟수는 쓰지 않음). 나왔으면 true.</summary>
+        public bool LeaveDungeon()
+        {
+            if (DailyDungeon.IsInDungeon) return DailyDungeon.Leave();
+            if (WeekendDungeon.IsInDungeon) return WeekendDungeon.Leave();
+            if (Raid.IsInRaid) return Raid.Leave();
+            return false;
         }
 
         // ---------- 무기 강화 ----------

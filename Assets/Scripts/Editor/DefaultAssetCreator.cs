@@ -12,6 +12,7 @@ namespace IdleGacha.EditorTools
         const string DataFolder = "Assets/Resources/Data";
         const string DungeonFolder = "Assets/Resources/Data/DailyDungeons";
         const string WeekendFolder = "Assets/Resources/Data/WeekendDungeons";
+        const string RaidFolder = "Assets/Resources/Data/Raid";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -53,6 +54,11 @@ namespace IdleGacha.EditorTools
             }
             Write(config.weekendDungeons, WeekendFolder);
 
+            // 레이드: Data/Raid 폴더에 보스와 레이드 설정을 저장
+            EnsureFolder(DataFolder, "Raid");
+            Write(config.raid.boss, RaidFolder);
+            Write(config.raid, RaidFolder);
+
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
             AssetDatabase.SaveAssets();
@@ -82,7 +88,7 @@ namespace IdleGacha.EditorTools
 
         [MenuItem(DayMenu + "실제 날짜로", false, 0)] static void DayReal() => SetDay(null);
         [MenuItem(DayMenu + "토요일 (다이아 던전)", false, 20)] static void DaySat() => SetDay(System.DayOfWeek.Saturday);
-        [MenuItem(DayMenu + "일요일 (골드 던전)", false, 21)] static void DaySun() => SetDay(System.DayOfWeek.Sunday);
+        [MenuItem(DayMenu + "일요일 (골드 던전 · 레이드 정산일)", false, 21)] static void DaySun() => SetDay(System.DayOfWeek.Sunday);
         [MenuItem(DayMenu + "월요일", false, 40)] static void DayMon() => SetDay(System.DayOfWeek.Monday);
         [MenuItem(DayMenu + "화요일", false, 41)] static void DayTue() => SetDay(System.DayOfWeek.Tuesday);
         [MenuItem(DayMenu + "수요일", false, 42)] static void DayWed() => SetDay(System.DayOfWeek.Wednesday);
@@ -110,9 +116,85 @@ namespace IdleGacha.EditorTools
             var game = GameManager.Instance;
             game.Save.dailyDungeonEntriesUsed = 0;
             game.WeekendDungeon.ResetForTesting();
+            game.Raid.ResetEntriesForTesting();
             game.SaveNow();
-            game.UI.Toast("던전 입장 횟수와 이번 주 다이아 한도를 되돌렸어요", Color.white);
-            Debug.Log("던전 입장 횟수와 다이아 주간 한도를 되돌렸어요.");
+            game.UI.Toast("던전·레이드 입장 횟수와 이번 주 다이아 한도를 되돌렸어요", Color.white);
+            Debug.Log("던전·레이드 입장 횟수와 다이아 주간 한도를 되돌렸어요.");
+        }
+
+        // ---------- 테스트 레이드 ----------
+
+        const string RaidMenu = "IdleGacha/테스트 레이드/";
+
+        [MenuItem(RaidMenu + "스테이지 조건 무시 (바로 열기)", false, 0)]
+        static void ToggleRaidUnlock()
+        {
+            RaidManager.DebugIgnoreUnlock = !RaidManager.DebugIgnoreUnlock;
+            string msg = RaidManager.DebugIgnoreUnlock
+                ? "테스트: 스테이지가 낮아도 레이드가 열려요 (다시 누르면 꺼져요)"
+                : "테스트: 레이드 스테이지 조건을 다시 켰어요";
+            Debug.Log(msg);
+            RefreshRaid(msg);
+        }
+
+        [MenuItem(RaidMenu + "스테이지 조건 무시 (바로 열기)", true)]
+        static bool ToggleRaidUnlockValidate()
+        {
+            Menu.SetChecked(RaidMenu + "스테이지 조건 무시 (바로 열기)", RaidManager.DebugIgnoreUnlock);
+            return true;
+        }
+
+        [MenuItem(RaidMenu + "이번 주 입장 횟수 되돌리기", false, 20)]
+        static void RaidResetEntries()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Raid.ResetEntriesForTesting();
+            RefreshRaid("레이드 입장 횟수를 되돌렸어요");
+        }
+
+        [MenuItem(RaidMenu + "남은 시간 3초로 (빨리 끝내기)", false, 21)]
+        static void RaidSkipTime()
+        {
+            if (!PlayingGame(out var game)) return;
+            if (!game.Raid.IsInRaid)
+            {
+                Debug.Log("레이드 전투 중에 눌러 주세요.");
+                return;
+            }
+            game.Raid.SkipTimeForTesting(3f);
+        }
+
+        [MenuItem(RaidMenu + "시즌 점수 +5000 (순위 올려 보기)", false, 22)]
+        static void RaidAddScore()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Raid.AddSeasonScoreForTesting(5000);
+            RefreshRaid("이번 시즌 레이드 점수 +5000");
+        }
+
+        [MenuItem(RaidMenu + "시즌 기록·랭킹 보상 수령 초기화", false, 23)]
+        static void RaidResetSeason()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Raid.ResetSeasonForTesting();
+            RefreshRaid("레이드 시즌 기록과 랭킹 보상 수령 기록을 지웠어요");
+        }
+
+        static bool PlayingGame(out GameManager game)
+        {
+            game = GameManager.Instance;
+            if (Application.isPlaying && game != null) return true;
+            Debug.Log("Play 중에 눌러 주세요.");
+            return false;
+        }
+
+        static void RefreshRaid(string msg)
+        {
+            if (Application.isPlaying && GameManager.Instance != null)
+            {
+                GameManager.Instance.UI.Toast(msg, Color.white);
+                GameManager.Instance.Raid.NotifyChanged(); // 열린 창 다시 그리기
+            }
         }
 
         static void Write(ScriptableObject asset, string folder = DataFolder)

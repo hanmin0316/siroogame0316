@@ -30,6 +30,17 @@ namespace IdleGacha.Core
         public string weekendDiamondWeek = "";    // 다이아 한도를 센 주 (그 주 월요일 날짜)
         public long weekendDiamondsThisWeek;      // 이번 주 주말 던전에서 받은 다이아
 
+        // 레이드 (한 주 = 한 시즌, 월요일 0시 초기화)
+        public string raidWeek = "";              // 지금 시즌 (그 주 월요일 날짜)
+        public int raidEntriesUsed;               // 이번 주 쓴 입장 횟수
+        public double raidBestDamage;             // 역대 최고 피해량 (소탕용)
+        public double raidSeasonScore;            // 이번 시즌 누적 피해량 (랭킹 점수)
+        public double raidSeasonBaseline;         // 이번 시즌 가상 경쟁자 점수 기준값
+        public string raidRankClaimedWeek = "";   // 마지막으로 랭킹 보상을 받은 시즌
+        public string raidPrevWeek = "";          // 보상을 아직 안 받은 지난 시즌
+        public double raidPrevScore;
+        public double raidPrevBaseline;
+
         public static double Get(List<ItemCount> list, string id)
         {
             foreach (var e in list) if (e.id == id) return e.amount;
@@ -74,6 +85,9 @@ namespace IdleGacha.Core
                 if (data.weekendDungeonBestTier == null) data.weekendDungeonBestTier = new List<ItemCount>();
                 if (data.weekendDungeonDate == null) data.weekendDungeonDate = "";
                 if (data.weekendDiamondWeek == null) data.weekendDiamondWeek = "";
+                if (data.raidWeek == null) data.raidWeek = "";
+                if (data.raidRankClaimedWeek == null) data.raidRankClaimedWeek = "";
+                if (data.raidPrevWeek == null) data.raidPrevWeek = "";
                 return data;
             }
             catch (Exception e)

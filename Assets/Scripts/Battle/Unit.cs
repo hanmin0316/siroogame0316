@@ -26,6 +26,8 @@ namespace IdleGacha.Battle
         public Vector2 homePosition;
 
         public event Action<Unit> Died;
+        /// <summary>실제로 깎인 체력만큼 (넘친 피해는 빼고). 레이드 피해량 집계용.</summary>
+        public event Action<Unit, double> Damaged;
 
         public bool IsAlive => hp > 0;
         public float HpRatio => maxHp <= 0 ? 0f : (float)(hp / maxHp);
@@ -153,6 +155,7 @@ namespace IdleGacha.Battle
         public void TakeDamage(double amount)
         {
             if (!IsAlive) return;
+            Damaged?.Invoke(this, Math.Min(amount, hp));
             hp -= amount;
             flashTimer = 0.1f;
             DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
