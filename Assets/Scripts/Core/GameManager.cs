@@ -24,6 +24,7 @@ namespace IdleGacha.Core
         public DailyDungeonManager DailyDungeon { get; private set; }
         public WeekendDungeonManager WeekendDungeon { get; private set; }
         public RaidManager Raid { get; private set; }
+        public ShopManager Shop { get; private set; }
 
         /// <summary>지금 기본 사냥이 아닌 던전(요일/주말/레이드)을 도는 중인지.</summary>
         public bool IsInDungeon => Battle != null && Battle.Content != null && !(Battle.Content is StageContent);
@@ -55,6 +56,8 @@ namespace IdleGacha.Core
             DailyDungeon = new DailyDungeonManager(this);
             WeekendDungeon = new WeekendDungeonManager(this);
             Raid = new RaidManager(this);
+            Shop = new ShopManager(this);
+            ApplyBattleSpeed();
 
             SetupCamera();
             SetupBackground();
@@ -88,10 +91,41 @@ namespace IdleGacha.Core
 
         void OnApplicationQuit() => SaveNow();
 
+        void OnDestroy()
+        {
+            if (Instance == this) Time.timeScale = 1f; // 다음 Play 나 다른 씬에 배속이 남지 않도록
+        }
+
         public void SaveNow()
         {
             autoSaveTimer = 0f;
             if (Save != null) SaveSystem.Save(Save);
+        }
+
+        /// <summary>재화를 직접 바꾼 뒤 화면을 갱신할 때.</summary>
+        public void NotifyChanged() => Changed?.Invoke();
+
+        // ---------- 전투 배속 ----------
+
+        /// <summary>배속이 켜져 있는지 (저장돼서 껐다 켜도 유지).</summary>
+        public bool IsFastSpeed => Save.battleSpeed >= 2;
+
+        /// <summary>
+        /// 배속을 켜고 끕니다. Time.timeScale 을 바꾸기 때문에 이동, 공격 간격, 투사체, 웨이브 대기,
+        /// 레이드 제한 시간까지 모두 같은 비율로 빨라져요 (레이드 30초는 실제로 15초가 되지만 전투량은 똑같음).
+        /// 화면 UI(토스트, 자동 저장)는 실제 시간을 써서 영향을 받지 않아요.
+        /// </summary>
+        public void SetFastSpeed(bool fast)
+        {
+            Save.battleSpeed = fast ? 2 : 1;
+            ApplyBattleSpeed();
+            SaveNow();
+            Changed?.Invoke();
+        }
+
+        void ApplyBattleSpeed()
+        {
+            Time.timeScale = IsFastSpeed ? Mathf.Max(1f, Config.fastBattleSpeed) : 1f;
         }
 
         // ---------- 재화 ----------
@@ -205,6 +239,7 @@ namespace IdleGacha.Core
         {
             SaveSystem.Delete();
             Save = new SaveData();
+            ApplyBattleSpeed();
             Battle.RefreshPartyStats();
             SaveNow();
             StartStage();

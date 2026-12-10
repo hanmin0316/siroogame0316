@@ -13,6 +13,7 @@ namespace IdleGacha.EditorTools
         const string DungeonFolder = "Assets/Resources/Data/DailyDungeons";
         const string WeekendFolder = "Assets/Resources/Data/WeekendDungeons";
         const string RaidFolder = "Assets/Resources/Data/Raid";
+        const string ShopFolder = "Assets/Resources/Data/Shop";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -58,6 +59,10 @@ namespace IdleGacha.EditorTools
             EnsureFolder(DataFolder, "Raid");
             Write(config.raid.boss, RaidFolder);
             Write(config.raid, RaidFolder);
+
+            // 상점: Data/Shop 폴더에 상품 목록을 저장
+            EnsureFolder(DataFolder, "Shop");
+            Write(config.shop, ShopFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -178,6 +183,35 @@ namespace IdleGacha.EditorTools
             if (!PlayingGame(out var game)) return;
             game.Raid.ResetSeasonForTesting();
             RefreshRaid("레이드 시즌 기록과 랭킹 보상 수령 기록을 지웠어요");
+        }
+
+        // ---------- 테스트 상점 ----------
+
+        const string ShopMenu = "IdleGacha/테스트 상점/";
+
+        [MenuItem(ShopMenu + "골드 +100K", false, 0)]
+        static void ShopAddGold()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.AddGold(100000);
+            game.UI.Toast("테스트: 골드 +100K", Color.white);
+        }
+
+        [MenuItem(ShopMenu + "다이아 +1000", false, 1)]
+        static void ShopAddDiamonds()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.AddDiamonds(1000);
+            game.UI.Toast("테스트: 다이아 +1000", Color.white);
+        }
+
+        [MenuItem(ShopMenu + "오늘 구매 횟수 되돌리기", false, 20)]
+        static void ShopResetPurchases()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Shop.ResetForTesting();
+            game.SaveNow();
+            game.UI.Toast("상점 오늘 구매 횟수를 되돌렸어요", Color.white);
         }
 
         static bool PlayingGame(out GameManager game)

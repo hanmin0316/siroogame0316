@@ -32,6 +32,7 @@ namespace IdleGacha.Data
             config.dailyDungeons = CreateDailyDungeons();
             config.weekendDungeons = CreateWeekendDungeons();
             config.raid = CreateRaid();
+            config.shop = CreateShop();
 
             return config;
         }
@@ -135,6 +136,69 @@ namespace IdleGacha.Data
             raid.rankRewards.Add(new RaidRankReward { maxRank = 20, diamonds = 60, material = 6 });
             raid.rankRewards.Add(new RaidRankReward { maxRank = 30, diamonds = 30, material = 3 });
             return raid;
+        }
+
+        /// <summary>
+        /// 상점 기본 상품.
+        /// 골드 상점: 무기 0강·1-1 기준 가격. 스테이지가 오르면 골드 성장률만큼 비싸져요 (버는 골드도 같이 늘어나니까).
+        /// 다이아 상점: 주말 던전·레이드에서 모은 다이아를 쓰는 곳. 소환 1회(300) 보다 싼 소모품 위주.
+        /// 다이아 패키지: 진짜 결제를 붙이기 전이라 모두 '준비 중'.
+        /// </summary>
+        public static ShopTable CreateShop()
+        {
+            var shop = ScriptableObject.CreateInstance<ShopTable>();
+            shop.name = "ShopTable";
+            var steel = new Color(0.80f, 0.82f, 0.90f);
+            var exp = new Color(0.45f, 0.85f, 1f);
+            var book = new Color(0.80f, 0.60f, 1f);
+            var star = new Color(0.55f, 1f, 0.55f);
+            var ore = new Color(1f, 0.55f, 0.25f);
+            var gold = new Color(1f, 0.79f, 0.24f);
+            var gem = new Color(0.50f, 0.84f, 1f);
+
+            // 골드 상점
+            shop.products.Add(Product("gold_enhance_stone", "무기 강화석 x5", "무기 강화에 쓰는 돌", ShopCategory.Gold, steel,
+                ShopCurrency.Gold, 2000, ShopRewardType.Material, "enhance_stone", 5, 5));
+            shop.products.Add(Product("gold_exp_potion", "영웅 경험치 물약 x10", "영웅 레벨업 재료", ShopCategory.Gold, exp,
+                ShopCurrency.Gold, 1500, ShopRewardType.Material, "exp_potion", 10, 5));
+            shop.products.Add(Product("gold_skill_book", "스킬북 x1", "스킬 레벨업 재료", ShopCategory.Gold, book,
+                ShopCurrency.Gold, 5000, ShopRewardType.Material, "skill_book", 1, 3));
+
+            // 다이아 상점
+            shop.products.Add(Product("dia_gold_pouch", "골드 주머니", "방치 수익 2시간분 골드", ShopCategory.Diamond, gold,
+                ShopCurrency.Diamond, 50, ShopRewardType.IdleGold, "", 2, 3));
+            shop.products.Add(Product("dia_enhance_stone", "무기 강화석 x30", "무기 강화에 쓰는 돌 묶음", ShopCategory.Diamond, steel,
+                ShopCurrency.Diamond, 100, ShopRewardType.Material, "enhance_stone", 30, 3));
+            shop.products.Add(Product("dia_star_shard", "영웅 성급 재료 x5", "영웅 성급(별) 올리기 재료", ShopCategory.Diamond, star,
+                ShopCurrency.Diamond, 150, ShopRewardType.Material, "star_shard", 5, 2));
+            shop.products.Add(Product("dia_breakthrough", "무기 돌파 재료 x5", "무기 한계 돌파 재료", ShopCategory.Diamond, ore,
+                ShopCurrency.Diamond, 200, ShopRewardType.Material, "breakthrough_ore", 5, 2));
+
+            // 다이아 패키지 (현금, 준비 중)
+            shop.products.Add(Package("pkg_dia_300", "다이아 한 줌", "다이아 300개", gem, "1,200원", 300));
+            shop.products.Add(Package("pkg_dia_1650", "다이아 주머니", "다이아 1,500개 + 보너스 150개", gem, "5,900원", 1650));
+            shop.products.Add(Package("pkg_dia_3600", "다이아 상자", "다이아 3,000개 + 보너스 600개", gem, "12,000원", 3600));
+            shop.products.Add(Package("pkg_dia_8000", "다이아 금고", "다이아 6,000개 + 보너스 2,000개", gem, "25,000원", 8000));
+            return shop;
+        }
+
+        static ShopProduct Product(string id, string name, string desc, ShopCategory category, Color color,
+            ShopCurrency currency, double price, ShopRewardType rewardType, string rewardId, double amount, int dailyLimit)
+        {
+            return new ShopProduct
+            {
+                id = id, displayName = name, description = desc, category = category, iconColor = color,
+                currency = currency, price = price, scalePriceWithStage = currency == ShopCurrency.Gold,
+                rewardType = rewardType, rewardId = rewardId, rewardAmount = amount, dailyLimit = dailyLimit
+            };
+        }
+
+        static ShopProduct Package(string id, string name, string desc, Color color, string priceLabel, double diamonds)
+        {
+            var p = Product(id, name, desc, ShopCategory.Package, color, ShopCurrency.RealMoney, 0, ShopRewardType.Diamond, "", diamonds, 0);
+            p.realPriceLabel = priceLabel;
+            p.comingSoon = true;
+            return p;
         }
 
         static WeekendDungeonData WeekendDungeon(string id, string name, DayOfWeek day, Color color,

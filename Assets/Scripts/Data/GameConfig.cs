@@ -23,6 +23,12 @@ namespace IdleGacha.Data
         public WeekendDungeonTable weekendDungeons;
         [Tooltip("레이드 (비어 있으면 코드 기본값을 씁니다)")]
         public RaidData raid;
+        [Tooltip("상점 상품 목록 (비어 있으면 코드 기본값을 씁니다)")]
+        public ShopTable shop;
+
+        [Header("전투 배속")]
+        [Tooltip("배속 버튼을 켰을 때 전투 속도 (2 = 2배속). 사냥·던전·레이드 모두에 적용돼요")]
+        [Range(1f, 4f)] public float fastBattleSpeed = 2f;
 
         [Header("방치(오프라인) 보상")]
         [Min(0f)] public float offlineMaxHours = 8f;
@@ -48,12 +54,14 @@ namespace IdleGacha.Data
                 bool needDaily = config.dailyDungeons == null || !config.dailyDungeons.IsValid();
                 bool needWeekend = config.weekendDungeons == null || !config.weekendDungeons.IsValid();
                 bool needRaid = config.raid == null || !config.raid.IsValid();
-                if (needDaily || needWeekend || needRaid)
+                bool needShop = config.shop == null || !config.shop.IsValid();
+                if (needDaily || needWeekend || needRaid || needShop)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
                     if (needDaily) config.dailyDungeons = DefaultData.CreateDailyDungeons();
                     if (needWeekend) config.weekendDungeons = DefaultData.CreateWeekendDungeons();
                     if (needRaid) config.raid = DefaultData.CreateRaid();
+                    if (needShop) config.shop = DefaultData.CreateShop();
                 }
                 return config;
             }
