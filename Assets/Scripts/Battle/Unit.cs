@@ -1,5 +1,6 @@
 using System;
 using IdleGacha.Core;
+using IdleGacha.Data;
 using UnityEngine;
 
 namespace IdleGacha.Battle
@@ -45,8 +46,12 @@ namespace IdleGacha.Battle
         Color projectileColor;
         float cooldown;
         float flashTimer;
-        float lungeTimer;
         Vector3 baseScale;
+        UnitAnimator animator;
+        bool movedLastFrame;
+
+        /// <summary>평타 모션 (BattleManager 가 정해요).</summary>
+        public AttackMotion motion = AttackMotion.Melee;
 
         const float HpBarWidth = 1.0f;
 
@@ -60,7 +65,10 @@ namespace IdleGacha.Battle
             displayName = unitName;
             projectileColor = color;
 
-            body = gameObject.AddComponent<SpriteRenderer>();
+            // 그림은 Visual 자식에 두고, 애니메이션은 이 자식만 움직여요
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(transform, false);
+            body = visual.AddComponent<SpriteRenderer>();
             if (art != null)
             {
                 body.sprite = art;
@@ -117,6 +125,9 @@ namespace IdleGacha.Battle
             labelRenderer = label.GetComponent<MeshRenderer>();
             UpdateSorting();
 
+            animator = gameObject.AddComponent<UnitAnimator>();
+            animator.Init(visual.transform, bottom);
+
             cooldown = UnityEngine.Random.Range(0f, attackInterval * 0.5f);
             UpdateHpBar();
         }
@@ -129,12 +140,22 @@ namespace IdleGacha.Battle
             transform.localScale = baseScale;
             body.color = baseColor;
             gameObject.SetActive(true);
+            if (animator != null)
+            {
+                animator.enabled = true;
+                animator.ResetPose();
+            }
             UpdateHpBar();
         }
 
         void Update()
         {
             UpdateSorting();
+            if (animator != null)
+            {
+                animator.Moving = movedLastFrame;
+                movedLastFrame = false;
+            }
             if (!IsAlive || battle == null) return;
             UpdateVisuals();
             if (!battle.IsRunning) return;
@@ -163,14 +184,16 @@ namespace IdleGacha.Battle
 
         void MoveTowards(Vector2 destination)
         {
+            Vector2 before = transform.position;
             transform.position = Vector2.MoveTowards(transform.position, destination, moveSpeed * Time.deltaTime);
+            if (((Vector2)transform.position - before).sqrMagnitude > 0.000001f) movedLastFrame = true;
         }
 
         void Act(Unit target)
         {
             bool heal = target.team == team;
             double amount = heal ? attack : (isHealer ? attack * 0.5 : attack);
-            lungeTimer = 0.12f;
+            Vector3 targetPos = target.transform.position;
 
             Action hit = () =>
             {
@@ -179,15 +202,35 @@ namespace IdleGacha.Battle
                 else target.TakeDamage(amount);
             };
 
-            if (attackRange >= 2f)
+            bool ranged = attackRange >= 2f;
+            // 이번 평타의 모션: 회복이면 회복, 힐러가 공격할 땐 마법탄
+            AttackMotion m = heal ? AttackMotion.Heal
+                : motion == AttackMotion.Heal || motion == AttackMotion.Auto ? (ranged ? AttackMotion.Magic : AttackMotion.Melee)
+                : motion;
+
+            Action impact = () =>
             {
-                Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
-                Projectile.Spawn(transform.position, target, c, heal ? 7f : 9f, hit);
-            }
-            else
-            {
-                hit();
-            }
+                if (!IsAlive) return;
+                if (ranged)
+                {
+                    Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
+                    var style = heal ? ProjectileStyle.Heal
+                        : m == AttackMotion.Bow ? ProjectileStyle.Arrow
+                        : ProjectileStyle.Magic;
+                    Vector3 from = animator != null ? animator.MuzzlePosition : transform.position;
+                    Projectile.Spawn(from, target, c, heal ? 7f : (style == ProjectileStyle.Arrow ? 12f : 9f), hit, style);
+                }
+                else
+                {
+                    Vector3 at = target != null ? target.transform.position : targetPos;
+                    hit();
+                    AttackEffects.Slash(at, at.x - transform.position.x,
+                        team == Team.Hero ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.6f, 0.9f));
+                }
+            };
+
+            if (animator != null) animator.PlayAttack(targetPos, m, impact);
+            else impact();
         }
 
         public void TakeDamage(double amount)
@@ -196,6 +239,7 @@ namespace IdleGacha.Battle
             Damaged?.Invoke(this, Math.Min(amount, hp));
             hp -= amount;
             flashTimer = 0.1f;
+            if (animator != null) animator.PlayHit(team == Team.Hero ? -1f : 1f);
             DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
                 NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
             if (hp <= 0)
@@ -214,6 +258,7 @@ namespace IdleGacha.Battle
             hp = Math.Min(maxHp, hp + amount);
             DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
                 "+" + NumberFormat.Short(amount), new Color(0.4f, 1f, 0.5f));
+            AttackEffects.HealSparkle(transform.position);
             UpdateHpBar();
         }
 
@@ -238,6 +283,11 @@ namespace IdleGacha.Battle
             {
                 body.color = new Color(0.4f, 0.4f, 0.4f, 0.5f);
                 transform.localScale = baseScale;
+                if (animator != null)
+                {
+                    animator.ResetPose();
+                    animator.enabled = false;
+                }
             }
         }
 
@@ -267,11 +317,6 @@ namespace IdleGacha.Battle
             {
                 flashTimer -= Time.deltaTime;
                 body.color = flashTimer > 0f ? flashColor : baseColor;
-            }
-            if (lungeTimer > 0f)
-            {
-                lungeTimer -= Time.deltaTime;
-                transform.localScale = baseScale * (lungeTimer > 0f ? 1.15f : 1f);
             }
         }
     }

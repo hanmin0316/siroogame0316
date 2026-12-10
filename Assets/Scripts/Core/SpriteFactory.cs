@@ -26,6 +26,43 @@ namespace IdleGacha.Core
             }
         }
 
+        static Sprite slash;
+
+        /// <summary>초승달 모양 베기 자국 (흰색, 색은 SpriteRenderer.color 로).</summary>
+        public static Sprite Slash
+        {
+            get
+            {
+                if (slash == null) slash = BuildSlash(128);
+                return slash;
+            }
+        }
+
+        static Sprite BuildSlash(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            float c = size / 2f, r = size / 2f - 2f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float outer = r - new Vector2(px - c, py - c).magnitude;
+                    float inner = new Vector2(px - c - size * 0.16f, py - c + size * 0.08f).magnitude - r * 0.92f;
+                    float a = Mathf.Clamp01(Mathf.Min(outer, inner) * 0.5f);
+                    // 가운데가 진하고 끝으로 갈수록 옅게
+                    a *= Mathf.Clamp01(1.2f - Mathf.Abs(py - c) / r);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
         static Sprite roundedPanel;
         static Sprite roundedButton;
         static Sprite outlinedCircle;

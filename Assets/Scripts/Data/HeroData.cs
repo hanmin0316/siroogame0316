@@ -8,6 +8,16 @@ namespace IdleGacha.Data
         Healer    // 다친 아군을 회복 (아무도 안 다쳤으면 약하게 공격)
     }
 
+    /// <summary>평타 모션 종류. Auto 면 역할·사거리·id 를 보고 알아서 골라요.</summary>
+    public enum AttackMotion
+    {
+        Auto,
+        Melee,  // 근접 베기 (앞으로 돌진하며 휘두르기)
+        Bow,    // 활 쏘기 (뒤로 당겼다 화살 발사)
+        Magic,  // 마법탄 (살짝 떠오르며 구슬 발사)
+        Heal    // 회복 (위로 뛰며 초록 빛 발사)
+    }
+
     /// <summary>영웅 한 명의 기본 능력치. 나중에 가챠로 얻는 영웅도 이 데이터로 추가하면 됩니다.</summary>
     [CreateAssetMenu(fileName = "Hero", menuName = "IdleGacha/Hero")]
     public class HeroData : ScriptableObject
@@ -17,6 +27,8 @@ namespace IdleGacha.Data
         public HeroRole role = HeroRole.Attacker;
         public Color color = Color.white;
         [Min(0.3f)] public float size = 0.9f;
+        [Tooltip("평타 모션. Auto 면 자동으로 골라요.")]
+        public AttackMotion motion = AttackMotion.Auto;
 
         [Header("능력치")]
         public double maxHp = 100;
