@@ -19,7 +19,7 @@ namespace IdleGacha.Battle
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = SpriteFactory.Circle;
             sr.color = color;
-            sr.sortingOrder = 10;
+            sr.sortingOrder = 1500;
             var p = go.AddComponent<Projectile>();
             p.target = target;
             p.speed = speed;

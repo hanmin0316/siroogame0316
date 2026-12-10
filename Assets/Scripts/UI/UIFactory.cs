@@ -33,6 +33,34 @@ namespace IdleGacha.UI
             return img;
         }
 
+        /// <summary>외곽선이 있는 둥근 패널 (카드, 팝업 창).</summary>
+        public static Image RoundPanel(RectTransform rt, Color color)
+        {
+            var img = Panel(rt, color);
+            img.sprite = SpriteFactory.RoundedPanel;
+            img.type = Image.Type.Sliced;
+            return img;
+        }
+
+        /// <summary>외곽선 있는 동그라미 아이콘 (재화 표시 등).</summary>
+        public static Image Icon(RectTransform rt, Color color)
+        {
+            var img = Panel(rt, color);
+            img.sprite = SpriteFactory.OutlinedCircle;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>제목·버튼용 글자 (주아체).</summary>
+        public static Text TitleLabel(RectTransform rt, string text, int fontSize, TextAnchor align, Color color)
+        {
+            var t = Label(rt, text, fontSize, align, color);
+            t.font = FontProvider.Title();
+            return t;
+        }
+
+        /// <summary>본문 글자 (고운돋움). 밝은 글자에는 진한 외곽선을 둘러서 어디서나 잘 보여요.</summary>
         public static Text Label(RectTransform rt, string text, int fontSize, TextAnchor align, Color color)
         {
             var t = rt.gameObject.AddComponent<Text>();
@@ -44,15 +72,20 @@ namespace IdleGacha.UI
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
-            var outline = rt.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.6f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            if (Theme.IsLight(color))
+            {
+                var outline = rt.gameObject.AddComponent<Outline>();
+                outline.effectColor = Theme.Outline;
+                outline.effectDistance = new Vector2(2.5f, -2.5f);
+            }
             return t;
         }
 
         public static Button CreateButton(RectTransform rt, string label, int fontSize, Color color, UnityAction onClick, out Text labelText)
         {
             var img = Panel(rt, color);
+            img.sprite = SpriteFactory.RoundedButton;
+            img.type = Image.Type.Sliced;
             var button = rt.gameObject.AddComponent<Button>();
             button.targetGraphic = img;
             var colors = button.colors;
@@ -60,7 +93,9 @@ namespace IdleGacha.UI
             colors.disabledColor = new Color(0.55f, 0.55f, 0.55f);
             button.colors = colors;
             if (onClick != null) button.onClick.AddListener(onClick);
-            labelText = Label(Stretch("Label", rt, 8f), label, fontSize, TextAnchor.MiddleCenter, Color.white);
+            // 아래 외곽선이 두꺼워서 글자를 살짝 위로 올려요
+            labelText = TitleLabel(Rect("Label", rt, Vector2.zero, Vector2.one, new Vector2(8f, 14f), new Vector2(-8f, -6f)),
+                label, fontSize, TextAnchor.MiddleCenter, Color.white);
             return button;
         }
     }

@@ -14,7 +14,7 @@ namespace IdleGacha.Battle
         {
             var go = new GameObject("Text");
             var tm = go.AddComponent<TextMesh>();
-            tm.font = FontProvider.Get();
+            tm.font = FontProvider.Title();
             tm.text = value;
             tm.fontSize = fontSize;
             tm.characterSize = 0.1f;
@@ -23,7 +23,7 @@ namespace IdleGacha.Battle
             tm.color = color;
             var mr = go.GetComponent<MeshRenderer>();
             mr.sharedMaterial = tm.font.material;
-            mr.sortingOrder = 20;
+            mr.sortingOrder = 2000;
             return tm;
         }
 
