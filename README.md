@@ -145,6 +145,8 @@ Assets/Scripts
 | `Art/Heroes` | `knight` `archer` `mage` `priest` | 파티 영웅 (영웅 id 와 같은 이름) | 256 x 512 (가로:세로 1:2, 캐릭터를 가운데에) |
 | `Art/Monsters` | `goblin` `bat` `ogre` … | 몬스터 (몬스터 id 와 같은 이름) | 256 x 256 (캐릭터를 가운데에) |
 | `Art/Monsters` | `abyss_lord` `cave_golem` `mine_troll` `forest_guardian` `forge_master` `archmage` `vault_keeper` `gold_dragon` | 보스 8종 (레이드, 요일·주말 던전 보스) | 256 x 256 |
+
+지금 들어 있는 몬스터·보스 그림은 포캉이님이 주신 일러스트에서 하나씩 잘라 배경을 지운 거예요. 모두 왼쪽(파티 쪽)을 보도록 맞췄어요.
 | `Art/Monsters` | `_generic` | 전용 그림이 없는 몬스터가 쓰는 공용 그림. 몬스터 색으로 물들여요 (밝은 회색으로 그리면 좋아요) | 256 x 256 |
 | `Art/Background` | `field` | 사냥터 배경 | 1024 x 1024 |
 | `Art/Costumes/{영웅}` | `knight_01` ~ `knight_16` (priest, archer, mage 도 같은 식) | 장비 창 **의상**. 전투 캐릭터 그림으로도 써요. 영웅 그림과 같은 캔버스(발끝이 위에서 454px) | 256 x 512 |
