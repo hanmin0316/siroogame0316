@@ -17,7 +17,10 @@
   - 한 번 깬 단계는 **소탕**으로 전투 없이 바로 보상을 받을 수 있어요 (입장 횟수 1회 사용).
   - 던전 중에 **사냥** 탭을 누르면 포기하고 사냥으로 돌아가요 (횟수 안 씀).
   - 모은 재료는 아직 쓰는 곳이 없어요. 영웅 레벨업·무기 강화 등에 붙일 예정이에요.
-- 아래쪽 탭의 주말 던전 / 레이드는 아직 "준비 중"이에요.
+- **주말 던전**(토·일): 토요일은 **수정 보물고(다이아)**, 일요일은 **황금 금고(골드)** 가 열려요. 요일 던전과 똑같이 하루 3번(요일 던전과 따로 셈), 단계·소탕이 있어요.
+  - 다이아는 유료 다이아 가치를 지키려고 **한 주에 소환 5회분(1,500개)** 까지만 받아요. 창 위쪽에 "이번 주 다이아 n / 1500" 으로 보여 주고, 월요일에 초기화돼요.
+  - 골드 보상은 단계가 높을수록, 그 단계의 스테이지 골드 배율만큼 커져요.
+- 아래쪽 탭의 레이드는 아직 "준비 중"이에요.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -36,9 +39,17 @@
 2. `Assets/Resources/GameConfig` 와 `Assets/Resources/Data` 폴더에 데이터 파일이 생겨요.
    요일 던전 데이터는 `Assets/Resources/Data/DailyDungeons` 폴더에 따로 생겨요. `DailyDungeonTable` 에서 하루 입장 횟수, 단계 간격을 바꾸고,
    각 `Dungeon_...` 파일에서 보상 개수와 몬스터 세기를 바꿀 수 있어요. 주말에 시험해 보려면 `DailyDungeonTable` 의 **Open All Days For Testing** 을 켜세요.
+   주말 던전 데이터는 `Assets/Resources/Data/WeekendDungeons` 에 생겨요. `WeekendDungeonTable` 에서 하루 입장 횟수, 소환 1회 다이아(Diamonds Per Summon), 주간 한도(Weekly Diamond Cap Summons)를 바꿀 수 있어요.
 3. 파일을 클릭하면 오른쪽 **Inspector** 에서 영웅 체력/공격력, 몬스터 능력치, 강화 비용과 확률, 스테이지 성장률을 바꿀 수 있어요. Play 를 다시 누르면 적용돼요.
 
 처음부터 다시 하고 싶으면 **IdleGacha → 저장 데이터 초기화** 를 누르세요.
+
+### 평일에 주말 던전 시험해 보기 (테스트 요일)
+1. 위쪽 메뉴 **IdleGacha → 테스트 요일 → 토요일 (다이아 던전)** 또는 **일요일 (골드 던전)** 을 눌러요. Play 중에 눌러도 바로 바뀌어요.
+2. ▶ Play → 아래 **주말 던전** 탭을 누르면 그 요일 던전에 들어갈 수 있어요. 창에 "[테스트] 오늘을 토요일로 보고 있어요" 가 보여요.
+3. 입장 횟수를 다 썼으면 **IdleGacha → 테스트: 던전 입장 횟수·다이아 한도 되돌리기** 로 다시 채울 수 있어요 (Play 중에만).
+4. 다 끝나면 꼭 **IdleGacha → 테스트 요일 → 실제 날짜로** 를 눌러 주세요.
+   테스트 요일은 에디터와 개발용 빌드에서만 먹히고, 정식 빌드에서는 무시돼요.
 
 ### 한글이 네모(□)로 나올 때
 프로토타입은 컴퓨터에 깔린 한글 폰트(맑은 고딕, Apple SD Gothic Neo 등)를 빌려 써요. 깨져 보이면 알려 주세요. 무료 한글 폰트(Noto Sans KR 등)를 넣어서 고칠 수 있어요.
@@ -52,15 +63,15 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager(요일 던전 입장 횟수·보상), Bootstrap, SaveSystem, 도형/폰트 도우미
-├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, GameConfig, DefaultData(기본값)
-├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전)
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, GameConfig, DefaultData(기본값)
+├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
-├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), UIFactory(코드로 UI 만들기)
-└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화)
+├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), UIFactory(코드로 UI 만들기)
+└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일)
 ```
 
 ### 다음 컨텐츠를 붙이는 방법
-주말 던전(토: 다이아, 일: 골드), 레이드는 요일 던전(`DailyDungeonContent`)처럼 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
+레이드는 요일·주말 던전(`DailyDungeonContent`, `WeekendDungeonContent`)처럼 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
 `Battle.StartContent(new 요일던전Content(...))` 처럼 넘기면 같은 자동 전투 위에서 돌아가요.
 무기/영웅 가챠는 `WeaponData`, `HeroData` 목록에서 뽑는 방식으로 추가할 예정이에요.

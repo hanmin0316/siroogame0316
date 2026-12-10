@@ -24,8 +24,8 @@ namespace IdleGacha.Core
         DailyDungeonTable Table => game.Config.dailyDungeons;
         SaveData Save => game.Save;
 
-        public static DateTime Now => DateTime.Now; // 기기 현지 시각 기준
-        public DayOfWeek Today => Now.DayOfWeek;
+        public static DateTime Now => GameClock.Now; // 기기 현지 시각 기준
+        public DayOfWeek Today => GameClock.Today;   // 테스트 요일이 정해져 있으면 그 요일
         public static bool IsWeekday(DayOfWeek day) => day != DayOfWeek.Saturday && day != DayOfWeek.Sunday;
 
         /// <summary>오늘의 요일 던전. 주말이면 null.</summary>
@@ -85,7 +85,7 @@ namespace IdleGacha.Core
             if (!IsOpen(dungeon)) return KoreanDay(dungeon.day) + "요일에만 열려요";
             if (tier > MaxUnlockedTier) return "스테이지 " + game.Config.stageTable.StageLabel(UnlockStage(tier)) + " 도달 시 열려요";
             if (EntriesLeft <= 0) return "오늘 입장 횟수를 다 썼어요";
-            if (IsInDungeon) return "이미 던전에 있어요";
+            if (game.IsInDungeon) return "이미 던전에 있어요";
             if (!game.Battle.IsRunning) return "전투 정리 중이에요. 잠시 후 다시 눌러 주세요";
             return null;
         }
@@ -159,10 +159,6 @@ namespace IdleGacha.Core
             Changed?.Invoke();
         }
 
-        public static string KoreanDay(DayOfWeek day)
-        {
-            string[] names = { "일", "월", "화", "수", "목", "금", "토" };
-            return names[(int)day];
-        }
+        public static string KoreanDay(DayOfWeek day) => GameClock.KoreanDay(day);
     }
 }

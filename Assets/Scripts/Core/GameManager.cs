@@ -22,6 +22,10 @@ namespace IdleGacha.Core
         public BattleManager Battle { get; private set; }
         public UIManager UI { get; private set; }
         public DailyDungeonManager DailyDungeon { get; private set; }
+        public WeekendDungeonManager WeekendDungeon { get; private set; }
+
+        /// <summary>지금 기본 사냥이 아닌 던전(요일/주말)을 도는 중인지.</summary>
+        public bool IsInDungeon => Battle != null && Battle.Content != null && !(Battle.Content is StageContent);
 
         /// <summary>골드, 무기, 스테이지 등이 바뀌면 호출 (UI 갱신용)</summary>
         public event Action Changed;
@@ -48,6 +52,7 @@ namespace IdleGacha.Core
             Config = GameConfig.LoadOrDefault();
             Save = SaveSystem.Load();
             DailyDungeon = new DailyDungeonManager(this);
+            WeekendDungeon = new WeekendDungeonManager(this);
 
             SetupCamera();
             SetupBackground();
