@@ -63,6 +63,154 @@ namespace IdleGacha.Core
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
+        static Sprite comicPanel;
+        static Sprite comicButton;
+        static Sprite halftone;
+        static Sprite star;
+
+        /// <summary>코믹 팝 패널: 굵은 검정 테두리 + 오른쪽 아래 검정 그림자 (9-slice).</summary>
+        public static Sprite ComicPanel
+        {
+            get
+            {
+                if (comicPanel == null) comicPanel = BuildComic(96, 8f, 7f, 7f);
+                return comicPanel;
+            }
+        }
+
+        /// <summary>코믹 팝 버튼: 패널보다 모서리가 조금 더 둥글어요.</summary>
+        public static Sprite ComicButton
+        {
+            get
+            {
+                if (comicButton == null) comicButton = BuildComic(96, 12f, 6f, 6f);
+                return comicButton;
+            }
+        }
+
+        /// <summary>망점 무늬 타일 (Image.Type.Tiled 로 깔아요).</summary>
+        public static Sprite Halftone
+        {
+            get
+            {
+                if (halftone == null) halftone = BuildHalftone(24, 3.6f);
+                return halftone;
+            }
+        }
+
+        /// <summary>검정 테두리 별 (Image.color 로 별 색을 정해요).</summary>
+        public static Sprite Star
+        {
+            get
+            {
+                if (star == null) star = BuildStar(96);
+                return star;
+            }
+        }
+
+        static Sprite BuildComic(int size, float radius, float outline, float shadow)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            Color line = Theme.Outline;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    // 패널은 왼쪽 위, 그림자는 오른쪽 아래로 shadow 만큼 비켜서
+                    float panel = RoundBox(px, py, 0f, shadow, size - shadow, size, radius);
+                    float inner = RoundBox(px, py, outline, shadow + outline, size - shadow - outline, size - outline, radius - outline * 0.5f);
+                    float drop = RoundBox(px, py, shadow, 0f, size, size - shadow, radius);
+                    float aPanel = Mathf.Clamp01(0.5f - panel);
+                    float aDrop = Mathf.Clamp01(0.5f - drop);
+                    float fill = Mathf.Clamp01(0.5f - inner);
+                    Color c = Color.Lerp(line, Color.white, fill);
+                    // 패널 밖이면 그림자
+                    c = Color.Lerp(line, c, aPanel);
+                    c.a = Mathf.Max(aPanel, aDrop);
+                    pixels[y * size + x] = c;
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            float b = radius + outline + shadow + 2f;
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+        }
+
+        static Sprite BuildHalftone(int size, float dot)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Repeat;
+            var pixels = new Color32[size * size];
+            float h = size / 2f;
+            // 엇갈린 격자: 가운데 하나 + 네 모서리에 1/4 씩
+            Vector2[] centers = { new Vector2(h, h), new Vector2(0, 0), new Vector2(size, 0), new Vector2(0, size), new Vector2(size, size) };
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    var p = new Vector2(x + 0.5f, y + 0.5f);
+                    float a = 0f;
+                    foreach (var c in centers) a = Mathf.Max(a, Mathf.Clamp01(dot - Vector2.Distance(p, c) + 0.5f));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+        }
+
+        static bool InStar(float x, float y, float cx, float cy, float outer, float inner)
+        {
+            // 5각 별 다각형 안에 있는지 (짝수-홀수 규칙)
+            bool inside = false;
+            for (int i = 0, j = 9; i < 10; j = i++)
+            {
+                float ai = Mathf.PI / 2f + i * Mathf.PI / 5f, aj = Mathf.PI / 2f + j * Mathf.PI / 5f;
+                float ri = i % 2 == 0 ? outer : inner, rj = j % 2 == 0 ? outer : inner;
+                float xi = cx + Mathf.Cos(ai) * ri, yi = cy + Mathf.Sin(ai) * ri;
+                float xj = cx + Mathf.Cos(aj) * rj, yj = cy + Mathf.Sin(aj) * rj;
+                if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+        }
+
+        static Sprite BuildStar(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            float c = size / 2f, outer = size * 0.48f, inner = outer * 0.45f;
+            Color line = Theme.Outline;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    // 4x4 로 나눠 찍어 가장자리를 부드럽게
+                    int edge = 0, fill = 0;
+                    for (int sy = 0; sy < 4; sy++)
+                    for (int sx = 0; sx < 4; sx++)
+                    {
+                        float px = x + (sx + 0.5f) / 4f, py = y + (sy + 0.5f) / 4f;
+                        if (InStar(px, py, c, c, outer, inner)) edge++;
+                        if (InStar(px, py, c, c - 1f, outer - 9f, inner - 4f)) fill++;
+                    }
+                    Color col = Color.Lerp(line, Color.white, fill / 16f);
+                    col.a = edge / 16f;
+                    pixels[y * size + x] = col;
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         static Sprite roundedPanel;
         static Sprite roundedButton;
         static Sprite outlinedCircle;

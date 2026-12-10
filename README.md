@@ -113,4 +113,5 @@ Assets/Scripts
 - 평타 모션은 코드로 움직여요 (`Assets/Scripts/Battle/UnitAnimator.cs`). 영웅 데이터의 **Motion** 칸에서 근접/활/마법/회복을 고를 수 있어요. 나중에 Spine 같은 뼈대 애니메이션을 쓰면 이 파일만 바꿔 끼우면 돼요.
 - 그림 크기가 어색하면 `Assets/Scripts/Core/ArtLibrary.cs` 의 `HeroCanvasHeight`, `MonsterCanvasHeight` 숫자로 조절해요.
 - 화면 색은 `Assets/Scripts/Core/Theme.cs` 한 곳에 모여 있어요.
+- 창 모양은 **코믹 팝** 스타일이에요 (굵은 검정 테두리, 그림자, 망점 무늬, 별·집중선 장식). 모든 창·버튼이 `UIFactory.RoundPanel`, `UIFactory.CreateButton`, `UIFactory.TabButton` 을 같이 쓰기 때문에 이 세 곳만 바꾸면 전체 모양이 바뀌어요. 아래 탭 색은 `Theme.TabColor` 에 있어요.
 - 글꼴은 `Assets/Resources/Fonts` 에 있어요 (주아체: 제목·버튼, 고운돋움: 본문). 둘 다 SIL 오픈 폰트 라이선스(OFL)라 게임에 무료로 넣을 수 있고, 라이선스 파일을 같이 두었어요.
