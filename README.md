@@ -10,7 +10,14 @@
 - 몬스터를 잡으면 **골드**가 쌓여요.
 - 골드로 **무기 강화**를 할 수 있어요. 강화할수록 파티 전체 공격력과 체력이 올라가요. 단계가 오를수록 비용이 늘고 성공 확률이 떨어져요(실패하면 골드만 사라짐).
 - 게임을 껐다 켜면 **방치 보상**(최대 8시간)을 받아요.
-- 아래쪽 탭에 사냥 / 요일 던전 / 주말 던전 / 레이드가 있어요. 사냥 외에는 아직 "준비 중"이에요.
+- **요일 던전**(월~금): 요일마다 다른 던전이 열리고 다른 성장 재료를 줘요. 하루 3번 들어갈 수 있고 자정에 초기화돼요.
+  - 월 경험치 동굴(영웅 경험치 물약) · 화 강철 광산(무기 강화석) · 수 영혼의 숲(영웅 성급 재료) · 목 대장간 유적(무기 돌파 재료) · 금 지혜의 탑(스킬북)
+  - 전투는 사냥과 똑같이 자동이에요. 일반 웨이브 2번 → 보스. 이기면 재료를 받고 입장 횟수 1회 사용, 지면 횟수는 그대로예요.
+  - 단계(난이도)는 기본 사냥 최고 스테이지 10개마다 하나씩 열려요. 높은 단계일수록 몬스터가 세고 보상이 많아요.
+  - 한 번 깬 단계는 **소탕**으로 전투 없이 바로 보상을 받을 수 있어요 (입장 횟수 1회 사용).
+  - 던전 중에 **사냥** 탭을 누르면 포기하고 사냥으로 돌아가요 (횟수 안 씀).
+  - 모은 재료는 아직 쓰는 곳이 없어요. 영웅 레벨업·무기 강화 등에 붙일 예정이에요.
+- 아래쪽 탭의 주말 던전 / 레이드는 아직 "준비 중"이에요.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -27,6 +34,8 @@
 ### 숫자 바꿔 보기 (밸런스 조절)
 1. 위쪽 메뉴 **IdleGacha → 기본 데이터 에셋 만들기** 를 눌러요.
 2. `Assets/Resources/GameConfig` 와 `Assets/Resources/Data` 폴더에 데이터 파일이 생겨요.
+   요일 던전 데이터는 `Assets/Resources/Data/DailyDungeons` 폴더에 따로 생겨요. `DailyDungeonTable` 에서 하루 입장 횟수, 단계 간격을 바꾸고,
+   각 `Dungeon_...` 파일에서 보상 개수와 몬스터 세기를 바꿀 수 있어요. 주말에 시험해 보려면 `DailyDungeonTable` 의 **Open All Days For Testing** 을 켜세요.
 3. 파일을 클릭하면 오른쪽 **Inspector** 에서 영웅 체력/공격력, 몬스터 능력치, 강화 비용과 확률, 스테이지 성장률을 바꿀 수 있어요. Play 를 다시 누르면 적용돼요.
 
 처음부터 다시 하고 싶으면 **IdleGacha → 저장 데이터 초기화** 를 누르세요.
@@ -43,15 +52,15 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), Bootstrap(자동 시작), SaveSystem, 도형/폰트 도우미
-├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, GameConfig, DefaultData(기본값)
-├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥)
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager(요일 던전 입장 횟수·보상), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, GameConfig, DefaultData(기본값)
+├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
-├─ UI        UIManager(화면 전체), UIFactory(코드로 UI 만들기)
+├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), UIFactory(코드로 UI 만들기)
 └─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화)
 ```
 
 ### 다음 컨텐츠를 붙이는 방법
-요일 던전, 주말 던전(토: 다이아, 일: 골드), 레이드는 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
+주말 던전(토: 다이아, 일: 골드), 레이드는 요일 던전(`DailyDungeonContent`)처럼 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
 `Battle.StartContent(new 요일던전Content(...))` 처럼 넘기면 같은 자동 전투 위에서 돌아가요.
 무기/영웅 가챠는 `WeaponData`, `HeroData` 목록에서 뽑는 방식으로 추가할 예정이에요.

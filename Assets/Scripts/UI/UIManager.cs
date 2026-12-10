@@ -21,6 +21,7 @@ namespace IdleGacha.UI
         Text toastText;
         float toastTimer;
         RectTransform canvasRoot;
+        DailyDungeonPopup dailyPopup;
 
         static readonly Color PanelColor = new Color(0.07f, 0.08f, 0.12f, 0.95f);
         static readonly Color Gold = new Color(1f, 0.84f, 0.3f);
@@ -187,7 +188,8 @@ namespace IdleGacha.UI
 
         void OnBattleEnded(bool victory)
         {
-            if (victory) Toast("스테이지 클리어!", new Color(0.5f, 1f, 0.6f));
+            // 요일 던전은 보상 토스트를 따로 띄워요
+            if (victory && !game.DailyDungeon.IsInDungeon) Toast("스테이지 클리어!", new Color(0.5f, 1f, 0.6f));
         }
 
         // ---------- 버튼 ----------
@@ -217,10 +219,14 @@ namespace IdleGacha.UI
             switch (index)
             {
                 case 0:
-                    Toast("기본 사냥 진행 중", Color.white);
+                    if (game.DailyDungeon.IsInDungeon)
+                    {
+                        if (game.DailyDungeon.Leave()) Toast("던전에서 나와 사냥으로 돌아왔어요 (입장 횟수는 그대로)", Color.white);
+                    }
+                    else Toast("기본 사냥 진행 중", Color.white);
                     break;
                 case 1:
-                    Toast("요일 던전은 준비 중이에요 (오늘: " + KoreanDay(today) + "요일)", Color.white);
+                    if (dailyPopup == null) dailyPopup = DailyDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 2:
                     if (today == DayOfWeek.Saturday) Toast("토요일: 다이아 던전 (준비 중)", Diamond);
@@ -233,17 +239,12 @@ namespace IdleGacha.UI
             }
         }
 
-        static string KoreanDay(DayOfWeek day)
-        {
-            string[] names = { "일", "월", "화", "수", "목", "금", "토" };
-            return names[(int)day];
-        }
-
         // ---------- 공용 ----------
 
         public void Toast(string message, Color color)
         {
             toastText.text = message;
+            toastText.transform.SetAsLastSibling(); // 팝업 위에도 보이도록
             color.a = 1f;
             toastText.color = color;
             toastTimer = 1.8f;

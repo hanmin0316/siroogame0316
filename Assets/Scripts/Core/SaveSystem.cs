@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IdleGacha.Core
@@ -13,6 +14,37 @@ namespace IdleGacha.Core
         public int bestStage = 1;
         public int weaponLevel;
         public long lastSaveUtcTicks; // 오프라인 보상 계산용
+
+        // 성장 재료 (요일 던전 보상). JsonUtility 가 Dictionary 를 저장하지 못해 목록으로 둡니다.
+        public List<ItemCount> materials = new List<ItemCount>();
+
+        // 요일 던전
+        public string dailyDungeonDate = "";   // 입장 횟수를 센 날짜 (기기 현지 날짜, yyyy-MM-dd)
+        public int dailyDungeonEntriesUsed;     // 그날 쓴 입장 횟수
+        public List<ItemCount> dailyDungeonBestTier = new List<ItemCount>(); // 던전 id 별 최고 클리어 단계 (소탕용)
+
+        public static double Get(List<ItemCount> list, string id)
+        {
+            foreach (var e in list) if (e.id == id) return e.amount;
+            return 0;
+        }
+
+        public static void Set(List<ItemCount> list, string id, double amount)
+        {
+            foreach (var e in list)
+            {
+                if (e.id == id) { e.amount = amount; return; }
+            }
+            list.Add(new ItemCount { id = id, amount = amount });
+        }
+    }
+
+    /// <summary>저장용 (id, 개수) 한 쌍.</summary>
+    [Serializable]
+    public class ItemCount
+    {
+        public string id;
+        public double amount;
     }
 
     /// <summary>PlayerPrefs 에 JSON 으로 저장합니다. (프로토타입용, 나중에 서버 저장으로 교체 가능)</summary>
@@ -29,6 +61,9 @@ namespace IdleGacha.Core
                 if (data == null) return new SaveData();
                 if (data.stage < 1) data.stage = 1;
                 if (data.bestStage < data.stage) data.bestStage = data.stage;
+                if (data.materials == null) data.materials = new List<ItemCount>();
+                if (data.dailyDungeonBestTier == null) data.dailyDungeonBestTier = new List<ItemCount>();
+                if (data.dailyDungeonDate == null) data.dailyDungeonDate = "";
                 return data;
             }
             catch (Exception e)

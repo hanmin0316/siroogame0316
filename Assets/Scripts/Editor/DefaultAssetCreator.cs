@@ -10,6 +10,7 @@ namespace IdleGacha.EditorTools
     {
         const string Root = "Assets/Resources";
         const string DataFolder = "Assets/Resources/Data";
+        const string DungeonFolder = "Assets/Resources/Data/DailyDungeons";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -30,6 +31,16 @@ namespace IdleGacha.EditorTools
             Write(config.boss);
             Write(config.stageTable);
             Write(config.weapon);
+
+            // 요일 던전: Data/DailyDungeons 폴더에 던전과 던전 몬스터를 따로 저장
+            EnsureFolder(DataFolder, "DailyDungeons");
+            foreach (var dungeon in config.dailyDungeons.dungeons)
+            {
+                foreach (var monster in dungeon.monsters) Write(monster, DungeonFolder);
+                Write(dungeon.boss, DungeonFolder);
+                Write(dungeon, DungeonFolder);
+            }
+            Write(config.dailyDungeons, DungeonFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -54,9 +65,9 @@ namespace IdleGacha.EditorTools
             Debug.Log("저장 데이터를 초기화했어요.");
         }
 
-        static void Write(ScriptableObject asset)
+        static void Write(ScriptableObject asset, string folder = DataFolder)
         {
-            string path = DataFolder + "/" + asset.name + ".asset";
+            string path = folder + "/" + asset.name + ".asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(asset, path);
         }
