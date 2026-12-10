@@ -128,9 +128,12 @@ namespace IdleGacha.Core
             return true;
         }
 
+        /// <summary>지금 전투 속도 (1 또는 배속). 히트스톱 같은 연출이 끝나면 이 값으로 되돌려요.</summary>
+        public float BattleTimeScale => IsFastSpeed ? Mathf.Max(1f, Config.fastBattleSpeed) : 1f;
+
         void ApplyBattleSpeed()
         {
-            Time.timeScale = IsFastSpeed ? Mathf.Max(1f, Config.fastBattleSpeed) : 1f;
+            Time.timeScale = BattleTimeScale;
         }
 
         // ---------- 재화 ----------

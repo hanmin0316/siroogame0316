@@ -1,5 +1,6 @@
 using System;
 using IdleGacha.Core;
+using IdleGacha.Data;
 using UnityEngine;
 
 namespace IdleGacha.Battle
@@ -45,8 +46,17 @@ namespace IdleGacha.Battle
         Color projectileColor;
         float cooldown;
         float flashTimer;
-        float lungeTimer;
+        float chargeTimer;
         Vector3 baseScale;
+        UnitAnimator animator;
+        bool movedLastFrame;
+
+        /// <summary>치명타 확률 (0~1)과 피해 배율. 몬스터는 0 이라 치명타가 없어요.</summary>
+        public float critChance;
+        public float critMultiplier = 2f;
+
+        /// <summary>평타 모션 (BattleManager 가 정해요).</summary>
+        public AttackMotion motion = AttackMotion.Melee;
 
         const float HpBarWidth = 1.0f;
 
@@ -60,7 +70,10 @@ namespace IdleGacha.Battle
             displayName = unitName;
             projectileColor = color;
 
-            body = gameObject.AddComponent<SpriteRenderer>();
+            // 그림은 Visual 자식에 두고, 애니메이션은 이 자식만 움직여요
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(transform, false);
+            body = visual.AddComponent<SpriteRenderer>();
             if (art != null)
             {
                 body.sprite = art;
@@ -117,6 +130,9 @@ namespace IdleGacha.Battle
             labelRenderer = label.GetComponent<MeshRenderer>();
             UpdateSorting();
 
+            animator = gameObject.AddComponent<UnitAnimator>();
+            animator.Init(visual.transform, bottom);
+
             cooldown = UnityEngine.Random.Range(0f, attackInterval * 0.5f);
             UpdateHpBar();
         }
@@ -129,12 +145,22 @@ namespace IdleGacha.Battle
             transform.localScale = baseScale;
             body.color = baseColor;
             gameObject.SetActive(true);
+            if (animator != null)
+            {
+                animator.enabled = true;
+                animator.ResetPose();
+            }
             UpdateHpBar();
         }
 
         void Update()
         {
             UpdateSorting();
+            if (animator != null)
+            {
+                animator.Moving = movedLastFrame;
+                movedLastFrame = false;
+            }
             if (!IsAlive || battle == null) return;
             UpdateVisuals();
             if (!battle.IsRunning) return;
@@ -163,41 +189,80 @@ namespace IdleGacha.Battle
 
         void MoveTowards(Vector2 destination)
         {
+            Vector2 before = transform.position;
             transform.position = Vector2.MoveTowards(transform.position, destination, moveSpeed * Time.deltaTime);
+            if (((Vector2)transform.position - before).sqrMagnitude > 0.000001f) movedLastFrame = true;
         }
 
         void Act(Unit target)
         {
             bool heal = target.team == team;
             double amount = heal ? attack : (isHealer ? attack * 0.5 : attack);
-            lungeTimer = 0.12f;
+            // 치명타는 공격에만 (회복은 그대로)
+            bool crit = !heal && critChance > 0f && UnityEngine.Random.value < critChance;
+            if (crit) amount *= critMultiplier;
+            Vector3 targetPos = target.transform.position;
 
             Action hit = () =>
             {
                 if (target == null || !target.IsAlive) return;
                 if (heal) target.Heal(amount);
-                else target.TakeDamage(amount);
+                else target.TakeDamage(amount, crit);
             };
 
-            if (attackRange >= 2f)
+            bool ranged = attackRange >= 2f;
+            // 이번 평타의 모션: 회복이면 회복, 힐러가 공격할 땐 마법탄
+            AttackMotion m = heal ? AttackMotion.Heal
+                : motion == AttackMotion.Heal || motion == AttackMotion.Auto ? (ranged ? AttackMotion.Magic : AttackMotion.Melee)
+                : motion;
+
+            Action impact = () =>
             {
-                Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
-                Projectile.Spawn(transform.position, target, c, heal ? 7f : 9f, hit);
-            }
-            else
-            {
-                hit();
-            }
+                if (!IsAlive) return;
+                if (ranged)
+                {
+                    Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
+                    var style = heal ? ProjectileStyle.Heal
+                        : m == AttackMotion.Bow ? ProjectileStyle.Arrow
+                        : ProjectileStyle.Magic;
+                    Vector3 from = animator != null ? animator.MuzzlePosition : transform.position;
+                    float speed = heal ? 7f : (style == ProjectileStyle.Arrow ? 12f : 9f);
+                    if (crit) speed *= 1.4f;
+                    Projectile.Spawn(from, target, c, speed, hit, style, crit);
+                }
+                else
+                {
+                    Vector3 at = target != null ? target.transform.position : targetPos;
+                    hit();
+                    if (crit) AttackEffects.CritSlash(at, at.x - transform.position.x);
+                    else AttackEffects.Slash(at, at.x - transform.position.x,
+                        team == Team.Hero ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.6f, 0.9f));
+                }
+            };
+
+            if (crit) chargeTimer = 0.35f; // 치명타는 힘 모을 때 몸이 노랗게 빛나요
+            if (animator != null) animator.PlayAttack(targetPos, m, impact, crit);
+            else impact();
         }
 
-        public void TakeDamage(double amount)
+        public void TakeDamage(double amount, bool crit = false)
         {
             if (!IsAlive) return;
             Damaged?.Invoke(this, Math.Min(amount, hp));
             hp -= amount;
             flashTimer = 0.1f;
-            DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
-                NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
+            if (animator != null) animator.PlayHit(team == Team.Hero ? -1f : 1f, crit);
+            if (crit)
+            {
+                // 치명타: 큰 노란 숫자 + 화면 흔들림 + 아주 잠깐 멈춤
+                DamagePopup.ShowCrit(transform.position + Vector3.up * 0.7f * transform.localScale.y, NumberFormat.Short(amount));
+                CritFx.Play();
+            }
+            else
+            {
+                DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
+                    NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
+            }
             if (hp <= 0)
             {
                 hp = 0;
@@ -214,6 +279,7 @@ namespace IdleGacha.Battle
             hp = Math.Min(maxHp, hp + amount);
             DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
                 "+" + NumberFormat.Short(amount), new Color(0.4f, 1f, 0.5f));
+            AttackEffects.HealSparkle(transform.position);
             UpdateHpBar();
         }
 
@@ -238,6 +304,11 @@ namespace IdleGacha.Battle
             {
                 body.color = new Color(0.4f, 0.4f, 0.4f, 0.5f);
                 transform.localScale = baseScale;
+                if (animator != null)
+                {
+                    animator.ResetPose();
+                    animator.enabled = false;
+                }
             }
         }
 
@@ -263,15 +334,16 @@ namespace IdleGacha.Battle
 
         void UpdateVisuals()
         {
+            if (chargeTimer > 0f)
+            {
+                chargeTimer -= Time.deltaTime;
+                float glow = Mathf.Abs(Mathf.Sin(chargeTimer * 30f)) * 0.6f;
+                body.color = chargeTimer > 0f ? Color.Lerp(baseColor, new Color(1f, 0.9f, 0.35f), glow) : baseColor;
+            }
             if (flashTimer > 0f)
             {
                 flashTimer -= Time.deltaTime;
                 body.color = flashTimer > 0f ? flashColor : baseColor;
-            }
-            if (lungeTimer > 0f)
-            {
-                lungeTimer -= Time.deltaTime;
-                transform.localScale = baseScale * (lungeTimer > 0f ? 1.15f : 1f);
             }
         }
     }

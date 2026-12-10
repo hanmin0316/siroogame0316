@@ -8,7 +8,9 @@ namespace IdleGacha.Battle
     {
         TextMesh text;
         float life;
-        const float Duration = 0.8f;
+        float duration = 0.8f;
+        bool crit;
+        Vector3 baseScale = Vector3.one;
 
         public static TextMesh CreateText(string value, int fontSize, Color color)
         {
@@ -35,14 +37,51 @@ namespace IdleGacha.Battle
             popup.text = tm;
         }
 
+        /// <summary>치명타 숫자: 크고 노랗게, 톡 튀어나왔다가 천천히 사라져요.</summary>
+        public static void ShowCrit(Vector3 position, string value)
+        {
+            var tm = CreateText("치명타!\n" + value, 72, new Color(1f, 0.82f, 0.2f));
+            tm.transform.position = position + new Vector3(Random.Range(-0.15f, 0.15f), 0.2f, 0f);
+            tm.GetComponent<MeshRenderer>().sortingOrder = 2001;
+            // 진한 그림자 글자를 뒤에 하나 더 깔아서 테두리처럼
+            var shadow = CreateText(tm.text, 72, new Color(0.17f, 0.11f, 0.18f, 1f));
+            shadow.transform.SetParent(tm.transform, false);
+            shadow.transform.localPosition = new Vector3(0.05f, -0.05f, 0f);
+            var popup = tm.gameObject.AddComponent<DamagePopup>();
+            popup.text = tm;
+            popup.crit = true;
+            popup.duration = 1.1f;
+            popup.shadowText = shadow;
+        }
+
+        TextMesh shadowText;
+
         void Update()
         {
             life += Time.deltaTime;
-            transform.position += Vector3.up * 1.2f * Time.deltaTime;
+            float k = Mathf.Clamp01(life / duration);
+            if (crit)
+            {
+                // 처음 0.12초에 크게 튀어나왔다가 원래 크기로
+                float pop = life < 0.12f ? Mathf.Lerp(0.4f, 1.5f, life / 0.12f) : Mathf.Lerp(1.5f, 1f, Mathf.Clamp01((life - 0.12f) / 0.15f));
+                transform.localScale = baseScale * pop;
+                transform.position += Vector3.up * 0.6f * Time.deltaTime;
+            }
+            else
+            {
+                transform.position += Vector3.up * 1.2f * Time.deltaTime;
+            }
+            float alpha = crit ? Mathf.Clamp01((1f - k) * 2.5f) : 1f - k;
             var c = text.color;
-            c.a = Mathf.Clamp01(1f - life / Duration);
+            c.a = alpha;
             text.color = c;
-            if (life >= Duration) Destroy(gameObject);
+            if (shadowText != null)
+            {
+                var sc = shadowText.color;
+                sc.a = alpha;
+                shadowText.color = sc;
+            }
+            if (life >= duration) Destroy(gameObject);
         }
     }
 }
