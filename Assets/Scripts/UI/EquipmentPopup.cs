@@ -1,0 +1,568 @@
+using System.Collections.Generic;
+using IdleGacha.Core;
+using IdleGacha.Data;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace IdleGacha.UI
+{
+    /// <summary>
+    /// 장비 창. 사용자가 보내 준 "캐릭터 디자인 시트" 모양을 따라요.
+    ///   위: 영웅 고르기 (기사 · 성직자 · 마법사 · 궁수)
+    ///   가운데 카드: 리본 제목 + 역할, 왼쪽 무기 2칸, 가운데 캐릭터, 오른쪽 장비 2칸 + 스킬 2개
+    ///   아래: 커스텀 / 장비 / 스킬 탭과 내용
+    /// 내용은 모두 EquipmentTable 데이터에서 읽어요.
+    /// </summary>
+    public class EquipmentPopup : MonoBehaviour
+    {
+        enum Page { Custom, Gear, Skill }
+
+        GameManager game;
+        EquipmentManager eq;
+
+        readonly List<HeroData> heroes = new List<HeroData>();
+        int heroIndex;
+        Page page = Page.Custom;
+        LookSlot lookSlot = LookSlot.Costume;
+        int lookPage;
+        string pendingBuyId; // 한 번 누르면 확인, 두 번 누르면 다이아로 구매
+
+        RectTransform sheet, content;
+        Text statsText, walletText;
+        readonly List<Image> heroTabs = new List<Image>();
+        readonly List<Image> pageTabs = new List<Image>();
+        bool contentDirty;
+        float dirtyTimer;
+
+        const int LookColumns = 6;
+        const int LookRows = 2;
+        static readonly Color Ink = Theme.Outline;
+        static readonly Color InkSoft = Theme.InkSoft;
+        static readonly Color Ready = Theme.Orange;
+        static readonly Color Locked = Theme.Locked;
+
+        HeroData Hero => heroes[heroIndex];
+
+        public static EquipmentPopup Open(GameManager game, RectTransform canvasRoot)
+        {
+            var dim = UIFactory.Stretch("EquipmentPopup", canvasRoot);
+            UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
+            var popup = dim.gameObject.AddComponent<EquipmentPopup>();
+            popup.Build(game, dim);
+            return popup;
+        }
+
+        void Build(GameManager owner, RectTransform dim)
+        {
+            game = owner;
+            eq = game.Equipment;
+            CollectHeroes();
+
+            var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-490, -760), new Vector2(490, 760));
+            UIFactory.RoundPanel(box, Theme.Parchment);
+
+            // 제목 리본
+            Ribbon(UIFactory.Rect("Title", box, new Vector2(0.25f, 0.935f), new Vector2(0.75f, 0.99f), Vector2.zero, Vector2.zero), "장비", 56);
+
+            // 영웅 고르기
+            var heroRow = Area(box, 0.872f, 0.928f);
+            float w = 1f / heroes.Count;
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                int index = i;
+                var rt = UIFactory.Rect("Hero" + i, heroRow, new Vector2(i * w, 0), new Vector2((i + 1) * w, 1), new Vector2(6, 0), new Vector2(-6, 0));
+                var button = UIFactory.CreateButton(rt, heroes[i].displayName, 38, Theme.Mint, () => SelectHero(index), out _);
+                heroTabs.Add(button.GetComponent<Image>());
+            }
+
+            // 디자인 시트 카드 (내용은 SelectHero 때마다 다시 그려요)
+            sheet = Area(box, 0.5f, 0.865f);
+
+            statsText = UIFactory.Label(Area(box, 0.462f, 0.497f), "", 32, TextAnchor.MiddleCenter, Ink);
+            statsText.supportRichText = true;
+            walletText = UIFactory.Label(Area(box, 0.43f, 0.462f), "", 28, TextAnchor.MiddleCenter, InkSoft);
+            walletText.supportRichText = true;
+
+            // 커스텀 / 장비 / 스킬 탭
+            var tabRow = Area(box, 0.37f, 0.425f);
+            string[] names = { "커스텀", "장비", "스킬" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var p = (Page)i;
+                var rt = UIFactory.Rect("Page" + i, tabRow, new Vector2(i / 3f, 0), new Vector2((i + 1) / 3f, 1), new Vector2(6, 0), new Vector2(-6, 0));
+                var button = UIFactory.CreateButton(rt, names[i], 38, Theme.Mint, () => ShowPage(p), out _);
+                pageTabs.Add(button.GetComponent<Image>());
+            }
+
+            content = Area(box, 0.088f, 0.362f);
+
+            var close = UIFactory.Rect("Close", box, new Vector2(0.3f, 0.018f), new Vector2(0.7f, 0.078f), Vector2.zero, Vector2.zero);
+            UIFactory.CreateButton(close, "닫기", 44, Locked, () => Destroy(gameObject), out _);
+
+            eq.Changed += RebuildAll;
+            game.Changed += OnGameChanged;
+            SelectHero(0);
+        }
+
+        void OnDestroy()
+        {
+            if (eq != null) eq.Changed -= RebuildAll;
+            if (game != null) game.Changed -= OnGameChanged;
+        }
+
+        void Update()
+        {
+            // 골드가 바뀔 때마다(몬스터 처치) 다시 그리지 않고, 1초에 한 번만 버튼 색을 갱신해요
+            if (!contentDirty) return;
+            dirtyTimer -= Time.unscaledDeltaTime;
+            if (dirtyTimer > 0f) return;
+            contentDirty = false;
+            BuildContent();
+        }
+
+        void OnGameChanged()
+        {
+            RefreshTexts();
+            if (!contentDirty)
+            {
+                contentDirty = true;
+                dirtyTimer = 1f;
+            }
+        }
+
+        void CollectHeroes()
+        {
+            // 장비 데이터의 영웅 소개 순서대로 (기사, 성직자, 마법사, 궁수), 나머지는 뒤에
+            var party = game.Config.party;
+            foreach (var profile in eq.Table.profiles)
+                foreach (var h in party)
+                    if (h != null && profile != null && h.id == profile.heroId && !heroes.Contains(h)) heroes.Add(h);
+            foreach (var h in party)
+                if (h != null && !heroes.Contains(h)) heroes.Add(h);
+        }
+
+        static RectTransform Area(RectTransform box, float yMin, float yMax)
+        {
+            return UIFactory.Rect("Area", box, new Vector2(0, yMin), new Vector2(1, yMax), new Vector2(30, 0), new Vector2(-30, 0));
+        }
+
+        static void Clear(RectTransform rt)
+        {
+            foreach (Transform child in rt) Destroy(child.gameObject);
+        }
+
+        // ---------- 선택 ----------
+
+        void SelectHero(int index)
+        {
+            heroIndex = Mathf.Clamp(index, 0, heroes.Count - 1);
+            lookPage = 0;
+            pendingBuyId = null;
+            RebuildAll();
+        }
+
+        void ShowPage(Page p)
+        {
+            page = p;
+            pendingBuyId = null;
+            RebuildAll();
+        }
+
+        void RebuildAll()
+        {
+            for (int i = 0; i < heroTabs.Count; i++) heroTabs[i].color = i == heroIndex ? Theme.Yellow : Theme.Mint;
+            for (int i = 0; i < pageTabs.Count; i++) pageTabs[i].color = i == (int)page ? Theme.Yellow : Theme.Mint;
+            BuildSheet();
+            BuildContent();
+            RefreshTexts();
+        }
+
+        void RefreshTexts()
+        {
+            var h = Hero;
+            statsText.text = "전투력 <color=#d2552a>" + NumberFormat.Short(eq.Power(h)) + "</color>"
+                             + "   ·   공격력 " + NumberFormat.Short(eq.Attack(h))
+                             + "   ·   체력 " + NumberFormat.Short(eq.MaxHp(h))
+                             + "\n<size=24>파티 전투력 " + NumberFormat.Short(eq.PartyPower())
+                             + "  (파티 무기 +" + game.Save.weaponLevel + " 포함)</size>";
+            walletText.text = "골드 " + NumberFormat.Short(game.Save.gold)
+                              + "  ·  다이아 " + NumberFormat.Short(game.Save.diamonds)
+                              + "  ·  무기 강화석 " + NumberFormat.Short(game.GetMaterial(EquipmentTable.EnhanceStoneId))
+                              + "  ·  스킬북 " + NumberFormat.Short(game.GetMaterial(EquipmentTable.SkillBookId));
+        }
+
+        // ---------- 디자인 시트 카드 ----------
+
+        void BuildSheet()
+        {
+            Clear(sheet);
+            var h = Hero;
+            var card = UIFactory.Stretch("Card", sheet);
+            UIFactory.RoundPanel(card, Theme.ParchmentDeep);
+
+            var profile = eq.Table.Profile(h.id);
+            Ribbon(UIFactory.Rect("Ribbon", card, new Vector2(0.2f, 0.86f), new Vector2(0.8f, 0.98f), Vector2.zero, Vector2.zero), h.displayName, 44);
+            if (profile != null && !string.IsNullOrEmpty(profile.roleText))
+                UIFactory.TitleLabel(UIFactory.Rect("Role", card, new Vector2(0.2f, 0.78f), new Vector2(0.8f, 0.86f), Vector2.zero, Vector2.zero),
+                    "역할: " + profile.roleText, 30, TextAnchor.MiddleCenter, Ink);
+
+            // 왼쪽: 무기 2칸 (세로)
+            var left = UIFactory.Rect("Weapons", card, new Vector2(0.02f, 0.03f), new Vector2(0.25f, 0.84f), Vector2.zero, Vector2.zero);
+            Header(left, 0.86f, 1f, "무기");
+            var weapons = eq.Items(h, EquipSlot.Weapon);
+            for (int i = 0; i < 2; i++)
+            {
+                var slot = UIFactory.Rect("W" + i, left, new Vector2(0.05f, 0.43f - i * 0.43f), new Vector2(0.95f, 0.86f - i * 0.43f), Vector2.zero, Vector2.zero);
+                var item = i < weapons.Count ? weapons[i] : null;
+                GearSlot(slot, item);
+            }
+
+            // 가운데: 캐릭터 (초상화 일러스트가 있으면 그걸, 없으면 고른 의상)
+            var center = UIFactory.Rect("Hero", card, new Vector2(0.27f, 0.03f), new Vector2(0.62f, 0.8f), Vector2.zero, Vector2.zero);
+            var portrait = ArtLibrary.Portrait(h.id);
+            var art = UIFactory.Rect("Art", center, new Vector2(0, 0.12f), Vector2.one, Vector2.zero, Vector2.zero);
+            var img = art.gameObject.AddComponent<Image>();
+            img.sprite = portrait != null ? portrait : ArtLibrary.Thumbnail(eq.HeroArt(h));
+            img.color = portrait != null ? Color.white : eq.HeroTint(h);
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            var costume = eq.SelectedLook(h, LookSlot.Costume);
+            UIFactory.TitleLabel(UIFactory.Rect("Costume", center, Vector2.zero, new Vector2(1, 0.12f), Vector2.zero, Vector2.zero),
+                costume != null ? costume.displayName : "", 28, TextAnchor.MiddleCenter, Ink);
+            var tap = art.gameObject.AddComponent<Button>();
+            tap.transition = Selectable.Transition.None;
+            img.raycastTarget = true;
+            tap.onClick.AddListener(() => ShowPage(Page.Custom));
+
+            // 오른쪽 위: 장비 2칸 (가로)
+            var right = UIFactory.Rect("Right", card, new Vector2(0.63f, 0.03f), new Vector2(0.98f, 0.84f), Vector2.zero, Vector2.zero);
+            Header(right, 0.88f, 1f, "장비");
+            var gears = eq.Items(h, EquipSlot.Gear);
+            for (int i = 0; i < 2; i++)
+            {
+                var slot = UIFactory.Rect("G" + i, right, new Vector2(i * 0.5f + 0.02f, 0.46f), new Vector2(i * 0.5f + 0.48f, 0.88f), Vector2.zero, Vector2.zero);
+                GearSlot(slot, i < gears.Count ? gears[i] : null);
+            }
+
+            // 오른쪽 아래: 스킬 2개
+            Header(right, 0.36f, 0.46f, "스킬");
+            var skills = eq.Skills(h);
+            for (int i = 0; i < 2; i++)
+            {
+                var slot = UIFactory.Rect("S" + i, right, new Vector2(i * 0.5f + 0.02f, 0f), new Vector2(i * 0.5f + 0.48f, 0.36f), Vector2.zero, Vector2.zero);
+                SkillSlot(slot, i < skills.Count ? skills[i] : null);
+            }
+        }
+
+        static void Header(RectTransform parent, float yMin, float yMax, string text)
+        {
+            UIFactory.TitleLabel(UIFactory.Rect("Header", parent, new Vector2(0, yMin), new Vector2(1, yMax), Vector2.zero, Vector2.zero),
+                text, 30, TextAnchor.MiddleCenter, Ink);
+        }
+
+        /// <summary>카드 위 장비 칸: 아이콘 + 이름 + 강화 단계. 누르면 장비 탭.</summary>
+        void GearSlot(RectTransform slot, EquipmentItem item)
+        {
+            var frame = UIFactory.Rect("Frame", slot, new Vector2(0.5f, 0.3f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+            SquareInside(frame);
+            SlotFrame(frame, () => ShowPage(Page.Gear));
+            if (item != null)
+            {
+                IconImage(frame, item.id, item.iconColor);
+                int level = eq.GearLevel(item);
+                if (level > 0) Badge(frame, "+" + level);
+            }
+            UIFactory.Label(UIFactory.Rect("Name", slot, Vector2.zero, new Vector2(1, 0.3f), new Vector2(-10, 0), new Vector2(10, 0)),
+                item != null ? item.displayName : "빈 칸", 22, TextAnchor.UpperCenter, Ink);
+        }
+
+        /// <summary>카드 위 스킬 칸: 아이콘 + 이름 + 레벨. 누르면 스킬 탭.</summary>
+        void SkillSlot(RectTransform slot, SkillData skill)
+        {
+            var frame = UIFactory.Rect("Frame", slot, new Vector2(0.5f, 0.34f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
+            SquareInside(frame);
+            SlotFrame(frame, () => ShowPage(Page.Skill));
+            if (skill != null)
+            {
+                var icon = IconImage(frame, skill.id, skill.iconColor);
+                int level = eq.SkillLevel(skill);
+                if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.45f); // 안 배운 스킬은 흐리게
+                Badge(frame, level > 0 ? "Lv." + level : "미습득");
+            }
+            UIFactory.Label(UIFactory.Rect("Name", slot, Vector2.zero, new Vector2(1, 0.34f), new Vector2(-10, 0), new Vector2(10, 0)),
+                skill != null ? skill.displayName : "", 22, TextAnchor.UpperCenter, Ink);
+        }
+
+        /// <summary>칸 높이에 맞춰 가로를 같게 (정사각형 아이콘 칸).</summary>
+        static void SquareInside(RectTransform frame)
+        {
+            var fitter = frame.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth;
+            fitter.aspectRatio = 1f;
+        }
+
+        static Button SlotFrame(RectTransform frame, UnityEngine.Events.UnityAction onClick)
+        {
+            var img = UIFactory.RoundPanel(frame, Theme.Parchment);
+            var button = frame.gameObject.AddComponent<Button>();
+            button.targetGraphic = img;
+            button.onClick.AddListener(onClick);
+            return button;
+        }
+
+        /// <summary>아이콘 그림 (Art/Icons/{id}.png). 없으면 색 동그라미.</summary>
+        static Image IconImage(RectTransform frame, string id, Color fallback)
+        {
+            var rt = UIFactory.Rect("Icon", frame, Vector2.zero, Vector2.one, new Vector2(10, 12), new Vector2(-10, -10));
+            var sprite = ArtLibrary.Icon(id);
+            if (sprite == null) return UIFactory.Icon(rt, fallback);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static void Badge(RectTransform frame, string text)
+        {
+            var rt = UIFactory.Rect("Badge", frame, new Vector2(0.35f, 0f), new Vector2(1.08f, 0.3f), new Vector2(0, -8), new Vector2(0, 0));
+            UIFactory.RoundPanel(rt, Theme.Orange).raycastTarget = false;
+            UIFactory.TitleLabel(UIFactory.Rect("Text", rt, Vector2.zero, Vector2.one, new Vector2(4, 2), new Vector2(-4, 0)),
+                text, 22, TextAnchor.MiddleCenter, Color.white);
+        }
+
+        /// <summary>리본 모양 제목 (양쪽에 진한 꼬리).</summary>
+        static void Ribbon(RectTransform rt, string text, int fontSize)
+        {
+            var tailL = UIFactory.Rect("TailL", rt, new Vector2(-0.06f, 0.1f), new Vector2(0.12f, 0.8f), Vector2.zero, Vector2.zero);
+            UIFactory.RoundPanel(tailL, Theme.RibbonDark).raycastTarget = false;
+            var tailR = UIFactory.Rect("TailR", rt, new Vector2(0.88f, 0.1f), new Vector2(1.06f, 0.8f), Vector2.zero, Vector2.zero);
+            UIFactory.RoundPanel(tailR, Theme.RibbonDark).raycastTarget = false;
+            var body = UIFactory.Rect("Body", rt, new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), Vector2.zero, Vector2.zero);
+            UIFactory.RoundPanel(body, Theme.Ribbon).raycastTarget = false;
+            UIFactory.TitleLabel(UIFactory.Rect("Text", body, Vector2.zero, Vector2.one, new Vector2(10, 4), new Vector2(-10, 0)),
+                text, fontSize, TextAnchor.MiddleCenter, Theme.Outline);
+        }
+
+        // ---------- 아래 내용 (탭) ----------
+
+        void BuildContent()
+        {
+            contentDirty = false;
+            Clear(content);
+            switch (page)
+            {
+                case Page.Custom: BuildCustom(); break;
+                case Page.Gear: BuildGear(); break;
+                case Page.Skill: BuildSkills(); break;
+            }
+        }
+
+        // 커스텀: 의상 / 색감 고르기
+        void BuildCustom()
+        {
+            var h = Hero;
+            var top = UIFactory.Rect("Top", content, new Vector2(0, 0.82f), Vector2.one, Vector2.zero, Vector2.zero);
+            SmallButton(top, 0f, 0.22f, "의상", lookSlot == LookSlot.Costume ? Theme.Yellow : Theme.Mint, () => SetLookSlot(LookSlot.Costume));
+            SmallButton(top, 0.23f, 0.45f, "색감", lookSlot == LookSlot.Color ? Theme.Yellow : Theme.Mint, () => SetLookSlot(LookSlot.Color));
+
+            var options = eq.Looks(h, lookSlot);
+            int perPage = LookColumns * LookRows;
+            int pages = Mathf.Max(1, (options.Count + perPage - 1) / perPage);
+            lookPage = Mathf.Clamp(lookPage, 0, pages - 1);
+            if (pages > 1)
+            {
+                SmallButton(top, 0.6f, 0.72f, "<", lookPage > 0 ? Theme.Blue : Locked, () => TurnLookPage(-1));
+                UIFactory.TitleLabel(UIFactory.Rect("PageNo", top, new Vector2(0.72f, 0), new Vector2(0.86f, 1), Vector2.zero, Vector2.zero),
+                    (lookPage + 1) + " / " + pages, 30, TextAnchor.MiddleCenter, Ink);
+                SmallButton(top, 0.86f, 1f, ">", lookPage < pages - 1 ? Theme.Blue : Locked, () => TurnLookPage(1));
+            }
+
+            var grid = UIFactory.Rect("Grid", content, Vector2.zero, new Vector2(1, 0.8f), Vector2.zero, Vector2.zero);
+            var selected = eq.SelectedLook(h, lookSlot);
+            float cw = 1f / LookColumns, ch = 1f / LookRows;
+            for (int i = 0; i < perPage; i++)
+            {
+                int n = lookPage * perPage + i;
+                if (n >= options.Count) break;
+                var option = options[n];
+                int col = i % LookColumns, row = i / LookColumns;
+                var cell = UIFactory.Rect("Look" + n, grid, new Vector2(col * cw, 1f - (row + 1) * ch), new Vector2((col + 1) * cw, 1f - row * ch),
+                    new Vector2(5, 5), new Vector2(-5, -5));
+                LookCell(cell, h, option, option == selected);
+            }
+        }
+
+        void LookCell(RectTransform cell, HeroData h, LookOption option, bool isSelected)
+        {
+            bool unlocked = eq.IsUnlocked(option);
+            bool pending = pendingBuyId == option.id;
+            Color bg = isSelected ? Theme.Yellow : pending ? Theme.Orange : unlocked ? Theme.ParchmentDeep : Theme.Locked;
+            var img = UIFactory.RoundPanel(cell, bg);
+            var button = cell.gameObject.AddComponent<Button>();
+            button.targetGraphic = img;
+            button.onClick.AddListener(() => OnLookClicked(h, option));
+
+            var pic = UIFactory.Rect("Pic", cell, new Vector2(0, 0.3f), Vector2.one, new Vector2(8, 0), new Vector2(-8, -8));
+            if (option.slot == LookSlot.Costume)
+            {
+                Sprite art = string.IsNullOrEmpty(option.artPath) ? ArtLibrary.Hero(h.id) : ArtLibrary.Costume(option.artPath);
+                var image = pic.gameObject.AddComponent<Image>();
+                image.sprite = ArtLibrary.Thumbnail(art != null ? art : ArtLibrary.Hero(h.id));
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                if (!unlocked) image.color = new Color(1f, 1f, 1f, 0.6f);
+            }
+            else
+            {
+                // 색감: 지금 의상 그림에 그 색을 입혀서 미리 보여 줘요
+                var image = pic.gameObject.AddComponent<Image>();
+                image.sprite = ArtLibrary.Thumbnail(eq.HeroArt(h));
+                image.color = option.color;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+            }
+
+            string label = option.displayName;
+            if (pending) label = "한 번 더 누르면\n구매";
+            else if (!unlocked) label = "다이아 " + option.diamondPrice;
+            UIFactory.Label(UIFactory.Rect("Name", cell, Vector2.zero, new Vector2(1, 0.3f), new Vector2(4, 4), new Vector2(-4, 0)),
+                label, 20, TextAnchor.MiddleCenter, Ink);
+        }
+
+        void OnLookClicked(HeroData h, LookOption option)
+        {
+            if (!eq.IsUnlocked(option) && pendingBuyId != option.id)
+            {
+                pendingBuyId = option.id;
+                game.UI.Toast("한 번 더 누르면 다이아 " + option.diamondPrice + "개로 열어요", Theme.Diamond);
+                BuildContent();
+                return;
+            }
+            pendingBuyId = null;
+            string reason = eq.SelectLook(h, option);
+            if (reason != null)
+            {
+                game.UI.Toast(reason, new Color(1f, 0.6f, 0.6f));
+                BuildContent();
+            }
+        }
+
+        void SetLookSlot(LookSlot slot)
+        {
+            lookSlot = slot;
+            lookPage = 0;
+            pendingBuyId = null;
+            BuildContent();
+        }
+
+        void TurnLookPage(int delta)
+        {
+            lookPage += delta;
+            pendingBuyId = null;
+            BuildContent();
+        }
+
+        // 장비: 무기 2 + 장비 2 강화
+        void BuildGear()
+        {
+            var h = Hero;
+            var list = new List<EquipmentItem>();
+            list.AddRange(eq.Items(h, EquipSlot.Weapon));
+            list.AddRange(eq.Items(h, EquipSlot.Gear));
+            int rows = Mathf.Max(4, list.Count);
+            float rh = 1f / rows;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var item = list[i];
+                var row = UIFactory.Rect("Row" + i, content, new Vector2(0, 1f - (i + 1) * rh), new Vector2(1, 1f - i * rh), new Vector2(0, 4), new Vector2(0, -4));
+                UIFactory.RoundPanel(row, Theme.ParchmentDeep);
+                RowIcon(row, item.id, item.iconColor);
+
+                int level = eq.GearLevel(item);
+                string slotName = item.slot == EquipSlot.Weapon ? "무기" : "장비";
+                UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.5f), new Vector2(0.64f, 1), new Vector2(110, 0), new Vector2(0, -4)),
+                    "[" + slotName + "] " + item.displayName + "  +" + level, 30, TextAnchor.MiddleLeft, Ink);
+                var stat = UIFactory.Label(UIFactory.Rect("Stat", row, new Vector2(0, 0.04f), new Vector2(0.64f, 0.52f), new Vector2(110, 0), Vector2.zero),
+                    StatLine(level * item.attackPercentPerLevel, level * item.hpPercentPerLevel)
+                    + "\n<color=#8a7a6a>강화할 때마다 " + StatLine(item.attackPercentPerLevel, item.hpPercentPerLevel) + "</color>",
+                    20, TextAnchor.MiddleLeft, InkSoft);
+                stat.supportRichText = true;
+
+                var btnRect = UIFactory.Rect("Upgrade", row, new Vector2(0.64f, 0.08f), new Vector2(1, 0.92f), Vector2.zero, new Vector2(-10, 0));
+                string label;
+                if (eq.IsGearMax(item)) label = "최대 강화";
+                else
+                {
+                    label = "강화\n<size=22>" + NumberFormat.Short(item.GoldCost(level)) + " 골드";
+                    int mat = item.MaterialCost(level);
+                    if (mat > 0) label += " · 강화석 " + mat;
+                    label += "</size>";
+                }
+                var button = UIFactory.CreateButton(btnRect, label, 30, eq.CheckGearUpgrade(item) == null ? Ready : Locked,
+                    () => eq.UpgradeGear(item), out var text);
+                text.supportRichText = true;
+                if (eq.IsGearMax(item)) button.interactable = false;
+            }
+        }
+
+        // 스킬: 스킬북으로 배우기 / 레벨업
+        void BuildSkills()
+        {
+            var h = Hero;
+            var skills = eq.Skills(h);
+            int rows = Mathf.Max(2, skills.Count);
+            float rh = 1f / rows;
+            for (int i = 0; i < skills.Count; i++)
+            {
+                var skill = skills[i];
+                var row = UIFactory.Rect("Skill" + i, content, new Vector2(0, 1f - (i + 1) * rh), new Vector2(1, 1f - i * rh), new Vector2(0, 6), new Vector2(0, -6));
+                UIFactory.RoundPanel(row, Theme.ParchmentDeep);
+                var icon = RowIcon(row, skill.id, skill.iconColor, 140);
+                int level = eq.SkillLevel(skill);
+                if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.5f);
+
+                UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.64f, 1), new Vector2(170, 0), new Vector2(0, -8)),
+                    skill.displayName + "  " + (level > 0 ? "Lv." + level + " / " + skill.maxLevel : "(미습득)"), 32, TextAnchor.MiddleLeft, Ink);
+                UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.64f, 0.62f), new Vector2(170, 0), Vector2.zero),
+                    skill.description, 24, TextAnchor.MiddleLeft, InkSoft);
+                string what = skill.effect == SkillEffect.AttackPercent ? (h.role == HeroRole.Healer ? "회복량" : "공격력") : "체력";
+                string effect = what + " +" + (level * skill.percentPerLevel).ToString("0.#") + "%";
+                if (level < skill.maxLevel) effect += "  →  +" + ((level + 1) * skill.percentPerLevel).ToString("0.#") + "%";
+                var effectText = UIFactory.Label(UIFactory.Rect("Effect", row, new Vector2(0, 0.06f), new Vector2(0.64f, 0.34f), new Vector2(170, 0), Vector2.zero),
+                    "<color=#d2552a>" + effect + "</color>", 26, TextAnchor.MiddleLeft, Ink);
+                effectText.supportRichText = true;
+
+                var btnRect = UIFactory.Rect("Upgrade", row, new Vector2(0.64f, 0.2f), new Vector2(1, 0.8f), Vector2.zero, new Vector2(-12, 0));
+                string label = level >= skill.maxLevel
+                    ? "최대 레벨"
+                    : (level == 0 ? "배우기" : "레벨업") + "\n<size=22>스킬북 " + skill.BookCost(level) + " · " + NumberFormat.Short(skill.GoldCost(level)) + " 골드</size>";
+                var button = UIFactory.CreateButton(btnRect, label, 32, eq.CheckSkillUpgrade(skill) == null ? Ready : Locked,
+                    () => eq.UpgradeSkill(skill), out var text);
+                text.supportRichText = true;
+                if (level >= skill.maxLevel) button.interactable = false;
+            }
+        }
+
+        static string StatLine(double atk, double hp)
+        {
+            var parts = new List<string>();
+            if (atk > 0) parts.Add("공격력 +" + atk.ToString("0.#") + "%");
+            if (hp > 0) parts.Add("체력 +" + hp.ToString("0.#") + "%");
+            return parts.Count == 0 ? "효과 없음" : string.Join(" · ", parts);
+        }
+
+        static Image RowIcon(RectTransform row, string id, Color fallback, float size = 90)
+        {
+            var frame = UIFactory.Rect("IconFrame", row, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -size / 2), new Vector2(12 + size, size / 2));
+            UIFactory.RoundPanel(frame, Theme.Parchment).raycastTarget = false;
+            return IconImage(frame, id, fallback);
+        }
+
+        static void SmallButton(RectTransform parent, float xMin, float xMax, string label, Color color, UnityEngine.Events.UnityAction onClick)
+        {
+            var rt = UIFactory.Rect(label, parent, new Vector2(xMin, 0), new Vector2(xMax, 1), new Vector2(4, 0), new Vector2(-4, 0));
+            UIFactory.CreateButton(rt, label, 32, color, onClick, out _);
+        }
+    }
+}

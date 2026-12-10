@@ -137,6 +137,15 @@ namespace IdleGacha.Battle
             UpdateHpBar();
         }
 
+        /// <summary>의상(그림)과 색감을 바꿔요. 장비 창에서 고르면 바로 전투에 반영돼요.</summary>
+        public void SetAppearance(Sprite art, Color tint)
+        {
+            if (body == null) return;
+            if (art != null) body.sprite = art;
+            baseColor = tint;
+            if (IsAlive && flashTimer <= 0f) body.color = baseColor;
+        }
+
         public void ResetForBattle(Vector2 position)
         {
             hp = maxHp;

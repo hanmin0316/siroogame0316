@@ -14,6 +14,7 @@ namespace IdleGacha.EditorTools
         const string WeekendFolder = "Assets/Resources/Data/WeekendDungeons";
         const string RaidFolder = "Assets/Resources/Data/Raid";
         const string ShopFolder = "Assets/Resources/Data/Shop";
+        const string EquipmentFolder = "Assets/Resources/Data/Equipment";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -63,6 +64,10 @@ namespace IdleGacha.EditorTools
             // 상점: Data/Shop 폴더에 상품 목록을 저장
             EnsureFolder(DataFolder, "Shop");
             Write(config.shop, ShopFolder);
+
+            // 장비 창: Data/Equipment 폴더에 꾸미기·장비·스킬 목록을 저장
+            EnsureFolder(DataFolder, "Equipment");
+            Write(config.equipment, EquipmentFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -221,6 +226,26 @@ namespace IdleGacha.EditorTools
             game.Shop.ResetUnlocksForTesting();
             game.SaveNow();
             game.UI.Toast("2배속 이용권을 지웠어요 (다시 잠김)", Color.white);
+        }
+
+        // ---------- 테스트 장비 ----------
+
+        const string EquipMenu = "IdleGacha/테스트 장비/";
+
+        [MenuItem(EquipMenu + "무기 강화석·스킬북 +100", false, 0)]
+        static void EquipAddMaterials()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Equipment.AddMaterialsForTesting(100);
+            game.UI.Toast("테스트: 무기 강화석·스킬북 +100", Color.white);
+        }
+
+        [MenuItem(EquipMenu + "꾸미기·장비·스킬 초기화", false, 20)]
+        static void EquipReset()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Equipment.ResetForTesting();
+            game.UI.Toast("꾸미기·장비·스킬을 처음 상태로 되돌렸어요", Color.white);
         }
 
         static bool PlayingGame(out GameManager game)

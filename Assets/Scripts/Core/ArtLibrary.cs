@@ -10,6 +10,9 @@ namespace IdleGacha.Core
     ///   몬스터: Resources/Art/Monsters/{몬스터 id}.png   (예: goblin.png)  정사각형 권장
     ///           그림이 없는 몬스터는 _generic.png 를 몬스터 색으로 물들여 써요.
     ///   배경:   Resources/Art/Background/field.png
+    ///   의상:   Resources/Art/Costumes/{영웅 id}/{의상 id}.png  (영웅 그림과 같은 256x512 캔버스)
+    ///   아이콘: Resources/Art/Icons/{장비·스킬 id}.png        (정사각형, 128x128 권장)
+    ///   초상화: Resources/Art/Portraits/{영웅 id}.png         (장비 창 가운데 큰 그림. 없으면 의상 그림을 써요)
     /// PNG 가로·세로는 256, 512, 1024 처럼 2의 거듭제곱으로 맞춰 주세요 (Unity 가 크기를 바꾸지 않도록).
     /// </summary>
     public static class ArtLibrary
@@ -41,6 +44,42 @@ namespace IdleGacha.Core
         public static Sprite Background()
         {
             return Load("Art/Background/field", 1f);
+        }
+
+        /// <summary>의상 그림. path 는 Art 폴더 아래 경로 (예: Costumes/knight/knight_01).</summary>
+        public static Sprite Costume(string path)
+        {
+            return Load("Art/" + path, HeroCanvasHeight);
+        }
+
+        /// <summary>장비·스킬 아이콘. 없으면 null (쓰는 쪽에서 색 동그라미로 대신해요).</summary>
+        public static Sprite Icon(string id)
+        {
+            return Load("Art/Icons/" + id, 1f);
+        }
+
+        /// <summary>장비 창에 크게 보여 줄 영웅 초상화 (일러스트). 없으면 null.</summary>
+        public static Sprite Portrait(string heroId)
+        {
+            return Load("Art/Portraits/" + heroId, 1f);
+        }
+
+        static readonly Dictionary<Sprite, Sprite> thumbCache = new Dictionary<Sprite, Sprite>();
+
+        /// <summary>
+        /// 영웅/의상 그림(세로로 긴 캔버스)에서 캐릭터가 있는 아래쪽만 잘라낸 UI 용 그림.
+        /// 캔버스 위쪽 빈 공간 때문에 캐릭터가 작아 보이지 않도록.
+        /// </summary>
+        public static Sprite Thumbnail(Sprite full)
+        {
+            if (full == null) return null;
+            if (thumbCache.TryGetValue(full, out var cached)) return cached;
+            var tex = full.texture;
+            var rect = new Rect(0, tex.height * 0.08f, tex.width, tex.height * 0.82f);
+            var sprite = Sprite.Create(tex, rect, new Vector2(0.5f, 0f), 100f, 0, SpriteMeshType.FullRect);
+            sprite.name = full.name + "_thumb";
+            thumbCache[full] = sprite;
+            return sprite;
         }
 
         static Sprite Load(string path, float worldHeight)
