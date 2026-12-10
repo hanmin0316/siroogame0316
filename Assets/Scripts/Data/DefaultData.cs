@@ -33,6 +33,7 @@ namespace IdleGacha.Data
             config.weekendDungeons = CreateWeekendDungeons();
             config.raid = CreateRaid();
             config.shop = CreateShop();
+            config.equipment = CreateEquipment();
 
             return config;
         }
@@ -180,6 +181,122 @@ namespace IdleGacha.Data
             shop.products.Add(Package("pkg_dia_3600", "다이아 상자", "다이아 3,000개 + 보너스 600개", gem, "12,000원", 3600));
             shop.products.Add(Package("pkg_dia_8000", "다이아 금고", "다이아 6,000개 + 보너스 2,000개", gem, "25,000원", 8000));
             return shop;
+        }
+
+        /// <summary>
+        /// 장비 창 기본값 (사용자 디자인 시트 기준).
+        /// 영웅마다 무기 2칸, 장비 2칸, 스킬 2개. 의상은 사용자가 보내 준 일러스트 16벌씩.
+        /// 아이콘은 Resources/Art/Icons/{id}.png, 의상은 Resources/Art/Costumes/{영웅}/{영웅}_01~16.png.
+        /// </summary>
+        public static EquipmentTable CreateEquipment()
+        {
+            var t = ScriptableObject.CreateInstance<EquipmentTable>();
+            t.name = "EquipmentTable";
+
+            t.profiles.Add(new HeroProfile { heroId = "knight", roleText = "근접 탱커" });
+            t.profiles.Add(new HeroProfile { heroId = "priest", roleText = "회복 / 지원" });
+            t.profiles.Add(new HeroProfile { heroId = "mage", roleText = "마법 딜러" });
+            t.profiles.Add(new HeroProfile { heroId = "archer", roleText = "원거리 딜러" });
+
+            // ----- 의상 (사용자 일러스트) -----
+            Costumes(t, "knight", new[] {
+                "은빛 기사", "황금 성기사", "흑철 기사", "십자군 기사", "태양 기사", "숲의 엘프 기사", "용비늘 기사", "북방 전사",
+                "사자 기사", "사막 전사", "얼음 기사", "견습 병사", "해골 기사", "청동 수호자", "장미 기사", "그림자 기사" });
+            Costumes(t, "priest", new[] {
+                "대주교", "성전 수도사", "숲의 드루이드", "수녀", "수도승", "붉은 심판관", "현자 사제", "날개 투구 성기사",
+                "견습 사제", "어둠의 사제", "순례자", "여성 성기사", "물의 무녀", "드워프 사제", "엘프 사제", "떠돌이 치유사" });
+            Costumes(t, "archer", new[] {
+                "숲의 궁수", "엘프 궁수", "카우보이 사냥꾼", "석궁병", "그림자 암살자", "위장 사냥꾼", "귀족 궁수", "설원 궁수",
+                "사막 궁수", "중갑 석궁병", "곰가죽 사냥꾼", "기계공 궁수", "어둠의 궁수", "소년 궁수", "마법 궁수", "외눈 사냥꾼" });
+            Costumes(t, "mage", new[] {
+                "화염 마법사", "얼음 마법사", "번개 마법사", "숲의 마법사", "빛의 마법사", "어둠의 마법사", "해골 강령술사", "연금술사",
+                "바람 마법사", "바다 마법사", "별의 마법사", "시간 마법사", "사슴 드루이드", "부적 마법사", "수정 마법사", "대마법사" });
+            // 예전 치비 그림도 고를 수 있게 남겨 둬요 (artPath 비움 = Art/Heroes/{영웅}.png)
+            foreach (var hero in new[] { "knight", "priest", "archer", "mage" })
+                t.looks.Add(new LookOption { id = hero + "_classic", slot = LookSlot.Costume, heroId = hero, displayName = "예전 치비" });
+
+            // ----- 색감 (모든 영웅 공용, 무료) -----
+            t.looks.Add(Look("color_none", "원래 색", Color.white));
+            t.looks.Add(Look("color_warm", "따뜻하게", new Color(1f, 0.90f, 0.80f)));
+            t.looks.Add(Look("color_cool", "시원하게", new Color(0.82f, 0.92f, 1f)));
+            t.looks.Add(Look("color_rose", "장밋빛", new Color(1f, 0.82f, 0.88f)));
+            t.looks.Add(Look("color_forest", "숲빛", new Color(0.85f, 1f, 0.85f)));
+            t.looks.Add(Look("color_night", "밤하늘", new Color(0.78f, 0.78f, 1f)));
+
+            // ----- 장비 (무기 2 + 장비 2) -----
+            var steel = new Color(0.80f, 0.82f, 0.90f);
+            t.items.Add(Item("knight_weapon1", "knight", EquipSlot.Weapon, "철검", "기사의 기본 검", steel, 4f, 1f));
+            t.items.Add(Item("knight_weapon2", "knight", EquipSlot.Weapon, "강철 방패", "막고 밀쳐내는 방패", steel, 1f, 4f));
+            t.items.Add(Item("knight_gear1", "knight", EquipSlot.Gear, "기사 투구", "머리를 지키는 투구", steel, 0f, 4f));
+            t.items.Add(Item("knight_gear2", "knight", EquipSlot.Gear, "판금 갑옷", "온몸을 감싸는 갑옷", steel, 0f, 5f));
+
+            var purple = new Color(0.65f, 0.45f, 0.95f);
+            t.items.Add(Item("mage_weapon1", "mage", EquipSlot.Weapon, "대마법사의 지팡이", "마력이 담긴 지팡이", new Color(0.5f, 0.8f, 1f), 5f, 0f));
+            t.items.Add(Item("mage_weapon2", "mage", EquipSlot.Weapon, "마법사 모자", "주문을 더 세게", purple, 3f, 1f));
+            t.items.Add(Item("mage_gear1", "mage", EquipSlot.Gear, "마법 로브", "마법을 막아 주는 로브", purple, 1f, 3f));
+            t.items.Add(Item("mage_gear2", "mage", EquipSlot.Gear, "마나 반지", "마나가 흐르는 반지", new Color(0.5f, 0.8f, 1f), 3f, 1f));
+
+            var holy = new Color(1f, 0.85f, 0.4f);
+            t.items.Add(Item("priest_weapon1", "priest", EquipSlot.Weapon, "신성한 철퇴", "회복량이 올라가요", steel, 4f, 1f));
+            t.items.Add(Item("priest_weapon2", "priest", EquipSlot.Weapon, "성스러운 홀", "빛의 힘을 모아요", holy, 3f, 1f));
+            t.items.Add(Item("priest_gear1", "priest", EquipSlot.Gear, "두건", "몸을 감싸는 두건", new Color(0.45f, 0.4f, 0.5f), 0f, 4f));
+            t.items.Add(Item("priest_gear2", "priest", EquipSlot.Gear, "신성한 묵주", "축복이 깃든 묵주", holy, 2f, 2f));
+
+            var leather = new Color(0.65f, 0.45f, 0.25f);
+            t.items.Add(Item("archer_weapon1", "archer", EquipSlot.Weapon, "리커브 활", "멀리 쏘는 활", leather, 5f, 0f));
+            t.items.Add(Item("archer_weapon2", "archer", EquipSlot.Weapon, "화살통", "화살을 더 빨리", leather, 3f, 1f));
+            t.items.Add(Item("archer_gear1", "archer", EquipSlot.Gear, "가죽 조끼", "가볍고 튼튼한 조끼", leather, 1f, 3f));
+            t.items.Add(Item("archer_gear2", "archer", EquipSlot.Gear, "레인저 부츠", "날렵한 발놀림", leather, 2f, 2f));
+
+            // ----- 스킬 (2개씩, 지금은 패시브로 능력치를 올려요) -----
+            t.skills.Add(Skill("knight_skill1", "knight", "방패 강타", "방패로 내려쳐요. 공격력이 올라가요", new Color(0.5f, 0.8f, 1f), SkillEffect.AttackPercent, 6f));
+            t.skills.Add(Skill("knight_skill2", "knight", "도발", "적의 공격을 받아내요. 체력이 올라가요", new Color(1f, 0.45f, 0.2f), SkillEffect.HpPercent, 8f));
+            t.skills.Add(Skill("mage_skill1", "mage", "파이어볼", "불덩이를 날려요. 공격력이 올라가요", new Color(1f, 0.5f, 0.15f), SkillEffect.AttackPercent, 8f));
+            t.skills.Add(Skill("mage_skill2", "mage", "순간이동", "위험할 때 피해요. 체력이 올라가요", new Color(0.75f, 0.45f, 1f), SkillEffect.HpPercent, 6f));
+            t.skills.Add(Skill("priest_skill1", "priest", "성스러운 치유", "아군을 더 많이 회복해요", new Color(1f, 0.9f, 0.4f), SkillEffect.AttackPercent, 8f));
+            t.skills.Add(Skill("priest_skill2", "priest", "보호막", "빛의 방패로 지켜요. 체력이 올라가요", new Color(0.5f, 0.8f, 1f), SkillEffect.HpPercent, 6f));
+            t.skills.Add(Skill("archer_skill1", "archer", "더블 샷", "화살 두 발을 쏴요. 공격력이 올라가요", new Color(1f, 0.45f, 0.2f), SkillEffect.AttackPercent, 7f));
+            t.skills.Add(Skill("archer_skill2", "archer", "매의 눈", "약점을 노려요. 공격력이 올라가요", new Color(0.45f, 0.9f, 0.4f), SkillEffect.AttackPercent, 5f));
+            return t;
+        }
+
+        /// <summary>의상 16벌. 1~4번은 무료, 5~12번은 다이아 300, 13~16번은 다이아 500.</summary>
+        static void Costumes(EquipmentTable t, string heroId, string[] names)
+        {
+            for (int i = 0; i < names.Length; i++)
+            {
+                int n = i + 1;
+                string id = heroId + "_" + n.ToString("00");
+                t.looks.Add(new LookOption
+                {
+                    id = id, slot = LookSlot.Costume, heroId = heroId, displayName = names[i],
+                    diamondPrice = n <= 4 ? 0 : n <= 12 ? 300 : 500,
+                    artPath = "Costumes/" + heroId + "/" + id
+                });
+            }
+        }
+
+        static LookOption Look(string id, string name, Color color)
+        {
+            return new LookOption { id = id, slot = LookSlot.Color, displayName = name, color = color };
+        }
+
+        static EquipmentItem Item(string id, string heroId, EquipSlot slot, string name, string desc, Color color, float atk, float hp)
+        {
+            return new EquipmentItem
+            {
+                id = id, heroId = heroId, slot = slot, displayName = name, description = desc, iconColor = color,
+                attackPercentPerLevel = atk, hpPercentPerLevel = hp
+            };
+        }
+
+        static SkillData Skill(string id, string heroId, string name, string desc, Color color, SkillEffect effect, float percent)
+        {
+            return new SkillData
+            {
+                id = id, heroId = heroId, displayName = name, description = desc, iconColor = color,
+                effect = effect, percentPerLevel = percent
+            };
         }
 
         static ShopProduct Product(string id, string name, string desc, ShopCategory category, Color color,

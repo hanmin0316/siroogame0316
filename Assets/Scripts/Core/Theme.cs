@@ -26,6 +26,11 @@ namespace IdleGacha.Core
         public static readonly Color Diamond = Hex(0x7FD6FF);
         public static readonly Color PopupBox = Hex(0x4B3F78);  // 팝업 창 바탕
         public static readonly Color PopupRow = Hex(0x6A5D9A);  // 팝업 안 목록 줄
+        // 장비 창 (캐릭터 디자인 시트 느낌: 양피지 + 리본)
+        public static readonly Color Parchment = Hex(0xF8EEDA);     // 창 바탕
+        public static readonly Color ParchmentDeep = Hex(0xEFDFC0); // 카드, 칸 바탕
+        public static readonly Color Ribbon = Hex(0xE9CC95);        // 리본 제목
+        public static readonly Color RibbonDark = Hex(0xC9A465);    // 리본 꼬리
         public static readonly Color Dim = new Color(0.17f, 0.11f, 0.18f, 0.7f); // 팝업 뒤 어둡게
 
         public static Color Hex(int rgb)

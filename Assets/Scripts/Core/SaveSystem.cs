@@ -48,6 +48,27 @@ namespace IdleGacha.Core
         public string shopDate = "";              // 구매 횟수를 센 날짜 (yyyy-MM-dd)
         public List<ItemCount> shopPurchases = new List<ItemCount>(); // 상품 id 별 오늘 산 횟수
 
+        // 장비 창
+        public List<StringPair> heroLooks = new List<StringPair>();   // "영웅id/칸" → 고른 꾸미기 id
+        public List<string> unlockedLooks = new List<string>();        // 다이아로 연 꾸미기 id
+        public List<ItemCount> gearLevels = new List<ItemCount>();     // 장비 id 별 강화 레벨
+        public List<ItemCount> skillLevels = new List<ItemCount>();    // 스킬 id 별 레벨 (0 = 아직 안 배움)
+
+        public static string GetString(List<StringPair> list, string key)
+        {
+            foreach (var e in list) if (e.key == key) return e.value;
+            return null;
+        }
+
+        public static void SetString(List<StringPair> list, string key, string value)
+        {
+            foreach (var e in list)
+            {
+                if (e.key == key) { e.value = value; return; }
+            }
+            list.Add(new StringPair { key = key, value = value });
+        }
+
         public static double Get(List<ItemCount> list, string id)
         {
             foreach (var e in list) if (e.id == id) return e.amount;
@@ -70,6 +91,14 @@ namespace IdleGacha.Core
     {
         public string id;
         public double amount;
+    }
+
+    /// <summary>저장용 (키, 글자) 한 쌍.</summary>
+    [Serializable]
+    public class StringPair
+    {
+        public string key;
+        public string value;
     }
 
     /// <summary>PlayerPrefs 에 JSON 으로 저장합니다. (프로토타입용, 나중에 서버 저장으로 교체 가능)</summary>
@@ -98,6 +127,10 @@ namespace IdleGacha.Core
                 if (data.battleSpeed < 1) data.battleSpeed = 1;
                 if (data.shopDate == null) data.shopDate = "";
                 if (data.shopPurchases == null) data.shopPurchases = new List<ItemCount>();
+                if (data.heroLooks == null) data.heroLooks = new List<StringPair>();
+                if (data.unlockedLooks == null) data.unlockedLooks = new List<string>();
+                if (data.gearLevels == null) data.gearLevels = new List<ItemCount>();
+                if (data.skillLevels == null) data.skillLevels = new List<ItemCount>();
                 return data;
             }
             catch (Exception e)

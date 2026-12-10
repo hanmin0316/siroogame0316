@@ -25,6 +25,7 @@ namespace IdleGacha.Core
         public WeekendDungeonManager WeekendDungeon { get; private set; }
         public RaidManager Raid { get; private set; }
         public ShopManager Shop { get; private set; }
+        public EquipmentManager Equipment { get; private set; }
 
         /// <summary>지금 기본 사냥이 아닌 던전(요일/주말/레이드)을 도는 중인지.</summary>
         public bool IsInDungeon => Battle != null && Battle.Content != null && !(Battle.Content is StageContent);
@@ -57,6 +58,7 @@ namespace IdleGacha.Core
             WeekendDungeon = new WeekendDungeonManager(this);
             Raid = new RaidManager(this);
             Shop = new ShopManager(this);
+            Equipment = new EquipmentManager(this);
             ApplyBattleSpeed();
 
             SetupCamera();
@@ -241,6 +243,7 @@ namespace IdleGacha.Core
             Save = new SaveData();
             ApplyBattleSpeed();
             Battle.RefreshPartyStats();
+            Battle.RefreshAppearance();
             SaveNow();
             StartStage();
         }

@@ -59,13 +59,14 @@ namespace IdleGacha.Battle
                 unit.attackInterval = data.attackInterval;
                 unit.attackRange = data.attackRange;
                 unit.moveSpeed = data.moveSpeed;
-                unit.Setup(this, Team.Hero, data.displayName, data.color, data.size, false, ArtLibrary.Hero(data.id));
+                unit.Setup(this, Team.Hero, data.displayName, data.color, data.size, false, game.Equipment.HeroArt(data));
                 unit.homePosition = Slot(i);
                 unit.Died += OnHeroDied;
                 heroes.Add(unit);
                 heroData.Add(data);
             }
             RefreshPartyStats();
+            RefreshAppearance();
         }
 
         static Vector2 Slot(int index)
@@ -75,14 +76,23 @@ namespace IdleGacha.Battle
             return new Vector2(-4.6f, FieldBottom + (index - HeroSlots.Length) * 1.5f);
         }
 
-        /// <summary>무기 레벨에 맞춰 파티 능력치를 다시 계산합니다.</summary>
+        /// <summary>무기 강화 + 장비·스킬(장비 창)에 맞춰 영웅마다 능력치를 다시 계산합니다.</summary>
         public void RefreshPartyStats()
         {
-            double atkMul = game.WeaponAttackMultiplier;
-            double hpMul = game.WeaponHpMultiplier;
+            var eq = game.Equipment;
             for (int i = 0; i < heroes.Count; i++)
             {
-                heroes[i].SetStats(heroData[i].maxHp * hpMul, heroData[i].attack * atkMul);
+                heroes[i].SetStats(eq.MaxHp(heroData[i]), eq.Attack(heroData[i]));
+            }
+        }
+
+        /// <summary>장비 창에서 고른 의상·색감을 전투 캐릭터에 입혀요.</summary>
+        public void RefreshAppearance()
+        {
+            var eq = game.Equipment;
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                heroes[i].SetAppearance(eq.HeroArt(heroData[i]), eq.HeroTint(heroData[i]));
             }
         }
 

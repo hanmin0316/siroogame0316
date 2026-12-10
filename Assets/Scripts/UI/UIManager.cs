@@ -25,6 +25,7 @@ namespace IdleGacha.UI
         WeekendDungeonPopup weekendPopup;
         RaidPopup raidPopup;
         ShopPopup shopPopup;
+        EquipmentPopup equipmentPopup;
         Text speedLabel;
         Image speedImage;
         bool raidHudActive;
@@ -175,16 +176,16 @@ namespace IdleGacha.UI
                 "", 46, UpgradeReady, OnUpgradeClicked, out upgradeLabel);
             upgradeImage = upgradeButton.GetComponent<Image>();
 
-            // 컨텐츠 탭 5개 (마지막은 상점)
+            // 컨텐츠 탭 6개 (두 번째는 장비, 마지막은 상점)
             var tabs = UIFactory.Rect("Tabs", panel, Vector2.zero, new Vector2(1, 0), new Vector2(16, 20), new Vector2(-16, 180));
-            string[] names = { "사냥", "요일 던전", "주말 던전", "레이드", "상점" };
+            string[] names = { "사냥", "장비", "요일 던전", "주말 던전", "레이드", "상점" };
             float w = 1f / names.Length;
             for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
                 var rt = UIFactory.Rect("Tab" + i, tabs, new Vector2(i * w, 0), new Vector2((i + 1) * w, 1), new Vector2(6, 0), new Vector2(-6, 0));
-                Color c = i == 0 ? Theme.Yellow : i == 4 ? Theme.Orange : Theme.Mint;
-                UIFactory.CreateButton(rt, names[i], 36, c, () => OnTabClicked(index), out _);
+                Color c = i == 0 ? Theme.Yellow : i == 1 ? Theme.Purple : i == 5 ? Theme.Orange : Theme.Mint;
+                UIFactory.CreateButton(rt, names[i], 32, c, () => OnTabClicked(index), out _);
             }
         }
 
@@ -295,17 +296,21 @@ namespace IdleGacha.UI
                     break;
                 case 1:
                     ClosePopups();
-                    dailyPopup = DailyDungeonPopup.Open(game, canvasRoot);
+                    equipmentPopup = EquipmentPopup.Open(game, canvasRoot);
                     break;
                 case 2:
                     ClosePopups();
-                    weekendPopup = WeekendDungeonPopup.Open(game, canvasRoot);
+                    dailyPopup = DailyDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 3:
                     ClosePopups();
-                    raidPopup = RaidPopup.Open(game, canvasRoot);
+                    weekendPopup = WeekendDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 4:
+                    ClosePopups();
+                    raidPopup = RaidPopup.Open(game, canvasRoot);
+                    break;
+                case 5:
                     ClosePopups();
                     shopPopup = ShopPopup.Open(game, canvasRoot);
                     break;
@@ -318,6 +323,7 @@ namespace IdleGacha.UI
             if (weekendPopup != null) Destroy(weekendPopup.gameObject);
             if (raidPopup != null) Destroy(raidPopup.gameObject);
             if (shopPopup != null) Destroy(shopPopup.gameObject);
+            if (equipmentPopup != null) Destroy(equipmentPopup.gameObject);
         }
 
         // ---------- 공용 ----------
