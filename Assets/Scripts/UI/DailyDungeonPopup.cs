@@ -95,6 +95,7 @@ namespace IdleGacha.UI
 
             dungeons.Changed += Refresh;
             game.Changed += Refresh;
+            GameClock.DayChanged += OnDayChanged;
             Refresh();
         }
 
@@ -102,6 +103,14 @@ namespace IdleGacha.UI
         {
             if (dungeons != null) dungeons.Changed -= Refresh;
             if (game != null) game.Changed -= Refresh;
+            GameClock.DayChanged -= OnDayChanged;
+        }
+
+        void OnDayChanged()
+        {
+            selected = dungeons.TodayDungeon;
+            if (selected == null && table.openAllDaysForTesting && rows.Count > 0) selected = rows[0].data;
+            Refresh();
         }
 
         static RectTransform Area(RectTransform box, float yMin, float yMax)

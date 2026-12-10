@@ -30,6 +30,7 @@ namespace IdleGacha.Data
             config.weapon = weapon;
 
             config.dailyDungeons = CreateDailyDungeons();
+            config.weekendDungeons = CreateWeekendDungeons();
 
             return config;
         }
@@ -76,6 +77,47 @@ namespace IdleGacha.Data
                 Monster("archmage", "탑의 대마법사", new Color(0.85f, 0.45f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
 
             return table;
+        }
+
+        /// <summary>
+        /// 주말 던전 2종. 토: 다이아 던전, 일: 골드 던전.
+        /// 다이아는 기획안대로 주당 소환 약 5회분(300 x 5 = 1500)까지만 받도록 한도를 둡니다.
+        /// 1단계 200개 x 3회 = 600, 10단계 약 700개 x 3회 → 한도 1500 에 걸림.
+        /// </summary>
+        public static WeekendDungeonTable CreateWeekendDungeons()
+        {
+            var table = ScriptableObject.CreateInstance<WeekendDungeonTable>();
+            table.name = "WeekendDungeonTable";
+
+            // 토: 수정 보물고 - 다이아
+            table.dungeons.Add(WeekendDungeon("diamond_vault", "수정 보물고", DayOfWeek.Saturday, new Color(0.55f, 0.85f, 1f),
+                WeekendRewardType.Diamond, 200, 1.15f,
+                Monster("crystal_imp", "수정 임프", new Color(0.60f, 0.90f, 1f), 0.6f, 35, 6, 1.0f, 1.0f, 2.2f, 0),
+                Monster("gem_golem", "보석 골렘", new Color(0.40f, 0.70f, 0.95f), 0.85f, 75, 5, 1.4f, 1.0f, 1.1f, 0),
+                Monster("vault_keeper", "보물고 수호자", new Color(0.70f, 0.95f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            // 일: 황금 금고 - 골드
+            table.dungeons.Add(WeekendDungeon("gold_vault", "황금 금고", DayOfWeek.Sunday, new Color(1f, 0.84f, 0.3f),
+                WeekendRewardType.Gold, 1500, 1.1f,
+                Monster("coin_mimic", "동전 미믹", new Color(1f, 0.80f, 0.25f), 0.7f, 55, 6, 1.1f, 1.0f, 1.6f, 0),
+                Monster("gold_goblin", "황금 고블린", new Color(0.95f, 0.70f, 0.20f), 0.75f, 50, 6, 1.0f, 1.0f, 2.0f, 0),
+                Monster("gold_dragon", "황금 드래곤", new Color(1f, 0.75f, 0.15f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            return table;
+        }
+
+        static WeekendDungeonData WeekendDungeon(string id, string name, DayOfWeek day, Color color,
+            WeekendRewardType rewardType, double baseReward, float growth,
+            MonsterData a, MonsterData b, MonsterData boss)
+        {
+            var d = ScriptableObject.CreateInstance<WeekendDungeonData>();
+            d.name = "Weekend_" + id;
+            d.id = id; d.displayName = name; d.day = day; d.themeColor = color;
+            d.rewardType = rewardType; d.baseReward = baseReward; d.rewardGrowthPerTier = growth;
+            d.monsters.Add(a);
+            d.monsters.Add(b);
+            d.boss = boss;
+            return d;
         }
 
         static DailyDungeonData Dungeon(string id, string name, DayOfWeek day, Color color,

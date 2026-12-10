@@ -11,6 +11,7 @@ namespace IdleGacha.EditorTools
         const string Root = "Assets/Resources";
         const string DataFolder = "Assets/Resources/Data";
         const string DungeonFolder = "Assets/Resources/Data/DailyDungeons";
+        const string WeekendFolder = "Assets/Resources/Data/WeekendDungeons";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -42,6 +43,16 @@ namespace IdleGacha.EditorTools
             }
             Write(config.dailyDungeons, DungeonFolder);
 
+            // 주말 던전: Data/WeekendDungeons 폴더에 따로 저장
+            EnsureFolder(DataFolder, "WeekendDungeons");
+            foreach (var dungeon in config.weekendDungeons.dungeons)
+            {
+                foreach (var monster in dungeon.monsters) Write(monster, WeekendFolder);
+                Write(dungeon.boss, WeekendFolder);
+                Write(dungeon, WeekendFolder);
+            }
+            Write(config.weekendDungeons, WeekendFolder);
+
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
             AssetDatabase.SaveAssets();
@@ -63,6 +74,45 @@ namespace IdleGacha.EditorTools
                 SaveSystem.Delete();
             }
             Debug.Log("저장 데이터를 초기화했어요.");
+        }
+
+        // ---------- 테스트 요일 (평일에도 주말 던전을, 주말에도 요일 던전을 시험해 보기) ----------
+
+        const string DayMenu = "IdleGacha/테스트 요일/";
+
+        [MenuItem(DayMenu + "실제 날짜로", false, 0)] static void DayReal() => SetDay(null);
+        [MenuItem(DayMenu + "토요일 (다이아 던전)", false, 20)] static void DaySat() => SetDay(System.DayOfWeek.Saturday);
+        [MenuItem(DayMenu + "일요일 (골드 던전)", false, 21)] static void DaySun() => SetDay(System.DayOfWeek.Sunday);
+        [MenuItem(DayMenu + "월요일", false, 40)] static void DayMon() => SetDay(System.DayOfWeek.Monday);
+        [MenuItem(DayMenu + "화요일", false, 41)] static void DayTue() => SetDay(System.DayOfWeek.Tuesday);
+        [MenuItem(DayMenu + "수요일", false, 42)] static void DayWed() => SetDay(System.DayOfWeek.Wednesday);
+        [MenuItem(DayMenu + "목요일", false, 43)] static void DayThu() => SetDay(System.DayOfWeek.Thursday);
+        [MenuItem(DayMenu + "금요일", false, 44)] static void DayFri() => SetDay(System.DayOfWeek.Friday);
+
+        static void SetDay(System.DayOfWeek? day)
+        {
+            GameClock.DayOverride = day;
+            string msg = day.HasValue
+                ? "테스트 요일: 오늘을 " + GameClock.KoreanDay(day.Value) + "요일로 봐요. (끝나면 '실제 날짜로' 를 눌러 주세요)"
+                : "테스트 요일을 끄고 실제 날짜로 돌아왔어요.";
+            Debug.Log(msg);
+            if (Application.isPlaying && GameManager.Instance != null) GameManager.Instance.UI.Toast(msg, Color.white);
+        }
+
+        [MenuItem("IdleGacha/테스트: 던전 입장 횟수·다이아 한도 되돌리기")]
+        static void ResetDungeonLimits()
+        {
+            if (!Application.isPlaying || GameManager.Instance == null)
+            {
+                Debug.Log("Play 중에 눌러 주세요.");
+                return;
+            }
+            var game = GameManager.Instance;
+            game.Save.dailyDungeonEntriesUsed = 0;
+            game.WeekendDungeon.ResetForTesting();
+            game.SaveNow();
+            game.UI.Toast("던전 입장 횟수와 이번 주 다이아 한도를 되돌렸어요", Color.white);
+            Debug.Log("던전 입장 횟수와 다이아 주간 한도를 되돌렸어요.");
         }
 
         static void Write(ScriptableObject asset, string folder = DataFolder)

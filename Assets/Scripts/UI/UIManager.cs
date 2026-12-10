@@ -22,6 +22,7 @@ namespace IdleGacha.UI
         float toastTimer;
         RectTransform canvasRoot;
         DailyDungeonPopup dailyPopup;
+        WeekendDungeonPopup weekendPopup;
 
         static readonly Color PanelColor = new Color(0.07f, 0.08f, 0.12f, 0.95f);
         static readonly Color Gold = new Color(1f, 0.84f, 0.3f);
@@ -188,8 +189,8 @@ namespace IdleGacha.UI
 
         void OnBattleEnded(bool victory)
         {
-            // 요일 던전은 보상 토스트를 따로 띄워요
-            if (victory && !game.DailyDungeon.IsInDungeon) Toast("스테이지 클리어!", new Color(0.5f, 1f, 0.6f));
+            // 던전(요일/주말)은 보상 토스트를 따로 띄워요
+            if (victory && !game.IsInDungeon) Toast("스테이지 클리어!", new Color(0.5f, 1f, 0.6f));
         }
 
         // ---------- 버튼 ----------
@@ -215,23 +216,23 @@ namespace IdleGacha.UI
 
         void OnTabClicked(int index)
         {
-            var today = DateTime.Now.DayOfWeek;
             switch (index)
             {
                 case 0:
-                    if (game.DailyDungeon.IsInDungeon)
+                    if (game.IsInDungeon)
                     {
-                        if (game.DailyDungeon.Leave()) Toast("던전에서 나와 사냥으로 돌아왔어요 (입장 횟수는 그대로)", Color.white);
+                        bool left = game.DailyDungeon.IsInDungeon ? game.DailyDungeon.Leave() : game.WeekendDungeon.Leave();
+                        if (left) Toast("던전에서 나와 사냥으로 돌아왔어요 (입장 횟수는 그대로)", Color.white);
                     }
                     else Toast("기본 사냥 진행 중", Color.white);
                     break;
                 case 1:
+                    if (weekendPopup != null) Destroy(weekendPopup.gameObject);
                     if (dailyPopup == null) dailyPopup = DailyDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 2:
-                    if (today == DayOfWeek.Saturday) Toast("토요일: 다이아 던전 (준비 중)", Diamond);
-                    else if (today == DayOfWeek.Sunday) Toast("일요일: 골드 던전 (준비 중)", Gold);
-                    else Toast("주말 던전은 토·일요일에 열려요", Color.white);
+                    if (dailyPopup != null) Destroy(dailyPopup.gameObject);
+                    if (weekendPopup == null) weekendPopup = WeekendDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 3:
                     Toast("레이드는 준비 중이에요", Color.white);

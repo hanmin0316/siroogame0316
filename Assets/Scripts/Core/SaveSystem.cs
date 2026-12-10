@@ -23,6 +23,13 @@ namespace IdleGacha.Core
         public int dailyDungeonEntriesUsed;     // 그날 쓴 입장 횟수
         public List<ItemCount> dailyDungeonBestTier = new List<ItemCount>(); // 던전 id 별 최고 클리어 단계 (소탕용)
 
+        // 주말 던전
+        public string weekendDungeonDate = "";   // 입장 횟수를 센 날짜 (yyyy-MM-dd)
+        public int weekendDungeonEntriesUsed;     // 그날 쓴 입장 횟수
+        public List<ItemCount> weekendDungeonBestTier = new List<ItemCount>(); // 던전 id 별 최고 클리어 단계
+        public string weekendDiamondWeek = "";    // 다이아 한도를 센 주 (그 주 월요일 날짜)
+        public long weekendDiamondsThisWeek;      // 이번 주 주말 던전에서 받은 다이아
+
         public static double Get(List<ItemCount> list, string id)
         {
             foreach (var e in list) if (e.id == id) return e.amount;
@@ -64,6 +71,9 @@ namespace IdleGacha.Core
                 if (data.materials == null) data.materials = new List<ItemCount>();
                 if (data.dailyDungeonBestTier == null) data.dailyDungeonBestTier = new List<ItemCount>();
                 if (data.dailyDungeonDate == null) data.dailyDungeonDate = "";
+                if (data.weekendDungeonBestTier == null) data.weekendDungeonBestTier = new List<ItemCount>();
+                if (data.weekendDungeonDate == null) data.weekendDungeonDate = "";
+                if (data.weekendDiamondWeek == null) data.weekendDiamondWeek = "";
                 return data;
             }
             catch (Exception e)
