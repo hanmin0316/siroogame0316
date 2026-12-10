@@ -52,9 +52,16 @@ namespace IdleGacha.Battle
             {
                 Time.timeScale = StopScale;
                 yield return new WaitForSecondsRealtime(StopSeconds);
-                Time.timeScale = before;
+                Time.timeScale = RestoreScale(before);
             }
             stopping = false;
+        }
+
+        /// <summary>멈춘 사이 배속 버튼을 눌렀을 수도 있어서, 게임의 지금 배속으로 되돌려요.</summary>
+        static float RestoreScale(float fallback)
+        {
+            var game = IdleGacha.Core.GameManager.Instance;
+            return game != null && game.Save != null ? game.BattleTimeScale : fallback;
         }
 
         void LateUpdate()
@@ -74,7 +81,7 @@ namespace IdleGacha.Battle
         void OnDisable()
         {
             if (cam != null && shakeTime > 0f) cam.position = cameraBase;
-            if (stopping) Time.timeScale = 1f;
+            if (stopping) Time.timeScale = RestoreScale(1f);
         }
     }
 }

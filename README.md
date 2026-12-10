@@ -30,6 +30,18 @@
     일요일에 못 받았으면 다음 주에 "지난 시즌 보상"으로 받을 수 있어요.
   - ⚠️ 아직 서버가 없어서 랭킹의 다른 참가자 29명은 **가상의 경쟁자**예요. 진짜 다른 사람과 겨루려면 서버(Firebase, PlayFab 등)가 필요하고,
     그때는 `IRaidRanking` 을 서버 버전으로 바꿔 끼우면 돼요.
+- **2배속**: 상점의 **2배속 영구 이용권 (5,900원)** 을 사야 쓸 수 있어요. 사기 전에는 전투 화면 오른쪽 위 버튼이 회색 **2배속 잠김** 이고, 누르면 상점으로 안내해요.
+  - 이용권을 사면 버튼이 **1배속 / 2배속** 토글로 바뀌어요. 사냥·요일 던전·주말 던전·레이드 모두에 적용되고, 껐다 켜도 기억해요.
+  - ⚠️ 아직 진짜 결제가 없어요. **에디터와 개발용 빌드**에서는 "테스트 구매" 로 돈 없이 바로 받아지고, 정식 빌드에서는 "결제 준비 중" 으로 나와요.
+    진짜 결제를 하려면 구글 플레이 콘솔 / 앱스토어 커넥트 개발자 계정, 스토어에 상품 등록(상품 id `battle_speed_2x`), Unity IAP 패키지 설정이 필요해요.
+    그때는 `ShopManager.BuyRealMoney` 에서 결제를 요청하고, 결제가 성공하면 `CompleteRealMoneyPurchase` 를 부르도록 바꾸면 돼요.
+  - 이동, 공격 속도, 웨이브 사이 대기까지 모두 같이 빨라져요. 레이드 30초도 실제로는 15초 만에 끝나지만 싸우는 양은 똑같아서 피해량(보상)은 그대로예요.
+  - 배속 숫자는 `GameConfig` 의 **Fast Battle Speed** 에서 바꿀 수 있어요 (1~4).
+- **상점**: 아래 **상점** 탭에서 열려요. 위쪽 탭 3개로 나뉘어 있어요.
+  - **골드 상점**: 골드로 무기 강화석, 영웅 경험치 물약, 스킬북을 사요. 골드 가격은 최고 스테이지가 오를수록 비싸져요 (버는 골드도 같이 늘어나니까).
+  - **다이아 상점**: 다이아로 골드 주머니(지금 스테이지 방치 수익 2시간분), 무기 강화석 묶음, 영웅 성급 재료, 무기 돌파 재료를 사요.
+  - 상품마다 **하루 구매 제한**이 있고 자정에 초기화돼요. 다 사면 "매진" 으로 바뀌어요.
+  - **다이아 패키지**: 맨 위에 **2배속 영구 이용권 (5,900원)**, 그 아래 현금으로 다이아를 사는 상품이에요. 다이아 상품은 아직 모두 **준비 중** 으로 보이고 살 수 없어요.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -69,6 +81,16 @@
 5. 다 끝나면 **테스트 요일 → 실제 날짜로**, 그리고 **스테이지 조건 무시** 를 다시 눌러 꺼 주세요.
    레이드 숫자(제한 시간, 주간 횟수, 단계별 피해량과 보상, 순위 보상)는 기본 데이터 에셋을 만든 뒤 `Assets/Resources/Data/Raid` 의 `Raid_abyss_lord` 에서 바꿀 수 있어요.
 
+### 2배속·상점 시험해 보기
+1. ▶ Play → 전투 화면 오른쪽 위 회색 **2배속 잠김** 버튼을 눌러요. 상점의 다이아 패키지 탭이 열려요.
+   **2배속 영구 이용권 5,900원** 을 누르면 (테스트 구매라 돈은 안 나가요) 바로 2배속이 켜져요. 그 뒤로는 버튼으로 1배속 ↔ 2배속을 바꿔요.
+   다시 잠근 상태로 보려면 **IdleGacha → 테스트 상점 → 2배속 이용권 지우기**.
+2. 아래 **상점** 탭 (주황색) → **골드 상점 / 다이아 상점 / 다이아 패키지** 탭을 눌러 상품을 봐요. 가격 버튼을 누르면 사져요.
+3. 골드나 다이아가 모자라면 위쪽 메뉴 **IdleGacha → 테스트 상점 → 골드 +100K** 또는 **다이아 +1000** 을 눌러요 (Play 중에만).
+4. 하루 구매 제한을 다 썼으면 **IdleGacha → 테스트 상점 → 오늘 구매 횟수 되돌리기**.
+5. 상품 이름, 가격, 하루 제한, 받는 개수는 기본 데이터 에셋을 만든 뒤 `Assets/Resources/Data/Shop` 의 `ShopTable` 에서 바꿀 수 있어요.
+   (기존에 만든 에셋이 있으면 **기본 데이터 에셋 만들기** 를 한 번 더 눌러야 `ShopTable` 이 생겨요. 안 만들어도 코드 기본값으로 상점이 열려요.)
+
 ### 한글이 네모(□)로 나올 때
 프로토타입은 컴퓨터에 깔린 한글 폰트(맑은 고딕, Apple SD Gothic Neo 등)를 빌려 써요. 깨져 보이면 알려 주세요. 무료 한글 폰트(Noto Sans KR 등)를 넣어서 고칠 수 있어요.
 
@@ -81,12 +103,12 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
-├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, GameConfig, DefaultData(기본값)
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), GameConfig(배속 포함), DefaultData(기본값)
 ├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
-├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), UIFactory(코드로 UI 만들기)
-└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드)
+├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), ShopPopup(상점 창), 배속 버튼, UIFactory(코드로 UI 만들기)
+└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점)
 ```
 
 ### 다음 컨텐츠를 붙이는 방법

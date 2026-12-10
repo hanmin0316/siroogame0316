@@ -1,5 +1,6 @@
 using System;
 using IdleGacha.Core;
+using IdleGacha.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -24,6 +25,9 @@ namespace IdleGacha.UI
         DailyDungeonPopup dailyPopup;
         WeekendDungeonPopup weekendPopup;
         RaidPopup raidPopup;
+        ShopPopup shopPopup;
+        Text speedLabel;
+        Image speedImage;
         bool raidHudActive;
 
         static readonly Color Gold = Theme.Gold;
@@ -36,6 +40,7 @@ namespace IdleGacha.UI
             BuildCanvas();
             BuildTopBar();
             BuildBottomPanel();
+            BuildSpeedButton();
             BuildToast();
 
             game.Changed += Refresh;
@@ -176,14 +181,15 @@ namespace IdleGacha.UI
                 "", 46, UpgradeReady, OnUpgradeClicked, out upgradeLabel);
             upgradeImage = upgradeButton.GetComponent<Image>();
 
-            // 컨텐츠 탭 4개
-            var tabs = UIFactory.Rect("Tabs", panel, Vector2.zero, new Vector2(1, 0), new Vector2(20, 20), new Vector2(-20, 180));
-            string[] names = { "사냥", "요일 던전", "주말 던전", "레이드" };
+            // 컨텐츠 탭 5개 (마지막은 상점)
+            var tabs = UIFactory.Rect("Tabs", panel, Vector2.zero, new Vector2(1, 0), new Vector2(16, 20), new Vector2(-16, 180));
+            string[] names = { "사냥", "요일 던전", "주말 던전", "레이드", "상점" };
+            float w = 1f / names.Length;
             for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
-                var rt = UIFactory.Rect("Tab" + i, tabs, new Vector2(i / 4f, 0), new Vector2((i + 1) / 4f, 1), new Vector2(8, 0), new Vector2(-8, 0));
-                UIFactory.TabButton(rt, names[i], index, 40, () => OnTabClicked(index));
+                var rt = UIFactory.Rect("Tab" + i, tabs, new Vector2(i * w, 0), new Vector2((i + 1) * w, 1), new Vector2(6, 0), new Vector2(-6, 0));
+                UIFactory.TabButton(rt, names[i], index, 36, () => OnTabClicked(index));
             }
 
             BuildCollapseToggle(panel, weapon);
@@ -225,6 +231,14 @@ namespace IdleGacha.UI
             collapseLabel.text = weaponOpen ? "강화 닫기" : "강화 열기";
         }
 
+        /// <summary>전투 화면 오른쪽 위의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
+        void BuildSpeedButton()
+        {
+            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -420), new Vector2(-30, -330));
+            var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnSpeedClicked, out speedLabel);
+            speedImage = button.GetComponent<Image>();
+        }
+
         void BuildToast()
         {
             var rt = UIFactory.Rect("Toast", canvasRoot, new Vector2(0, 0.36f), new Vector2(1, 0.36f), new Vector2(40, -60), new Vector2(-40, 60));
@@ -242,6 +256,19 @@ namespace IdleGacha.UI
             diamondText.text = "다이아 " + NumberFormat.Short(save.diamonds);
             stageText.text = "스테이지 " + config.stageTable.StageLabel(save.stage)
                              + "   (최고 " + config.stageTable.StageLabel(save.bestStage) + ")";
+
+            float fast = Mathf.Max(1f, config.fastBattleSpeed);
+            if (!game.HasBattleSpeed)
+            {
+                // 이용권이 없으면 회색 '잠김' 버튼. 누르면 상점 패키지 탭으로 안내해요
+                speedLabel.text = fast.ToString("0.#") + "배속 잠김";
+                speedImage.color = Theme.Locked;
+            }
+            else
+            {
+                speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
+                speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
+            }
 
             weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
@@ -301,6 +328,19 @@ namespace IdleGacha.UI
             }
         }
 
+        void OnSpeedClicked()
+        {
+            if (!game.HasBattleSpeed)
+            {
+                ClosePopups();
+                shopPopup = ShopPopup.Open(game, canvasRoot, ShopCategory.Package);
+                Toast("2배속은 상점의 '2배속 영구 이용권'(5,900원)으로 쓸 수 있어요", Color.white);
+                return;
+            }
+            game.SetFastSpeed(!game.IsFastSpeed);
+            Toast(game.IsFastSpeed ? "전투 " + speedLabel.text + " 켜짐" : "보통 속도로 돌아왔어요", Color.white);
+        }
+
         void OnTabClicked(int index)
         {
             switch (index)
@@ -324,6 +364,10 @@ namespace IdleGacha.UI
                     ClosePopups();
                     raidPopup = RaidPopup.Open(game, canvasRoot);
                     break;
+                case 4:
+                    ClosePopups();
+                    shopPopup = ShopPopup.Open(game, canvasRoot);
+                    break;
             }
         }
 
@@ -332,6 +376,7 @@ namespace IdleGacha.UI
             if (dailyPopup != null) Destroy(dailyPopup.gameObject);
             if (weekendPopup != null) Destroy(weekendPopup.gameObject);
             if (raidPopup != null) Destroy(raidPopup.gameObject);
+            if (shopPopup != null) Destroy(shopPopup.gameObject);
         }
 
         // ---------- 공용 ----------

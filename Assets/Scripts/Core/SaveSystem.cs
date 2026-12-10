@@ -41,6 +41,14 @@ namespace IdleGacha.Core
         public double raidPrevScore;
         public double raidPrevBaseline;
 
+        // 전투 배속 (1 = 보통, 2 = 2배속). 껐다 켜도 유지돼요.
+        public int battleSpeed = 1;
+
+        // 상점 (하루 구매 제한, 자정 초기화)
+        public string shopDate = "";              // 구매 횟수를 센 날짜 (yyyy-MM-dd)
+        public List<ItemCount> shopPurchases = new List<ItemCount>(); // 상품 id 별 오늘 산 횟수
+        public List<string> unlocks = new List<string>(); // 영구 해금한 기능 (예: battle_speed = 2배속 이용권)
+
         public static double Get(List<ItemCount> list, string id)
         {
             foreach (var e in list) if (e.id == id) return e.amount;
@@ -88,6 +96,10 @@ namespace IdleGacha.Core
                 if (data.raidWeek == null) data.raidWeek = "";
                 if (data.raidRankClaimedWeek == null) data.raidRankClaimedWeek = "";
                 if (data.raidPrevWeek == null) data.raidPrevWeek = "";
+                if (data.battleSpeed < 1) data.battleSpeed = 1;
+                if (data.shopDate == null) data.shopDate = "";
+                if (data.shopPurchases == null) data.shopPurchases = new List<ItemCount>();
+                if (data.unlocks == null) data.unlocks = new List<string>();
                 return data;
             }
             catch (Exception e)
