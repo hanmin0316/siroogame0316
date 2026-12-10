@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace IdleGacha.Data
@@ -28,7 +29,67 @@ namespace IdleGacha.Data
             weapon.name = "Weapon_Sword";
             config.weapon = weapon;
 
+            config.dailyDungeons = CreateDailyDungeons();
+
             return config;
+        }
+
+        /// <summary>요일 던전 5종 (월~금). 기획안의 요일별 보상 표를 따릅니다.</summary>
+        public static DailyDungeonTable CreateDailyDungeons()
+        {
+            var table = ScriptableObject.CreateInstance<DailyDungeonTable>();
+            table.name = "DailyDungeonTable";
+
+            // 월: 경험치 동굴 - 영웅 경험치 물약
+            table.dungeons.Add(Dungeon("exp_cave", "경험치 동굴", DayOfWeek.Monday, new Color(0.45f, 0.85f, 1f),
+                "exp_potion", "영웅 경험치 물약", 10,
+                Monster("cave_slime", "동굴 슬라임", new Color(0.35f, 0.75f, 0.95f), 0.75f, 45, 4, 1.2f, 1.0f, 1.4f, 0),
+                Monster("cave_bat", "동굴 박쥐", new Color(0.40f, 0.45f, 0.80f), 0.6f, 30, 5, 0.9f, 1.0f, 2.4f, 0),
+                Monster("cave_golem", "수정 골렘", new Color(0.55f, 0.90f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            // 화: 강철 광산 - 무기 강화석
+            table.dungeons.Add(Dungeon("steel_mine", "강철 광산", DayOfWeek.Tuesday, new Color(0.80f, 0.82f, 0.90f),
+                "enhance_stone", "무기 강화석", 5,
+                Monster("mine_goblin", "광부 고블린", new Color(0.75f, 0.60f, 0.35f), 0.8f, 60, 6, 1.1f, 1.0f, 1.8f, 0),
+                Monster("iron_beetle", "강철 딱정벌레", new Color(0.60f, 0.62f, 0.70f), 0.7f, 70, 4, 1.3f, 1.0f, 1.3f, 0),
+                Monster("mine_troll", "광산 트롤", new Color(0.70f, 0.72f, 0.80f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            // 수: 영혼의 숲 - 영웅 성급 재료
+            table.dungeons.Add(Dungeon("spirit_forest", "영혼의 숲", DayOfWeek.Wednesday, new Color(0.55f, 1f, 0.55f),
+                "star_shard", "영웅 성급 재료", 3,
+                Monster("wisp", "도깨비불", new Color(0.70f, 1f, 0.80f), 0.55f, 30, 6, 0.9f, 1.0f, 2.2f, 0),
+                Monster("treant", "나무 정령", new Color(0.35f, 0.70f, 0.30f), 0.85f, 70, 5, 1.4f, 1.0f, 1.2f, 0),
+                Monster("forest_guardian", "숲의 수호자", new Color(0.30f, 0.85f, 0.40f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            // 목: 대장간 유적 - 무기 돌파 재료
+            table.dungeons.Add(Dungeon("forge_ruins", "대장간 유적", DayOfWeek.Thursday, new Color(1f, 0.55f, 0.25f),
+                "breakthrough_ore", "무기 돌파 재료", 2,
+                Monster("ember", "불씨 정령", new Color(1f, 0.45f, 0.20f), 0.6f, 35, 6, 1.0f, 1.0f, 2.0f, 0),
+                Monster("living_anvil", "살아있는 모루", new Color(0.50f, 0.40f, 0.35f), 0.8f, 75, 5, 1.4f, 1.0f, 1.1f, 0),
+                Monster("forge_master", "타락한 대장장이", new Color(0.95f, 0.40f, 0.15f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            // 금: 지혜의 탑 - 스킬북
+            table.dungeons.Add(Dungeon("wisdom_tower", "지혜의 탑", DayOfWeek.Friday, new Color(0.80f, 0.60f, 1f),
+                "skill_book", "스킬북", 2,
+                Monster("living_book", "떠도는 마도서", new Color(0.75f, 0.55f, 0.95f), 0.6f, 35, 6, 1.0f, 1.0f, 2.0f, 0),
+                Monster("apprentice", "견습 마법사", new Color(0.55f, 0.45f, 0.90f), 0.75f, 45, 7, 1.2f, 1.0f, 1.6f, 0),
+                Monster("archmage", "탑의 대마법사", new Color(0.85f, 0.45f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+
+            return table;
+        }
+
+        static DailyDungeonData Dungeon(string id, string name, DayOfWeek day, Color color,
+            string materialId, string materialName, double baseReward,
+            MonsterData a, MonsterData b, MonsterData boss)
+        {
+            var d = ScriptableObject.CreateInstance<DailyDungeonData>();
+            d.name = "Dungeon_" + id;
+            d.id = id; d.displayName = name; d.day = day; d.themeColor = color;
+            d.materialId = materialId; d.materialName = materialName; d.baseReward = baseReward;
+            d.monsters.Add(a);
+            d.monsters.Add(b);
+            d.boss = boss;
+            return d;
         }
 
         static HeroData Hero(string id, string name, HeroRole role, Color color, float size,

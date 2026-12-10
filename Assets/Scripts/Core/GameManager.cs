@@ -21,6 +21,7 @@ namespace IdleGacha.Core
         public SaveData Save { get; private set; }
         public BattleManager Battle { get; private set; }
         public UIManager UI { get; private set; }
+        public DailyDungeonManager DailyDungeon { get; private set; }
 
         /// <summary>골드, 무기, 스테이지 등이 바뀌면 호출 (UI 갱신용)</summary>
         public event Action Changed;
@@ -46,6 +47,7 @@ namespace IdleGacha.Core
 
             Config = GameConfig.LoadOrDefault();
             Save = SaveSystem.Load();
+            DailyDungeon = new DailyDungeonManager(this);
 
             SetupCamera();
             SetupBackground();
@@ -98,6 +100,16 @@ namespace IdleGacha.Core
         {
             if (amount <= 0) return;
             Save.diamonds += amount;
+            Changed?.Invoke();
+        }
+
+        /// <summary>성장 재료 (요일 던전 보상 등) 보유 개수.</summary>
+        public double GetMaterial(string id) => SaveData.Get(Save.materials, id);
+
+        public void AddMaterial(string id, double amount)
+        {
+            if (amount <= 0 || string.IsNullOrEmpty(id)) return;
+            SaveData.Set(Save.materials, id, GetMaterial(id) + amount);
             Changed?.Invoke();
         }
 

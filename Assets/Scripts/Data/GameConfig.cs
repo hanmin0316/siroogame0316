@@ -17,6 +17,8 @@ namespace IdleGacha.Data
         public MonsterData boss;
         public StageTable stageTable;
         public WeaponData weapon;
+        [Tooltip("요일 던전 (비어 있으면 코드 기본값을 씁니다)")]
+        public DailyDungeonTable dailyDungeons;
 
         [Header("방치(오프라인) 보상")]
         [Min(0f)] public float offlineMaxHours = 8f;
@@ -36,7 +38,16 @@ namespace IdleGacha.Data
         public static GameConfig LoadOrDefault()
         {
             var config = Resources.Load<GameConfig>(ResourcePath);
-            if (config != null && config.IsValid()) return config;
+            if (config != null && config.IsValid())
+            {
+                // 요일 던전이 생기기 전에 만든 에셋이면 요일 던전만 기본값으로 채웁니다.
+                if (config.dailyDungeons == null || !config.dailyDungeons.IsValid())
+                {
+                    config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
+                    config.dailyDungeons = DefaultData.CreateDailyDungeons();
+                }
+                return config;
+            }
             return DefaultData.Create();
         }
     }
