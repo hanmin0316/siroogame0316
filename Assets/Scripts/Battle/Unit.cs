@@ -1,5 +1,6 @@
 using System;
 using IdleGacha.Core;
+using IdleGacha.Data;
 using UnityEngine;
 
 namespace IdleGacha.Battle
@@ -34,51 +35,103 @@ namespace IdleGacha.Battle
 
         BattleManager battle;
         SpriteRenderer body;
+        SpriteRenderer hpBg;
+        SpriteRenderer hpFillRenderer;
+        MeshRenderer labelRenderer;
+        SpriteRenderer hpBgInner;
         Transform hpFill;
         Color baseColor;
+        Color flashColor = Color.white;
+        /// <summary>원거리 공격 구슬 색 (데이터에 정한 색).</summary>
+        Color projectileColor;
         float cooldown;
         float flashTimer;
-        float lungeTimer;
+        float chargeTimer;
         Vector3 baseScale;
+        UnitAnimator animator;
+        bool movedLastFrame;
+
+        /// <summary>치명타 확률 (0~1)과 피해 배율. 몬스터는 0 이라 치명타가 없어요.</summary>
+        public float critChance;
+        public float critMultiplier = 2f;
+
+        /// <summary>평타 모션 (BattleManager 가 정해요).</summary>
+        public AttackMotion motion = AttackMotion.Melee;
 
         const float HpBarWidth = 1.0f;
 
-        public void Setup(BattleManager owner, Team unitTeam, string unitName, Color color, float size, bool round)
+        /// <param name="art">캐릭터 그림. null 이면 예전처럼 네모/동그라미로 그려요.</param>
+        /// <param name="tintArt">true 면 그림을 color 로 물들여요 (공용 몬스터 그림).</param>
+        public void Setup(BattleManager owner, Team unitTeam, string unitName, Color color, float size, bool round,
+            Sprite art = null, bool tintArt = false)
         {
             battle = owner;
             team = unitTeam;
             displayName = unitName;
-            baseColor = color;
+            projectileColor = color;
 
-            body = gameObject.AddComponent<SpriteRenderer>();
-            body.sprite = round ? SpriteFactory.Circle : SpriteFactory.Square;
-            body.color = color;
-            body.sortingOrder = 1;
+            // 그림은 Visual 자식에 두고, 애니메이션은 이 자식만 움직여요
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(transform, false);
+            body = visual.AddComponent<SpriteRenderer>();
+            if (art != null)
+            {
+                body.sprite = art;
+                // 공용 그림은 몬스터 색으로 물들이되 너무 어둡지 않게 살짝 밝혀요
+                baseColor = tintArt ? Color.Lerp(color, Color.white, 0.2f) : Color.white;
+                flashColor = new Color(1f, 0.55f, 0.55f); // 맞으면 잠깐 붉게
+            }
+            else
+            {
+                body.sprite = round ? SpriteFactory.Circle : SpriteFactory.Square;
+                baseColor = color;
+            }
+            body.color = baseColor;
             baseScale = Vector3.one * size;
             transform.localScale = baseScale;
 
+            // 그림 위·아래 끝 (그림 캔버스 여백을 조금 빼요)
+            float top = 0.5f, bottom = -0.5f;
+            if (art != null)
+            {
+                top = art.bounds.max.y * 0.85f;
+                bottom = art.bounds.min.y * 0.85f;
+            }
+
             // 체력바 (부모 크기에 영향받지 않게 크기를 나눠서 보정)
             float inv = 1f / size;
+            var outline = new GameObject("HpOutline").AddComponent<SpriteRenderer>();
+            outline.sprite = SpriteFactory.Square;
+            outline.color = Theme.Outline;
+            outline.transform.SetParent(transform, false);
+            outline.transform.localPosition = new Vector3(0f, top + 0.15f * inv, 0f);
+            outline.transform.localScale = new Vector3((HpBarWidth + 0.08f) * inv, 0.2f * inv, 1f);
+            hpBg = outline;
+
             var bg = new GameObject("HpBg").AddComponent<SpriteRenderer>();
             bg.sprite = SpriteFactory.Square;
-            bg.color = new Color(0f, 0f, 0f, 0.7f);
-            bg.sortingOrder = 5;
-            bg.transform.SetParent(transform, false);
-            bg.transform.localPosition = new Vector3(0f, 0.5f + 0.2f * inv, 0f);
-            bg.transform.localScale = new Vector3(HpBarWidth * inv, 0.12f * inv, 1f);
+            bg.color = Theme.Cream;
+            bg.transform.SetParent(outline.transform, false);
+            bg.transform.localScale = new Vector3(HpBarWidth / (HpBarWidth + 0.08f), 0.12f / 0.2f, 1f);
 
             var fill = new GameObject("HpFill").AddComponent<SpriteRenderer>();
             fill.sprite = SpriteFactory.Square;
-            fill.color = team == Team.Hero ? new Color(0.3f, 1f, 0.4f) : new Color(1f, 0.3f, 0.3f);
-            fill.sortingOrder = 6;
+            fill.color = team == Team.Hero ? Theme.Green : Theme.Pink;
             fill.transform.SetParent(bg.transform, false);
             hpFill = fill.transform;
+            hpFillRenderer = fill;
+            hpBgInner = bg;
 
             // 이름표
-            var label = DamagePopup.CreateText(unitName, 30, new Color(1f, 1f, 1f, 0.85f));
+            var label = DamagePopup.CreateText(unitName, 30, new Color(1f, 1f, 1f, 0.95f));
             label.transform.SetParent(transform, false);
-            label.transform.localPosition = new Vector3(0f, -0.5f - 0.25f * inv, 0f);
+            label.transform.localPosition = new Vector3(0f, bottom - 0.12f * inv, 0f);
             label.transform.localScale = Vector3.one * inv;
+            labelRenderer = label.GetComponent<MeshRenderer>();
+            UpdateSorting();
+
+            animator = gameObject.AddComponent<UnitAnimator>();
+            animator.Init(visual.transform, bottom);
 
             cooldown = UnityEngine.Random.Range(0f, attackInterval * 0.5f);
             UpdateHpBar();
@@ -92,11 +145,22 @@ namespace IdleGacha.Battle
             transform.localScale = baseScale;
             body.color = baseColor;
             gameObject.SetActive(true);
+            if (animator != null)
+            {
+                animator.enabled = true;
+                animator.ResetPose();
+            }
             UpdateHpBar();
         }
 
         void Update()
         {
+            UpdateSorting();
+            if (animator != null)
+            {
+                animator.Moving = movedLastFrame;
+                movedLastFrame = false;
+            }
             if (!IsAlive || battle == null) return;
             UpdateVisuals();
             if (!battle.IsRunning) return;
@@ -125,41 +189,80 @@ namespace IdleGacha.Battle
 
         void MoveTowards(Vector2 destination)
         {
+            Vector2 before = transform.position;
             transform.position = Vector2.MoveTowards(transform.position, destination, moveSpeed * Time.deltaTime);
+            if (((Vector2)transform.position - before).sqrMagnitude > 0.000001f) movedLastFrame = true;
         }
 
         void Act(Unit target)
         {
             bool heal = target.team == team;
             double amount = heal ? attack : (isHealer ? attack * 0.5 : attack);
-            lungeTimer = 0.12f;
+            // 치명타는 공격에만 (회복은 그대로)
+            bool crit = !heal && critChance > 0f && UnityEngine.Random.value < critChance;
+            if (crit) amount *= critMultiplier;
+            Vector3 targetPos = target.transform.position;
 
             Action hit = () =>
             {
                 if (target == null || !target.IsAlive) return;
                 if (heal) target.Heal(amount);
-                else target.TakeDamage(amount);
+                else target.TakeDamage(amount, crit);
             };
 
-            if (attackRange >= 2f)
+            bool ranged = attackRange >= 2f;
+            // 이번 평타의 모션: 회복이면 회복, 힐러가 공격할 땐 마법탄
+            AttackMotion m = heal ? AttackMotion.Heal
+                : motion == AttackMotion.Heal || motion == AttackMotion.Auto ? (ranged ? AttackMotion.Magic : AttackMotion.Melee)
+                : motion;
+
+            Action impact = () =>
             {
-                Color c = heal ? new Color(0.5f, 1f, 0.5f) : baseColor;
-                Projectile.Spawn(transform.position, target, c, heal ? 7f : 9f, hit);
-            }
-            else
-            {
-                hit();
-            }
+                if (!IsAlive) return;
+                if (ranged)
+                {
+                    Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
+                    var style = heal ? ProjectileStyle.Heal
+                        : m == AttackMotion.Bow ? ProjectileStyle.Arrow
+                        : ProjectileStyle.Magic;
+                    Vector3 from = animator != null ? animator.MuzzlePosition : transform.position;
+                    float speed = heal ? 7f : (style == ProjectileStyle.Arrow ? 12f : 9f);
+                    if (crit) speed *= 1.4f;
+                    Projectile.Spawn(from, target, c, speed, hit, style, crit);
+                }
+                else
+                {
+                    Vector3 at = target != null ? target.transform.position : targetPos;
+                    hit();
+                    if (crit) AttackEffects.CritSlash(at, at.x - transform.position.x);
+                    else AttackEffects.Slash(at, at.x - transform.position.x,
+                        team == Team.Hero ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.6f, 0.9f));
+                }
+            };
+
+            if (crit) chargeTimer = 0.35f; // 치명타는 힘 모을 때 몸이 노랗게 빛나요
+            if (animator != null) animator.PlayAttack(targetPos, m, impact, crit);
+            else impact();
         }
 
-        public void TakeDamage(double amount)
+        public void TakeDamage(double amount, bool crit = false)
         {
             if (!IsAlive) return;
             Damaged?.Invoke(this, Math.Min(amount, hp));
             hp -= amount;
             flashTimer = 0.1f;
-            DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
-                NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
+            if (animator != null) animator.PlayHit(team == Team.Hero ? -1f : 1f, crit);
+            if (crit)
+            {
+                // 치명타: 큰 노란 숫자 + 화면 흔들림 + 아주 잠깐 멈춤
+                DamagePopup.ShowCrit(transform.position + Vector3.up * 0.7f * transform.localScale.y, NumberFormat.Short(amount));
+                CritFx.Play();
+            }
+            else
+            {
+                DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
+                    NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
+            }
             if (hp <= 0)
             {
                 hp = 0;
@@ -176,6 +279,7 @@ namespace IdleGacha.Battle
             hp = Math.Min(maxHp, hp + amount);
             DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
                 "+" + NumberFormat.Short(amount), new Color(0.4f, 1f, 0.5f));
+            AttackEffects.HealSparkle(transform.position);
             UpdateHpBar();
         }
 
@@ -200,7 +304,24 @@ namespace IdleGacha.Battle
             {
                 body.color = new Color(0.4f, 0.4f, 0.4f, 0.5f);
                 transform.localScale = baseScale;
+                if (animator != null)
+                {
+                    animator.ResetPose();
+                    animator.enabled = false;
+                }
             }
+        }
+
+        /// <summary>아래쪽(앞쪽)에 있는 유닛이 위에 그려지도록 그리는 순서를 정해요.</summary>
+        void UpdateSorting()
+        {
+            if (body == null) return;
+            int order = 100 + Mathf.RoundToInt(-transform.position.y * 10f) * 5;
+            body.sortingOrder = order;
+            if (hpBg != null) hpBg.sortingOrder = order + 1;
+            if (hpBgInner != null) hpBgInner.sortingOrder = order + 2;
+            if (hpFillRenderer != null) hpFillRenderer.sortingOrder = order + 3;
+            if (labelRenderer != null) labelRenderer.sortingOrder = order + 4;
         }
 
         void UpdateHpBar()
@@ -213,15 +334,16 @@ namespace IdleGacha.Battle
 
         void UpdateVisuals()
         {
+            if (chargeTimer > 0f)
+            {
+                chargeTimer -= Time.deltaTime;
+                float glow = Mathf.Abs(Mathf.Sin(chargeTimer * 30f)) * 0.6f;
+                body.color = chargeTimer > 0f ? Color.Lerp(baseColor, new Color(1f, 0.9f, 0.35f), glow) : baseColor;
+            }
             if (flashTimer > 0f)
             {
                 flashTimer -= Time.deltaTime;
-                body.color = flashTimer > 0f ? Color.white : baseColor;
-            }
-            if (lungeTimer > 0f)
-            {
-                lungeTimer -= Time.deltaTime;
-                transform.localScale = baseScale * (lungeTimer > 0f ? 1.15f : 1f);
+                body.color = flashTimer > 0f ? flashColor : baseColor;
             }
         }
     }

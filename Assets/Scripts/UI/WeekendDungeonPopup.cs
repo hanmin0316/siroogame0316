@@ -23,16 +23,16 @@ namespace IdleGacha.UI
         Image enterImage, sweepImage;
         readonly List<(WeekendDungeonData data, Image image, Text label)> rows = new List<(WeekendDungeonData, Image, Text)>();
 
-        static readonly Color BoxColor = new Color(0.15f, 0.16f, 0.22f);
-        static readonly Color RowOff = new Color(0.20f, 0.21f, 0.27f);
-        static readonly Color Ready = new Color(0.95f, 0.55f, 0.15f);
-        static readonly Color SweepReady = new Color(0.30f, 0.60f, 0.95f);
-        static readonly Color Locked = new Color(0.35f, 0.35f, 0.4f);
+        static readonly Color BoxColor = Theme.PopupBox;
+        static readonly Color RowOff = Theme.PopupRow;
+        static readonly Color Ready = Theme.Orange;
+        static readonly Color SweepReady = Theme.Blue;
+        static readonly Color Locked = Theme.Locked;
 
         public static WeekendDungeonPopup Open(GameManager game, RectTransform canvasRoot)
         {
             var dim = UIFactory.Stretch("WeekendDungeonPopup", canvasRoot);
-            UIFactory.Panel(dim, new Color(0f, 0f, 0f, 0.7f)); // 뒤쪽 클릭 막기
+            UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
             var popup = dim.gameObject.AddComponent<WeekendDungeonPopup>();
             popup.Build(game, dim);
             return popup;
@@ -45,9 +45,10 @@ namespace IdleGacha.UI
             table = game.Config.weekendDungeons;
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-480, -680), new Vector2(480, 680));
-            UIFactory.Panel(box, BoxColor);
+            UIFactory.RoundPanel(box, BoxColor);
+            UIFactory.ComicDecor(box);
 
-            UIFactory.Label(Area(box, 0.92f, 1f), "주말 던전", 64, TextAnchor.MiddleCenter, Color.white);
+            UIFactory.TitleLabel(Area(box, 0.92f, 1f), "주말 던전", 64, TextAnchor.MiddleCenter, Color.white);
             entriesText = UIFactory.Label(Area(box, 0.86f, 0.92f), "", 38, TextAnchor.MiddleCenter, new Color(0.85f, 0.9f, 1f));
             capText = UIFactory.Label(Area(box, 0.80f, 0.86f), "", 36, TextAnchor.MiddleCenter, new Color(0.55f, 0.85f, 1f));
 

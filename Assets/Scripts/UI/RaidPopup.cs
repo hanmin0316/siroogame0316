@@ -18,17 +18,17 @@ namespace IdleGacha.UI
         Image enterImage, sweepImage, rankImage;
         RaidRankingPopup rankingPopup;
 
-        static readonly Color BoxColor = new Color(0.15f, 0.16f, 0.22f);
-        static readonly Color Ready = new Color(0.95f, 0.55f, 0.15f);
-        static readonly Color SweepReady = new Color(0.30f, 0.60f, 0.95f);
-        static readonly Color RankColor = new Color(0.60f, 0.35f, 0.85f);
-        static readonly Color ClaimColor = new Color(0.25f, 0.75f, 0.40f);
-        static readonly Color Locked = new Color(0.35f, 0.35f, 0.4f);
+        static readonly Color BoxColor = Theme.PopupBox;
+        static readonly Color Ready = Theme.Orange;
+        static readonly Color SweepReady = Theme.Blue;
+        static readonly Color RankColor = Theme.Purple;
+        static readonly Color ClaimColor = Theme.Green;
+        static readonly Color Locked = Theme.Locked;
 
         public static RaidPopup Open(GameManager game, RectTransform canvasRoot)
         {
             var dim = UIFactory.Stretch("RaidPopup", canvasRoot);
-            UIFactory.Panel(dim, new Color(0f, 0f, 0f, 0.7f)); // 뒤쪽 클릭 막기
+            UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
             var popup = dim.gameObject.AddComponent<RaidPopup>();
             popup.Build(game, dim, canvasRoot);
             return popup;
@@ -41,9 +41,10 @@ namespace IdleGacha.UI
             canvasRoot = root;
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-480, -700), new Vector2(480, 700));
-            UIFactory.Panel(box, BoxColor);
+            UIFactory.RoundPanel(box, BoxColor);
+            UIFactory.ComicDecor(box);
 
-            UIFactory.Label(Area(box, 0.925f, 1f), raid.Raid.displayName, 60, TextAnchor.MiddleCenter, raid.Raid.themeColor);
+            UIFactory.TitleLabel(Area(box, 0.925f, 1f), raid.Raid.displayName, 60, TextAnchor.MiddleCenter, Color.white);
             entriesText = UIFactory.Label(Area(box, 0.875f, 0.925f), "", 36, TextAnchor.MiddleCenter, new Color(0.85f, 0.9f, 1f));
             seasonText = UIFactory.Label(Area(box, 0.79f, 0.875f), "", 34, TextAnchor.MiddleCenter, new Color(0.85f, 0.75f, 1f));
             seasonText.supportRichText = true;

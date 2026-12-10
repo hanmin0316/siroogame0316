@@ -20,14 +20,14 @@ namespace IdleGacha.UI
         Text statusText, boardText, rewardsText, claimText;
         Image claimImage;
 
-        static readonly Color BoxColor = new Color(0.13f, 0.12f, 0.20f);
-        static readonly Color ClaimReady = new Color(0.25f, 0.75f, 0.40f);
-        static readonly Color Locked = new Color(0.35f, 0.35f, 0.4f);
+        static readonly Color BoxColor = Theme.PopupBox;
+        static readonly Color ClaimReady = Theme.Green;
+        static readonly Color Locked = Theme.Locked;
 
         public static RaidRankingPopup Open(GameManager game, RectTransform canvasRoot)
         {
             var dim = UIFactory.Stretch("RaidRankingPopup", canvasRoot);
-            UIFactory.Panel(dim, new Color(0f, 0f, 0f, 0.6f));
+            UIFactory.Panel(dim, Theme.Dim);
             var popup = dim.gameObject.AddComponent<RaidRankingPopup>();
             popup.Build(game, dim);
             return popup;
@@ -39,9 +39,10 @@ namespace IdleGacha.UI
             raid = game.Raid;
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-480, -720), new Vector2(480, 720));
-            UIFactory.Panel(box, BoxColor);
+            UIFactory.RoundPanel(box, BoxColor);
+            UIFactory.ComicDecor(box);
 
-            UIFactory.Label(Area(box, 0.93f, 1f), "레이드 주간 랭킹", 60, TextAnchor.MiddleCenter, Color.white);
+            UIFactory.TitleLabel(Area(box, 0.93f, 1f), "레이드 주간 랭킹", 60, TextAnchor.MiddleCenter, Color.white);
             statusText = UIFactory.Label(Area(box, 0.855f, 0.93f), "", 34, TextAnchor.MiddleCenter, new Color(0.85f, 0.75f, 1f));
             statusText.supportRichText = true;
             UIFactory.Label(Area(box, 0.825f, 0.855f), "※ 아직 서버가 없어서 다른 참가자는 가상의 경쟁자예요", 26, TextAnchor.MiddleCenter,

@@ -3,12 +3,14 @@ using UnityEngine;
 namespace IdleGacha.Core
 {
     /// <summary>
-    /// 한글이 나오는 OS 폰트를 찾아 씁니다. (프로토타입용)
-    /// 정식 버전에서는 Noto Sans KR 같은 무료 한글 폰트를 프로젝트에 넣어 교체하세요.
+    /// 글꼴. 본문은 고운돋움, 제목·버튼·숫자는 주아체 (둘 다 무료 OFL 글꼴, Resources/Fonts 폴더).
+    /// 글꼴 파일이 없으면 OS 한글 글꼴을 찾아 써요.
     /// </summary>
     public static class FontProvider
     {
-        static Font font;
+        static Font body;
+        static Font title;
+        static Font osFont;
 
         static readonly string[] Candidates =
         {
@@ -16,19 +18,35 @@ namespace IdleGacha.Core
             "Noto Sans CJK KR", "Noto Sans KR", "NanumGothic", "Arial"
         };
 
+        /// <summary>본문 글꼴 (고운돋움).</summary>
         public static Font Get()
         {
-            if (font != null) return font;
+            if (body == null) body = Resources.Load<Font>("Fonts/GowunDodum-Regular");
+            if (body == null) body = OsFont();
+            return body;
+        }
+
+        /// <summary>제목·버튼 글꼴 (주아체).</summary>
+        public static Font Title()
+        {
+            if (title == null) title = Resources.Load<Font>("Fonts/Jua-Regular");
+            if (title == null) title = Get();
+            return title;
+        }
+
+        static Font OsFont()
+        {
+            if (osFont != null) return osFont;
             try
             {
-                font = Font.CreateDynamicFontFromOSFont(Candidates, 32);
+                osFont = Font.CreateDynamicFontFromOSFont(Candidates, 32);
             }
             catch
             {
-                font = null;
+                osFont = null;
             }
-            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            return font;
+            if (osFont == null) osFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return osFont;
         }
     }
 }

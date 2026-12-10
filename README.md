@@ -1,7 +1,7 @@
 # 무기 강화 방치형 RPG (프로토타입)
 
 무기 강화 가챠 + 방치형 수집 RPG의 **기본 사냥(스테이지)** 프로토타입입니다.
-그림 에셋 없이 네모(영웅)와 동그라미(몬스터)로 돌아가며, 유료 에셋은 쓰지 않았어요.
+화면은 **고화질 치비** 디자인 시안을 따라 직접 그린 임시 그림(2등신 캐릭터, 몬스터, 배경)과 무료 글꼴(주아체, 고운돋움)을 써요. 유료 에셋은 쓰지 않았어요.
 
 ## 지금 되는 것
 
@@ -93,3 +93,25 @@ Assets/Scripts
 새 컨텐츠는 요일·주말 던전·레이드(`DailyDungeonContent`, `WeekendDungeonContent`, `RaidContent`)처럼 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
 `Battle.StartContent(new 요일던전Content(...))` 처럼 넘기면 같은 자동 전투 위에서 돌아가요.
 무기/영웅 가챠는 `WeaponData`, `HeroData` 목록에서 뽑는 방식으로 추가할 예정이에요.
+
+## 그림·글꼴 바꾸기
+
+그림은 모두 `Assets/Resources/Art` 폴더의 PNG 파일이에요. **같은 이름으로 덮어쓰기만 하면** 코드 수정 없이 게임에 바로 반영돼요.
+에셋 팩을 사거나 일러스트를 받으면 이 파일들만 바꿔 끼우면 돼요.
+
+| 폴더 | 파일 이름 | 내용 | 권장 크기 |
+| --- | --- | --- | --- |
+| `Art/Heroes` | `knight` `archer` `mage` `priest` | 파티 영웅 (영웅 id 와 같은 이름) | 256 x 512 (가로:세로 1:2, 캐릭터를 가운데에) |
+| `Art/Monsters` | `goblin` `bat` `ogre` … | 몬스터 (몬스터 id 와 같은 이름) | 256 x 256 (캐릭터를 가운데에) |
+| `Art/Monsters` | `abyss_lord` `cave_golem` `mine_troll` `forest_guardian` `forge_master` `archmage` `vault_keeper` `gold_dragon` | 보스 8종 (레이드, 요일·주말 던전 보스) | 256 x 256 |
+| `Art/Monsters` | `_generic` | 전용 그림이 없는 몬스터가 쓰는 공용 그림. 몬스터 색으로 물들여요 (밝은 회색으로 그리면 좋아요) | 256 x 256 |
+| `Art/Background` | `field` | 사냥터 배경 | 1024 x 1024 |
+
+- PNG 가로·세로는 **256, 512, 1024 처럼 2의 거듭제곱**으로 맞춰 주세요. 아니면 Unity 가 그림 비율을 바꿔 버려요.
+- 새 몬스터에 전용 그림을 주고 싶으면 그 몬스터 id 로 PNG 를 넣으면 돼요 (예: `slime.png`). `mushroom.png` 는 아직 쓰는 몬스터가 없는 예비 그림이에요.
+- 공격은 **기본 공격**과 **치명타 공격** 두 가지예요. 영웅 데이터의 **Crit Chance**(치명타 확률, 기본 15%)와 **Crit Multiplier**(피해 배율, 기본 2배)로 조절해요. 치명타는 더 길게 힘을 모았다 크게 휘두르고, 노란 X자 베기·큰 숫자·화면 흔들림·아주 잠깐 멈춤이 나와요.
+- 평타 모션은 코드로 움직여요 (`Assets/Scripts/Battle/UnitAnimator.cs`). 영웅 데이터의 **Motion** 칸에서 근접/활/마법/회복을 고를 수 있어요. 나중에 Spine 같은 뼈대 애니메이션을 쓰면 이 파일만 바꿔 끼우면 돼요.
+- 그림 크기가 어색하면 `Assets/Scripts/Core/ArtLibrary.cs` 의 `HeroCanvasHeight`, `MonsterCanvasHeight` 숫자로 조절해요.
+- 화면 색은 `Assets/Scripts/Core/Theme.cs` 한 곳에 모여 있어요.
+- 창 모양은 **코믹 팝** 스타일이에요 (굵은 검정 테두리, 그림자, 망점 무늬, 별·집중선 장식). 모든 창·버튼이 `UIFactory.RoundPanel`, `UIFactory.CreateButton`, `UIFactory.TabButton` 을 같이 쓰기 때문에 이 세 곳만 바꾸면 전체 모양이 바뀌어요. 아래 탭 색은 `Theme.TabColor` 에 있어요.
+- 글꼴은 `Assets/Resources/Fonts` 에 있어요 (주아체: 제목·버튼, 고운돋움: 본문). 둘 다 SIL 오픈 폰트 라이선스(OFL)라 게임에 무료로 넣을 수 있고, 라이선스 파일을 같이 두었어요.

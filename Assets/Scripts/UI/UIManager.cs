@@ -26,11 +26,9 @@ namespace IdleGacha.UI
         RaidPopup raidPopup;
         bool raidHudActive;
 
-        static readonly Color PanelColor = new Color(0.07f, 0.08f, 0.12f, 0.95f);
-        static readonly Color Gold = new Color(1f, 0.84f, 0.3f);
-        static readonly Color Diamond = new Color(0.55f, 0.85f, 1f);
-        static readonly Color UpgradeReady = new Color(0.95f, 0.55f, 0.15f);
-        static readonly Color UpgradeLocked = new Color(0.35f, 0.35f, 0.4f);
+        static readonly Color Gold = Theme.Gold;
+        static readonly Color UpgradeReady = Theme.ComicRed;
+        static readonly Color UpgradeLocked = Theme.Locked;
 
         public void Init(GameManager owner)
         {
@@ -119,33 +117,62 @@ namespace IdleGacha.UI
         void BuildTopBar()
         {
             var bar = UIFactory.Rect("TopBar", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -220), Vector2.zero);
-            UIFactory.Panel(bar, PanelColor);
+            UIFactory.Panel(bar, Theme.Mint);
+            UIFactory.Halftone(bar, 0.1f);
+            UIFactory.Panel(UIFactory.Rect("Line", bar, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 8)), Theme.Outline);
 
-            goldText = UIFactory.Label(UIFactory.Rect("Gold", bar, new Vector2(0, 0.5f), new Vector2(0.5f, 1), new Vector2(40, 0), new Vector2(0, -20)),
-                "", 52, TextAnchor.MiddleLeft, Gold);
-            diamondText = UIFactory.Label(UIFactory.Rect("Diamond", bar, new Vector2(0.5f, 0.5f), new Vector2(1, 1), new Vector2(0, 0), new Vector2(-40, -20)),
-                "", 52, TextAnchor.MiddleRight, Diamond);
-            stageText = UIFactory.Label(UIFactory.Rect("Stage", bar, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(40, 10), new Vector2(-40, 0)),
-                "", 44, TextAnchor.MiddleCenter, Color.white);
+            goldText = CurrencyPill(bar, "Gold", new Vector2(0f, 0.5f), new Vector2(0.5f, 1f), Theme.Gold, false);
+            diamondText = CurrencyPill(bar, "Diamond", new Vector2(0.5f, 0.5f), new Vector2(1f, 1f), Theme.Diamond, true);
+            stageText = UIFactory.TitleLabel(UIFactory.Rect("Stage", bar, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(40, 14), new Vector2(-40, 0)),
+                "", 44, TextAnchor.MiddleCenter, Theme.Outline);
 
-            waveText = UIFactory.Label(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -320), new Vector2(0, -230)),
+            waveText = UIFactory.TitleLabel(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -320), new Vector2(0, -230)),
                 "", 46, TextAnchor.MiddleCenter, Color.white);
+        }
+
+        /// <summary>재화 표시: 크림색 둥근 알약 + 왼쪽 아이콘 + 숫자.</summary>
+        Text CurrencyPill(RectTransform bar, string name, Vector2 anchorMin, Vector2 anchorMax, Color iconColor, bool gem)
+        {
+            var pill = UIFactory.Rect(name, bar, anchorMin, anchorMax, new Vector2(30, 0), new Vector2(-30, -22));
+            UIFactory.RoundPanel(pill, Theme.Cream);
+            var icon = UIFactory.Rect("Icon", pill, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -32), new Vector2(76, 32));
+            if (gem)
+            {
+                // 다이아: 둥근 네모를 45도 돌려 보석 모양으로
+                var img = UIFactory.RoundPanel(icon, iconColor);
+                img.raycastTarget = false;
+                icon.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                icon.localScale = Vector3.one * 0.75f;
+            }
+            else
+            {
+                UIFactory.Icon(icon, iconColor);
+            }
+            return UIFactory.TitleLabel(UIFactory.Rect("Text", pill, Vector2.zero, Vector2.one, new Vector2(92, 4), new Vector2(-20, 0)),
+                "", 46, TextAnchor.MiddleLeft, Theme.Outline);
         }
 
         void BuildBottomPanel()
         {
             var panel = UIFactory.Rect("BottomPanel", canvasRoot, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 660));
-            UIFactory.Panel(panel, PanelColor);
+            UIFactory.Panel(panel, Theme.Cream);
+            UIFactory.Halftone(panel, 0.06f);
+            UIFactory.Panel(UIFactory.Rect("Line", panel, new Vector2(0, 1), Vector2.one, new Vector2(0, -8), Vector2.zero), Theme.Outline);
 
-            // 무기 강화 영역
-            var weapon = UIFactory.Rect("Weapon", panel, Vector2.zero, Vector2.one, new Vector2(40, 200), new Vector2(-40, -30));
-            weaponTitle = UIFactory.Label(UIFactory.Rect("Title", weapon, new Vector2(0, 0.78f), Vector2.one, Vector2.zero, Vector2.zero),
-                "", 54, TextAnchor.MiddleLeft, Color.white);
-            weaponStats = UIFactory.Label(UIFactory.Rect("Stats", weapon, new Vector2(0, 0.62f), new Vector2(1, 0.78f), Vector2.zero, Vector2.zero),
-                "", 38, TextAnchor.MiddleLeft, new Color(0.8f, 0.85f, 1f));
-            idleText = UIFactory.Label(UIFactory.Rect("Idle", weapon, new Vector2(0, 0.48f), new Vector2(1, 0.62f), Vector2.zero, Vector2.zero),
-                "", 34, TextAnchor.MiddleLeft, new Color(0.75f, 0.75f, 0.75f));
-            upgradeButton = UIFactory.CreateButton(UIFactory.Rect("Upgrade", weapon, new Vector2(0, 0), new Vector2(1, 0.44f), Vector2.zero, Vector2.zero),
+            // 무기 강화 영역: 위는 무기 카드, 아래는 강화 버튼
+            var weapon = UIFactory.Rect("Weapon", panel, Vector2.zero, Vector2.one, new Vector2(36, 200), new Vector2(-36, -34));
+            var card = UIFactory.Rect("Card", weapon, new Vector2(0, 0.5f), Vector2.one, Vector2.zero, Vector2.zero);
+            // 코믹 팝 카드: 주황 바탕, 살짝 기울임, 별·집중선 장식, 흰 글자
+            UIFactory.RoundPanel(card, Theme.ComicOrange);
+            card.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
+            UIFactory.ComicDecor(card);
+            weaponTitle = UIFactory.TitleLabel(UIFactory.Rect("Title", card, new Vector2(0, 0.6f), Vector2.one, new Vector2(34, 0), new Vector2(-40, -12)),
+                "", 56, TextAnchor.MiddleLeft, Color.white);
+            weaponStats = UIFactory.Label(UIFactory.Rect("Stats", card, new Vector2(0, 0.33f), new Vector2(1, 0.6f), new Vector2(34, 0), new Vector2(-40, 0)),
+                "", 36, TextAnchor.MiddleLeft, Color.white);
+            idleText = UIFactory.Label(UIFactory.Rect("Idle", card, new Vector2(0, 0.06f), new Vector2(1, 0.33f), new Vector2(34, 6), new Vector2(-40, 0)),
+                "", 32, TextAnchor.MiddleLeft, Theme.CreamDeep);
+            upgradeButton = UIFactory.CreateButton(UIFactory.Rect("Upgrade", weapon, new Vector2(0, 0), new Vector2(1, 0.45f), Vector2.zero, new Vector2(0, -6)),
                 "", 46, UpgradeReady, OnUpgradeClicked, out upgradeLabel);
             upgradeImage = upgradeButton.GetComponent<Image>();
 
@@ -156,15 +183,52 @@ namespace IdleGacha.UI
             {
                 int index = i;
                 var rt = UIFactory.Rect("Tab" + i, tabs, new Vector2(i / 4f, 0), new Vector2((i + 1) / 4f, 1), new Vector2(8, 0), new Vector2(-8, 0));
-                Color c = i == 0 ? new Color(0.25f, 0.45f, 0.85f) : new Color(0.22f, 0.24f, 0.3f);
-                UIFactory.CreateButton(rt, names[i], 38, c, () => OnTabClicked(index), out _);
+                UIFactory.TabButton(rt, names[i], index, 40, () => OnTabClicked(index));
             }
+
+            BuildCollapseToggle(panel, weapon);
+        }
+
+        // ---------- 무기 강화 영역 열고 닫기 ----------
+
+        const string WeaponOpenKey = "ui.weaponPanelOpen";
+        const float PanelOpenHeight = 660f;   // 열었을 때 아래 패널 높이
+        const float PanelClosedHeight = 210f; // 닫았을 때 (탭만 보여요)
+        RectTransform bottomPanel;
+        RectTransform weaponArea;
+        Text collapseLabel;
+        bool weaponOpen = true;
+
+        /// <summary>아래 패널 위쪽 가운데에 "강화 닫기/열기" 버튼. 상태는 다음에 켜도 기억해요.</summary>
+        void BuildCollapseToggle(RectTransform panel, RectTransform weapon)
+        {
+            bottomPanel = panel;
+            weaponArea = weapon;
+            var rt = UIFactory.Rect("CollapseToggle", panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-130f, -6f), new Vector2(130f, 72f));
+            UIFactory.CreateButton(rt, "", 34, Theme.Mint, ToggleWeaponPanel, out collapseLabel);
+            weaponOpen = PlayerPrefs.GetInt(WeaponOpenKey, 1) == 1;
+            ApplyWeaponPanel();
+        }
+
+        void ToggleWeaponPanel()
+        {
+            weaponOpen = !weaponOpen;
+            PlayerPrefs.SetInt(WeaponOpenKey, weaponOpen ? 1 : 0);
+            PlayerPrefs.Save();
+            ApplyWeaponPanel();
+        }
+
+        void ApplyWeaponPanel()
+        {
+            weaponArea.gameObject.SetActive(weaponOpen);
+            bottomPanel.offsetMax = new Vector2(bottomPanel.offsetMax.x, weaponOpen ? PanelOpenHeight : PanelClosedHeight);
+            collapseLabel.text = weaponOpen ? "강화 닫기" : "강화 열기";
         }
 
         void BuildToast()
         {
             var rt = UIFactory.Rect("Toast", canvasRoot, new Vector2(0, 0.36f), new Vector2(1, 0.36f), new Vector2(40, -60), new Vector2(-40, 60));
-            toastText = UIFactory.Label(rt, "", 50, TextAnchor.MiddleCenter, Color.white);
+            toastText = UIFactory.TitleLabel(rt, "", 54, TextAnchor.MiddleCenter, Color.white);
             toastText.color = new Color(1, 1, 1, 0);
         }
 
@@ -204,10 +268,10 @@ namespace IdleGacha.UI
         void OnWaveStarted(string title, int wave, int total, bool boss)
         {
             waveText.text = boss
-                ? title + "   <color=#ff6666>보스 등장!</color>"
+                ? title + "   <color=#ff8a96>보스 등장!</color>"
                 : title + "   웨이브 " + wave + "/" + (total - 1);
             waveText.supportRichText = true;
-            if (boss) Toast("보스 등장!", new Color(1f, 0.4f, 0.4f));
+            if (boss) Toast("보스 등장!", Theme.Pink);
         }
 
         void OnBattleEnded(bool victory)
@@ -284,12 +348,13 @@ namespace IdleGacha.UI
         public void ShowOfflineReward(double gold, double seconds, Action onClaim)
         {
             var dim = UIFactory.Stretch("OfflinePopup", canvasRoot);
-            UIFactory.Panel(dim, new Color(0f, 0f, 0f, 0.7f)); // 뒤쪽 클릭 막기
+            UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-420, -300), new Vector2(420, 300));
-            UIFactory.Panel(box, new Color(0.15f, 0.16f, 0.22f));
+            UIFactory.RoundPanel(box, Theme.PopupBox);
+            UIFactory.ComicDecor(box);
 
-            UIFactory.Label(UIFactory.Rect("Title", box, new Vector2(0, 0.75f), Vector2.one, new Vector2(30, 0), new Vector2(-30, -20)),
+            UIFactory.TitleLabel(UIFactory.Rect("Title", box, new Vector2(0, 0.75f), Vector2.one, new Vector2(30, 0), new Vector2(-30, -20)),
                 "방치 보상", 60, TextAnchor.MiddleCenter, Color.white);
             UIFactory.Label(UIFactory.Rect("Body", box, new Vector2(0, 0.35f), new Vector2(1, 0.75f), new Vector2(30, 0), new Vector2(-30, 0)),
                 NumberFormat.Duration(seconds) + " 동안 영웅들이 사냥했어요\n<color=#ffd84d>골드 +" + NumberFormat.Short(gold) + "</color>",
