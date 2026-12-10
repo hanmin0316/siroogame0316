@@ -42,6 +42,15 @@
   - **다이아 상점**: 다이아로 골드 주머니(지금 스테이지 방치 수익 2시간분), 무기 강화석 묶음, 영웅 성급 재료, 무기 돌파 재료를 사요.
   - 상품마다 **하루 구매 제한**이 있고 자정에 초기화돼요. 다 사면 "매진" 으로 바뀌어요.
   - **다이아 패키지**: 맨 위에 **2배속 영구 이용권 (5,900원)**, 그 아래 현금으로 다이아를 사는 상품이에요. 다이아 상품은 아직 모두 **준비 중** 으로 보이고 살 수 없어요.
+- **장비 창**: 아래 **장비** 탭(분홍색)에서 열려요. 캐릭터 디자인 시트 모양이에요.
+  - 위쪽에서 **기사 · 성직자 · 마법사 · 궁수** 를 골라요.
+  - 가운데 카드: 리본 제목과 역할, 왼쪽 **무기 2칸**, 가운데 캐릭터, 오른쪽 **장비 2칸** 과 **스킬 2개**. 칸을 누르면 아래 탭이 그쪽으로 바뀌어요.
+  - **커스텀** 탭: **의상** 16벌(보내 주신 일러스트) + 예전 치비 그림 중에서 골라요. 1~4번은 무료, 5~12번은 다이아 300, 13~16번은 다이아 500 (한 번 사면 계속 써요. 실수로 사지 않게 **두 번 눌러야** 사져요).
+    **색감** 에서 그림에 살짝 색을 입힐 수 있어요. 고르면 전투 캐릭터도 바로 바뀌어요.
+  - **장비** 탭: 무기 2개, 장비 2개를 **골드 + 무기 강화석** 으로 강화해요 (항상 성공). 강화할수록 그 영웅의 공격력·체력이 % 로 올라가요.
+  - **스킬** 탭: **스킬북** 과 골드로 스킬을 배우고 레벨을 올려요. 지금은 공격력(성직자는 회복량)이나 체력을 올려 주는 효과예요. 실제로 발동하는 스킬 연출은 다음에 붙일 예정이에요.
+  - 메인 화면의 **무기 강화** 는 파티 전체에 그대로 적용되고, 장비 창에서 올린 % 가 그 위에 곱해져요.
+    영웅 공격력 = 기본 공격력 x 무기 강화 배율 x (1 + 장비·스킬 % 합). **전투력** = 공격력 x 10 + 체력.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -91,6 +100,16 @@
 5. 상품 이름, 가격, 하루 제한, 받는 개수는 기본 데이터 에셋을 만든 뒤 `Assets/Resources/Data/Shop` 의 `ShopTable` 에서 바꿀 수 있어요.
    (기존에 만든 에셋이 있으면 **기본 데이터 에셋 만들기** 를 한 번 더 눌러야 `ShopTable` 이 생겨요. 안 만들어도 코드 기본값으로 상점이 열려요.)
 
+### 장비 창 시험해 보기
+1. ▶ Play → 아래 **장비** 탭 (분홍색) 을 눌러요.
+2. 위쪽 **기사 / 성직자 / 마법사 / 궁수** 를 눌러 영웅을 바꿔 봐요.
+3. **커스텀** 탭에서 의상을 눌러요. 창 가운데 캐릭터와 전투 화면 캐릭터가 바로 바뀌어요. **>** 버튼으로 다음 쪽 의상을 봐요.
+   잠긴 의상(다이아 300/500)은 한 번 누르면 "한 번 더 누르면 구매" 로 바뀌고, 한 번 더 누르면 다이아로 사요. 다이아가 모자라면 **IdleGacha → 테스트 상점 → 다이아 +1000**.
+4. **장비** / **스킬** 탭에서 강화·배우기 버튼을 눌러요. 재료가 모자라면 **IdleGacha → 테스트 장비 → 무기 강화석·스킬북 +100**, 골드는 **테스트 상점 → 골드 +100K**.
+5. 처음 상태로 되돌리려면 **IdleGacha → 테스트 장비 → 꾸미기·장비·스킬 초기화**.
+6. 장비·스킬 이름, 강화당 %, 비용, 의상 가격은 기본 데이터 에셋을 만든 뒤 `Assets/Resources/Data/Equipment` 의 `EquipmentTable` 에서 바꿀 수 있어요.
+   (기존에 만든 에셋이 있으면 **기본 데이터 에셋 만들기** 를 한 번 더 눌러야 생겨요. 안 만들어도 코드 기본값으로 열려요.)
+
 ### 한글이 네모(□)로 나올 때
 프로토타입은 컴퓨터에 깔린 한글 폰트(맑은 고딕, Apple SD Gothic Neo 등)를 빌려 써요. 깨져 보이면 알려 주세요. 무료 한글 폰트(Noto Sans KR 등)를 넣어서 고칠 수 있어요.
 
@@ -103,12 +122,12 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
-├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), GameConfig(배속 포함), DefaultData(기본값)
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), EquipmentTable(장비 창: 영웅 소개·의상·장비·스킬), GameConfig(배속 포함), DefaultData(기본값)
 ├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
-├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), ShopPopup(상점 창), 배속 버튼, UIFactory(코드로 UI 만들기)
-└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점)
+├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), ShopPopup(상점 창), EquipmentPopup(장비 창), 배속 버튼, UIFactory(코드로 UI 만들기)
+└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점, 테스트 장비)
 ```
 
 ### 다음 컨텐츠를 붙이는 방법
@@ -128,7 +147,14 @@ Assets/Scripts
 | `Art/Monsters` | `abyss_lord` `cave_golem` `mine_troll` `forest_guardian` `forge_master` `archmage` `vault_keeper` `gold_dragon` | 보스 8종 (레이드, 요일·주말 던전 보스) | 256 x 256 |
 | `Art/Monsters` | `_generic` | 전용 그림이 없는 몬스터가 쓰는 공용 그림. 몬스터 색으로 물들여요 (밝은 회색으로 그리면 좋아요) | 256 x 256 |
 | `Art/Background` | `field` | 사냥터 배경 | 1024 x 1024 |
+| `Art/Costumes/{영웅}` | `knight_01` ~ `knight_16` (priest, archer, mage 도 같은 식) | 장비 창 **의상**. 전투 캐릭터 그림으로도 써요. 영웅 그림과 같은 캔버스(발끝이 위에서 454px) | 256 x 512 |
+| `Art/Icons` | `knight_weapon1` `knight_weapon2` `knight_gear1` `knight_gear2` `knight_skill1` `knight_skill2` (다른 영웅도 같은 식) | 장비 창 무기·장비·스킬 아이콘 (장비·스킬 id 와 같은 이름) | 128 x 128 |
+| `Art/Portraits` | `knight` `priest` `mage` `archer` | (선택) 장비 창 가운데 큰 일러스트. **넣으면 의상 그림 대신 이걸 보여 줘요.** 지금은 비어 있어요 | 512 x 1024 등 |
 
+- **장비 창 일러스트 넣는 법**
+  - 의상을 바꾸려면 `Art/Costumes/knight/knight_05.png` 처럼 같은 이름으로 덮어써요. 의상을 더 늘리려면 PNG 를 넣고 `EquipmentTable` 의 **Looks** 에 한 줄 추가해서 **Art Path** 에 `Costumes/knight/knight_17` 처럼 적어요.
+  - 아이콘은 `Art/Icons/{장비 또는 스킬 id}.png` 로 덮어써요. 그림이 없으면 색 동그라미로 보여요.
+  - 지금 의상 64벌은 보내 주신 시트 4장을 4x4 로 잘라 줄무늬 배경을 지운 거예요. 아이콘 24개는 보내 주신 디자인 시트에서 잘랐어요. 원본과 자른 스크립트는 저장소의 `Art_Source` 폴더에 있어요 (게임에는 안 들어가요).
 - PNG 가로·세로는 **256, 512, 1024 처럼 2의 거듭제곱**으로 맞춰 주세요. 아니면 Unity 가 그림 비율을 바꿔 버려요.
 - 새 몬스터에 전용 그림을 주고 싶으면 그 몬스터 id 로 PNG 를 넣으면 돼요 (예: `slime.png`). `mushroom.png` 는 아직 쓰는 몬스터가 없는 예비 그림이에요.
 - 공격은 **기본 공격**과 **치명타 공격** 두 가지예요. 영웅 데이터의 **Crit Chance**(치명타 확률, 기본 15%)와 **Crit Multiplier**(피해 배율, 기본 2배)로 조절해요. 치명타는 더 길게 힘을 모았다 크게 휘두르고, 노란 X자 베기·큰 숫자·화면 흔들림·아주 잠깐 멈춤이 나와요.
