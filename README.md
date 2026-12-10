@@ -20,7 +20,16 @@
 - **주말 던전**(토·일): 토요일은 **수정 보물고(다이아)**, 일요일은 **황금 금고(골드)** 가 열려요. 요일 던전과 똑같이 하루 3번(요일 던전과 따로 셈), 단계·소탕이 있어요.
   - 다이아는 유료 다이아 가치를 지키려고 **한 주에 소환 5회분(1,500개)** 까지만 받아요. 창 위쪽에 "이번 주 다이아 n / 1500" 으로 보여 주고, 월요일에 초기화돼요.
   - 골드 보상은 단계가 높을수록, 그 단계의 스테이지 골드 배율만큼 커져요.
-- 아래쪽 탭의 레이드는 아직 "준비 중"이에요.
+- **레이드**: 기본 사냥 최고 스테이지 **2-1** 에 도달하면 열려요. 보스 **심연의 군주** 와 **30초** 동안 자동으로 싸워요.
+  - 이기고 지는 게 아니라, 30초 동안 보스에게 준 **피해량**으로 보상 단계(1~10단계)가 정해져요. 단계가 높을수록 다이아와 무기 돌파 재료를 많이 줘요.
+  - **한 주에 2번** 들어갈 수 있고, 월요일 0시에 다시 채워져요. 1단계에도 못 미치면 횟수를 쓰지 않아요.
+  - 전투 중 위쪽에 남은 시간과 지금까지 준 피해량이 보여요. 파티가 먼저 쓰러져도 그때까지의 피해량으로 보상을 받아요.
+  - 한 번 보상 단계에 도달했으면 **소탕**으로 최고 기록만큼 바로 보상을 받을 수 있어요 (입장 횟수 1회 사용).
+  - **주간 랭킹**: 월~토요일이 한 시즌이에요. 한 주 동안 준 피해량을 모두 더한 점수로 순위를 매겨요.
+    **일요일은 정산일**이라 레이드는 쉬고, 순위가 확정되고, 레이드 창의 **랭킹** 버튼에서 순위 보상을 받아요 (1위 / 2~3위 / 4~10위 / 11~20위 / 21~30위).
+    일요일에 못 받았으면 다음 주에 "지난 시즌 보상"으로 받을 수 있어요.
+  - ⚠️ 아직 서버가 없어서 랭킹의 다른 참가자 29명은 **가상의 경쟁자**예요. 진짜 다른 사람과 겨루려면 서버(Firebase, PlayFab 등)가 필요하고,
+    그때는 `IRaidRanking` 을 서버 버전으로 바꿔 끼우면 돼요.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -51,6 +60,15 @@
 4. 다 끝나면 꼭 **IdleGacha → 테스트 요일 → 실제 날짜로** 를 눌러 주세요.
    테스트 요일은 에디터와 개발용 빌드에서만 먹히고, 정식 빌드에서는 무시돼요.
 
+### 레이드 시험해 보기
+1. 처음이라 스테이지가 낮으면 위쪽 메뉴 **IdleGacha → 테스트 레이드 → 스테이지 조건 무시 (바로 열기)** 를 눌러요 (체크 표시가 생기면 켜진 거예요. 다시 누르면 꺼져요).
+2. ▶ Play → 아래 **레이드** 탭 → **도전**. 30초를 기다리기 싫으면 전투 중에 **IdleGacha → 테스트 레이드 → 남은 시간 3초로** 를 눌러요.
+3. 횟수를 다 썼으면 **IdleGacha → 테스트 레이드 → 이번 주 입장 횟수 되돌리기** (Play 중에만).
+4. 랭킹 정산을 보려면 **IdleGacha → 테스트 요일 → 일요일** 로 바꾸고, 레이드 창의 **랭킹 → 보상 받기** 를 눌러요.
+   순위를 올려 보고 싶으면 **시즌 점수 +5000**, 처음부터 다시 하려면 **시즌 기록·랭킹 보상 수령 초기화** 를 눌러요.
+5. 다 끝나면 **테스트 요일 → 실제 날짜로**, 그리고 **스테이지 조건 무시** 를 다시 눌러 꺼 주세요.
+   레이드 숫자(제한 시간, 주간 횟수, 단계별 피해량과 보상, 순위 보상)는 기본 데이터 에셋을 만든 뒤 `Assets/Resources/Data/Raid` 의 `Raid_abyss_lord` 에서 바꿀 수 있어요.
+
 ### 한글이 네모(□)로 나올 때
 프로토타입은 컴퓨터에 깔린 한글 폰트(맑은 고딕, Apple SD Gothic Neo 등)를 빌려 써요. 깨져 보이면 알려 주세요. 무료 한글 폰트(Noto Sans KR 등)를 넣어서 고칠 수 있어요.
 
@@ -63,15 +81,15 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
-├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, GameConfig, DefaultData(기본값)
-├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전)
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, GameConfig, DefaultData(기본값)
+├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
-├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), UIFactory(코드로 UI 만들기)
-└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일)
+├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), UIFactory(코드로 UI 만들기)
+└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드)
 ```
 
 ### 다음 컨텐츠를 붙이는 방법
-레이드는 요일·주말 던전(`DailyDungeonContent`, `WeekendDungeonContent`)처럼 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
+새 컨텐츠는 요일·주말 던전·레이드(`DailyDungeonContent`, `WeekendDungeonContent`, `RaidContent`)처럼 `IBattleContent` 를 구현한 클래스를 하나씩 만들어
 `Battle.StartContent(new 요일던전Content(...))` 처럼 넘기면 같은 자동 전투 위에서 돌아가요.
 무기/영웅 가챠는 `WeaponData`, `HeroData` 목록에서 뽑는 방식으로 추가할 예정이에요.

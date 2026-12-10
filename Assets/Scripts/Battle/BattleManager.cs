@@ -30,6 +30,12 @@ namespace IdleGacha.Battle
         public IBattleContent Content { get; private set; }
         public int WaveIndex { get; private set; }
 
+        /// <summary>이번 판에 몬스터에게 준 피해량 합계 (레이드 점수).</summary>
+        public double DamageDealt { get; private set; }
+        /// <summary>제한 시간이 있는 컨텐츠(레이드)의 남은 시간(초). 제한 시간이 없으면 -1.</summary>
+        public float TimeLeft { get; private set; } = -1f;
+        public bool HasTimeLimit => TimeLeft >= 0f;
+
         /// <summary>(컨텐츠 제목, 현재 웨이브 1부터, 전체 웨이브, 보스 웨이브 여부)</summary>
         public event Action<string, int, int, bool> WaveStarted;
         public event Action<bool> BattleEnded; // true = 승리
@@ -93,8 +99,33 @@ namespace IdleGacha.Battle
 
             Content = content;
             WaveIndex = 0;
+            DamageDealt = 0;
+            TimeLeft = content is ITimedContent timed ? timed.TimeLimit : -1f;
             IsRunning = true;
             StartCoroutine(SpawnWave(0.6f));
+        }
+
+        void Update()
+        {
+            if (!IsRunning || TimeLeft < 0f) return;
+            TimeLeft -= Time.deltaTime;
+            if (TimeLeft > 0f) return;
+            TimeLeft = 0f;
+            IsRunning = false;
+            StartCoroutine(EndByTimeUp());
+        }
+
+        /// <summary>개발용: 남은 시간을 바꿔요 (레이드를 빨리 끝내 보기).</summary>
+        public void SetTimeLeft(float seconds)
+        {
+            if (IsRunning && TimeLeft >= 0f) TimeLeft = Mathf.Max(0.01f, seconds);
+        }
+
+        IEnumerator EndByTimeUp()
+        {
+            BattleEnded?.Invoke(false);
+            yield return new WaitForSeconds(1.0f);
+            if (Content is ITimedContent timed) timed.OnTimeUp();
         }
 
         IEnumerator SpawnWave(float delay)
@@ -130,6 +161,7 @@ namespace IdleGacha.Battle
             unit.attack = data.attack * spawn.attackScale;
             unit.ResetForBattle(position);
             unit.Died += OnMonsterDied;
+            unit.Damaged += (_, amount) => { if (IsRunning) DamageDealt += amount; };
             monsters.Add(unit);
         }
 

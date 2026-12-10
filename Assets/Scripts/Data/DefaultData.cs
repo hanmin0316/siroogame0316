@@ -31,6 +31,7 @@ namespace IdleGacha.Data
 
             config.dailyDungeons = CreateDailyDungeons();
             config.weekendDungeons = CreateWeekendDungeons();
+            config.raid = CreateRaid();
 
             return config;
         }
@@ -104,6 +105,36 @@ namespace IdleGacha.Data
                 Monster("gold_dragon", "황금 드래곤", new Color(1f, 0.75f, 0.15f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
 
             return table;
+        }
+
+        /// <summary>
+        /// 레이드 기본값. 기획안: 일정 스테이지(2-1) 도달 후 열림, 제한 시간 동안 준 피해량으로 보상 단계,
+        /// 무기 돌파 재료와 다이아 보상. 사용자 요청으로 한 주 2회, 월~토 시즌 + 일요일 랭킹 정산.
+        /// 피해량 단계: 300부터 1.6배씩 10단계 (300, 480, 768 … 약 20.6K).
+        /// 무기 0강 파티가 30초 동안 약 1K 피해 → 3단계쯤, 강화할수록 높은 단계로.
+        /// </summary>
+        public static RaidData CreateRaid()
+        {
+            var raid = ScriptableObject.CreateInstance<RaidData>();
+            raid.name = "Raid_abyss_lord";
+            raid.id = "abyss_lord";
+            raid.displayName = "레이드: 심연의 군주";
+            raid.themeColor = new Color(0.85f, 0.35f, 1f);
+            raid.boss = Monster("abyss_lord", "심연의 군주", new Color(0.55f, 0.20f, 0.75f), 1.0f, 1000, 8, 1.6f, 1.4f, 0.8f, 0);
+
+            double damage = 300;
+            for (int tier = 1; tier <= 10; tier++)
+            {
+                raid.tiers.Add(new RaidRewardTier { damage = System.Math.Floor(damage), material = tier * 2, diamonds = tier * 10 });
+                damage *= 1.6;
+            }
+
+            raid.rankRewards.Add(new RaidRankReward { maxRank = 1, diamonds = 300, material = 30 });
+            raid.rankRewards.Add(new RaidRankReward { maxRank = 3, diamonds = 200, material = 20 });
+            raid.rankRewards.Add(new RaidRankReward { maxRank = 10, diamonds = 120, material = 12 });
+            raid.rankRewards.Add(new RaidRankReward { maxRank = 20, diamonds = 60, material = 6 });
+            raid.rankRewards.Add(new RaidRankReward { maxRank = 30, diamonds = 30, material = 3 });
+            return raid;
         }
 
         static WeekendDungeonData WeekendDungeon(string id, string name, DayOfWeek day, Color color,

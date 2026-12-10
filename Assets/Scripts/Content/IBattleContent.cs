@@ -17,6 +17,15 @@ namespace IdleGacha.Content
         void OnFailed();
     }
 
+    /// <summary>
+    /// 제한 시간이 있는 컨텐츠 (레이드). BattleManager 가 시간을 재고, 다 되면 OnTimeUp() 을 부릅니다.
+    /// </summary>
+    public interface ITimedContent
+    {
+        float TimeLimit { get; }
+        void OnTimeUp();
+    }
+
     /// <summary>몬스터 한 마리를 소환할 때 필요한 정보 (기본 데이터 + 배율).</summary>
     public struct MonsterSpawn
     {

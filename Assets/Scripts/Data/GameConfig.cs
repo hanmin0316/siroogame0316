@@ -21,6 +21,8 @@ namespace IdleGacha.Data
         public DailyDungeonTable dailyDungeons;
         [Tooltip("주말 던전 (비어 있으면 코드 기본값을 씁니다)")]
         public WeekendDungeonTable weekendDungeons;
+        [Tooltip("레이드 (비어 있으면 코드 기본값을 씁니다)")]
+        public RaidData raid;
 
         [Header("방치(오프라인) 보상")]
         [Min(0f)] public float offlineMaxHours = 8f;
@@ -45,11 +47,13 @@ namespace IdleGacha.Data
                 // 던전이 생기기 전에 만든 에셋이면 빠진 던전만 기본값으로 채웁니다.
                 bool needDaily = config.dailyDungeons == null || !config.dailyDungeons.IsValid();
                 bool needWeekend = config.weekendDungeons == null || !config.weekendDungeons.IsValid();
-                if (needDaily || needWeekend)
+                bool needRaid = config.raid == null || !config.raid.IsValid();
+                if (needDaily || needWeekend || needRaid)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
                     if (needDaily) config.dailyDungeons = DefaultData.CreateDailyDungeons();
                     if (needWeekend) config.weekendDungeons = DefaultData.CreateWeekendDungeons();
+                    if (needRaid) config.raid = DefaultData.CreateRaid();
                 }
                 return config;
             }

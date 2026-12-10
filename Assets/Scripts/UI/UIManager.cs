@@ -23,6 +23,8 @@ namespace IdleGacha.UI
         RectTransform canvasRoot;
         DailyDungeonPopup dailyPopup;
         WeekendDungeonPopup weekendPopup;
+        RaidPopup raidPopup;
+        bool raidHudActive;
 
         static readonly Color PanelColor = new Color(0.07f, 0.08f, 0.12f, 0.95f);
         static readonly Color Gold = new Color(1f, 0.84f, 0.3f);
@@ -57,12 +59,33 @@ namespace IdleGacha.UI
 
         void Update()
         {
+            UpdateRaidHud();
             if (toastTimer > 0f)
             {
                 toastTimer -= Time.unscaledDeltaTime;
                 var c = toastText.color;
                 c.a = Mathf.Clamp01(toastTimer / 0.4f);
                 toastText.color = c;
+            }
+        }
+
+        /// <summary>레이드 중에는 위쪽 글자에 남은 시간과 지금까지 준 피해량을 보여 줘요.</summary>
+        void UpdateRaidHud()
+        {
+            if (game == null || waveText == null) return;
+            if (game.Raid.IsInRaid && game.Battle.HasTimeLimit)
+            {
+                raidHudActive = true;
+                double damage = game.Battle.DamageDealt;
+                int tier = game.Raid.Raid.TierFor(damage);
+                waveText.supportRichText = true;
+                waveText.text = "레이드  남은 <color=#ffd84d>" + Mathf.CeilToInt(game.Battle.TimeLeft) + "초</color>"
+                                + "  ·  피해량 " + NumberFormat.Short(damage) + " (" + (tier > 0 ? tier + "단계" : "단계 전") + ")";
+            }
+            else if (raidHudActive)
+            {
+                raidHudActive = false;
+                waveText.text = "";
             }
         }
 
@@ -189,7 +212,7 @@ namespace IdleGacha.UI
 
         void OnBattleEnded(bool victory)
         {
-            // 던전(요일/주말)은 보상 토스트를 따로 띄워요
+            // 던전(요일/주말/레이드)은 보상 토스트를 따로 띄워요
             if (victory && !game.IsInDungeon) Toast("스테이지 클리어!", new Color(0.5f, 1f, 0.6f));
         }
 
@@ -221,23 +244,30 @@ namespace IdleGacha.UI
                 case 0:
                     if (game.IsInDungeon)
                     {
-                        bool left = game.DailyDungeon.IsInDungeon ? game.DailyDungeon.Leave() : game.WeekendDungeon.Leave();
-                        if (left) Toast("던전에서 나와 사냥으로 돌아왔어요 (입장 횟수는 그대로)", Color.white);
+                        if (game.LeaveDungeon()) Toast("던전에서 나와 사냥으로 돌아왔어요 (입장 횟수는 그대로)", Color.white);
                     }
                     else Toast("기본 사냥 진행 중", Color.white);
                     break;
                 case 1:
-                    if (weekendPopup != null) Destroy(weekendPopup.gameObject);
-                    if (dailyPopup == null) dailyPopup = DailyDungeonPopup.Open(game, canvasRoot);
+                    ClosePopups();
+                    dailyPopup = DailyDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 2:
-                    if (dailyPopup != null) Destroy(dailyPopup.gameObject);
-                    if (weekendPopup == null) weekendPopup = WeekendDungeonPopup.Open(game, canvasRoot);
+                    ClosePopups();
+                    weekendPopup = WeekendDungeonPopup.Open(game, canvasRoot);
                     break;
                 case 3:
-                    Toast("레이드는 준비 중이에요", Color.white);
+                    ClosePopups();
+                    raidPopup = RaidPopup.Open(game, canvasRoot);
                     break;
             }
+        }
+
+        void ClosePopups()
+        {
+            if (dailyPopup != null) Destroy(dailyPopup.gameObject);
+            if (weekendPopup != null) Destroy(weekendPopup.gameObject);
+            if (raidPopup != null) Destroy(raidPopup.gameObject);
         }
 
         // ---------- 공용 ----------
