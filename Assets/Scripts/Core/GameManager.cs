@@ -284,6 +284,15 @@ namespace IdleGacha.Core
                 bg.transform.SetParent(transform, false);
                 bg.transform.position = new Vector3(0f, 2.2f, 0f);
                 bg.transform.localScale = new Vector3(15f, 10.8f, 1f);
+
+                // 무기 강화 영역을 닫으면 아래가 더 보여서, 배경 아래로 풀밭을 이어 붙여요
+                var grass = new GameObject("GrassBelow").AddComponent<SpriteRenderer>();
+                grass.sprite = SpriteFactory.Square;
+                grass.color = Theme.Hex(0x5DB35A);
+                grass.sortingOrder = -1001;
+                grass.transform.SetParent(transform, false);
+                grass.transform.position = new Vector3(0f, -6.35f, 0f);
+                grass.transform.localScale = new Vector3(15f, 6.5f, 1f);
                 return;
             }
 
