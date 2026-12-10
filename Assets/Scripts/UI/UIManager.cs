@@ -1,5 +1,6 @@
 using System;
 using IdleGacha.Core;
+using IdleGacha.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -191,8 +192,8 @@ namespace IdleGacha.UI
         /// <summary>전투 화면 오른쪽 위의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
         void BuildSpeedButton()
         {
-            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-210, -420), new Vector2(-30, -330));
-            var button = UIFactory.CreateButton(rt, "", 38, Theme.Mint, OnSpeedClicked, out speedLabel);
+            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -420), new Vector2(-30, -330));
+            var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnSpeedClicked, out speedLabel);
             speedImage = button.GetComponent<Image>();
         }
 
@@ -215,8 +216,17 @@ namespace IdleGacha.UI
                              + "   (최고 " + config.stageTable.StageLabel(save.bestStage) + ")";
 
             float fast = Mathf.Max(1f, config.fastBattleSpeed);
-            speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
-            speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
+            if (!game.HasBattleSpeed)
+            {
+                // 이용권이 없으면 회색 '잠김' 버튼. 누르면 상점 패키지 탭으로 안내해요
+                speedLabel.text = fast.ToString("0.#") + "배속 잠김";
+                speedImage.color = Theme.Locked;
+            }
+            else
+            {
+                speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
+                speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
+            }
 
             weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
@@ -278,6 +288,13 @@ namespace IdleGacha.UI
 
         void OnSpeedClicked()
         {
+            if (!game.HasBattleSpeed)
+            {
+                ClosePopups();
+                shopPopup = ShopPopup.Open(game, canvasRoot, ShopCategory.Package);
+                Toast("2배속은 상점의 '2배속 영구 이용권'(5,900원)으로 쓸 수 있어요", Color.white);
+                return;
+            }
             game.SetFastSpeed(!game.IsFastSpeed);
             Toast(game.IsFastSpeed ? "전투 " + speedLabel.text + " 켜짐" : "보통 속도로 돌아왔어요", Color.white);
         }

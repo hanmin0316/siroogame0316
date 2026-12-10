@@ -16,7 +16,8 @@ namespace IdleGacha.Data
         Material,   // 성장 재료 (rewardId 의 재료를 rewardAmount 개)
         Diamond,    // 다이아 rewardAmount 개
         Gold,       // 골드 rewardAmount 개
-        IdleGold    // 지금 스테이지 방치 수익 rewardAmount 시간분 골드
+        IdleGold,   // 지금 스테이지 방치 수익 rewardAmount 시간분 골드
+        Unlock      // 기능 영구 해금 (rewardId 예: battle_speed = 2배속). 한 번만 살 수 있어요
     }
 
     /// <summary>상점 상품 하나. 인스펙터에서 이름, 가격, 하루 구매 제한, 보상을 바꿀 수 있어요.</summary>
@@ -38,6 +39,8 @@ namespace IdleGacha.Data
         public bool scalePriceWithStage = true;
         [Tooltip("현금 상품에 보여 줄 가격 글자 (예: 1,200원)")]
         public string realPriceLabel = "";
+        [Tooltip("현금 상품의 스토어 상품 id (구글 플레이 / 앱스토어에 등록할 이름). 결제를 붙일 때 써요")]
+        public string storeProductId = "";
 
         [Header("보상")]
         public ShopRewardType rewardType = ShopRewardType.Material;

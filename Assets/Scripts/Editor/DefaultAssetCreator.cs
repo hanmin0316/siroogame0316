@@ -214,6 +214,15 @@ namespace IdleGacha.EditorTools
             game.UI.Toast("상점 오늘 구매 횟수를 되돌렸어요", Color.white);
         }
 
+        [MenuItem(ShopMenu + "2배속 이용권 지우기 (다시 잠그기)", false, 21)]
+        static void ShopResetUnlocks()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Shop.ResetUnlocksForTesting();
+            game.SaveNow();
+            game.UI.Toast("2배속 이용권을 지웠어요 (다시 잠김)", Color.white);
+        }
+
         static bool PlayingGame(out GameManager game)
         {
             game = GameManager.Instance;

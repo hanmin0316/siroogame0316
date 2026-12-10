@@ -28,22 +28,22 @@ namespace IdleGacha.UI
             public Image priceImage;
         }
 
-        const int RowsPerPage = 4;
+        const int RowsPerPage = 5;
         static readonly Color BoxColor = Theme.PopupBox;
         static readonly Color RowColor = Theme.PopupRow;
         static readonly Color Ready = Theme.Orange;
         static readonly Color Locked = Theme.Locked;
 
-        public static ShopPopup Open(GameManager game, RectTransform canvasRoot)
+        public static ShopPopup Open(GameManager game, RectTransform canvasRoot, ShopCategory startCategory = ShopCategory.Gold)
         {
             var dim = UIFactory.Stretch("ShopPopup", canvasRoot);
             UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
             var popup = dim.gameObject.AddComponent<ShopPopup>();
-            popup.Build(game, dim);
+            popup.Build(game, dim, startCategory);
             return popup;
         }
 
-        void Build(GameManager owner, RectTransform dim)
+        void Build(GameManager owner, RectTransform dim, ShopCategory startCategory)
         {
             game = owner;
             shop = game.Shop;
@@ -68,7 +68,7 @@ namespace IdleGacha.UI
 
             shop.Changed += Refresh;
             game.Changed += Refresh;
-            ShowCategory(ShopCategory.Gold);
+            ShowCategory(startCategory);
         }
 
         void OnDestroy()
@@ -98,7 +98,7 @@ namespace IdleGacha.UI
             int i = 0;
             foreach (var product in shop.Table.InCategory(cat))
             {
-                if (i >= RowsPerPage) break; // 한 화면에 4개까지 (더 넣으려면 스크롤을 붙여야 해요)
+                if (i >= RowsPerPage) break; // 한 화면에 5개까지 (더 넣으려면 스크롤을 붙여야 해요)
                 rows.Add(BuildRow(product, i));
                 i++;
             }
@@ -147,7 +147,9 @@ namespace IdleGacha.UI
 
             if (category == ShopCategory.Package)
             {
-                infoText.text = "결제 기능은 아직 <color=#ffd84d>준비 중</color>이에요";
+                infoText.text = ShopManager.TestPurchaseAllowed
+                    ? "<color=#ffd84d>[테스트]</color> 진짜 결제 없이 바로 받아요"
+                    : "결제 기능은 아직 <color=#ffd84d>준비 중</color>이에요";
             }
             else
             {
@@ -165,6 +167,22 @@ namespace IdleGacha.UI
                 string detail = p.rewardType == ShopRewardType.IdleGold
                     ? "<color=#ffd84d>" + shop.RewardText(p) + "</color> (방치 " + p.rewardAmount + "시간분)"
                     : p.description;
+
+                if (shop.IsOwned(p))
+                {
+                    row.detail.text = detail;
+                    row.priceLabel.text = "보유 중";
+                    row.priceImage.color = Theme.Green;
+                    continue;
+                }
+
+                if (p.currency == ShopCurrency.RealMoney && shop.CanBuyRealMoney(p))
+                {
+                    row.detail.text = p.rewardType == ShopRewardType.Unlock ? detail + "\n<color=#ffd84d>한 번 사면 영구</color>" : detail;
+                    row.priceLabel.text = shop.PriceText(p);
+                    row.priceImage.color = Ready;
+                    continue;
+                }
 
                 if (p.comingSoon || p.currency == ShopCurrency.RealMoney)
                 {

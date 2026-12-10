@@ -47,6 +47,7 @@ namespace IdleGacha.Core
         // 상점 (하루 구매 제한, 자정 초기화)
         public string shopDate = "";              // 구매 횟수를 센 날짜 (yyyy-MM-dd)
         public List<ItemCount> shopPurchases = new List<ItemCount>(); // 상품 id 별 오늘 산 횟수
+        public List<string> unlocks = new List<string>(); // 영구 해금한 기능 (예: battle_speed = 2배속 이용권)
 
         public static double Get(List<ItemCount> list, string id)
         {
@@ -98,6 +99,7 @@ namespace IdleGacha.Core
                 if (data.battleSpeed < 1) data.battleSpeed = 1;
                 if (data.shopDate == null) data.shopDate = "";
                 if (data.shopPurchases == null) data.shopPurchases = new List<ItemCount>();
+                if (data.unlocks == null) data.unlocks = new List<string>();
                 return data;
             }
             catch (Exception e)
