@@ -185,6 +185,44 @@ namespace IdleGacha.UI
                 var rt = UIFactory.Rect("Tab" + i, tabs, new Vector2(i / 4f, 0), new Vector2((i + 1) / 4f, 1), new Vector2(8, 0), new Vector2(-8, 0));
                 UIFactory.TabButton(rt, names[i], index, 40, () => OnTabClicked(index));
             }
+
+            BuildCollapseToggle(panel, weapon);
+        }
+
+        // ---------- 무기 강화 영역 열고 닫기 ----------
+
+        const string WeaponOpenKey = "ui.weaponPanelOpen";
+        const float PanelOpenHeight = 660f;   // 열었을 때 아래 패널 높이
+        const float PanelClosedHeight = 210f; // 닫았을 때 (탭만 보여요)
+        RectTransform bottomPanel;
+        RectTransform weaponArea;
+        Text collapseLabel;
+        bool weaponOpen = true;
+
+        /// <summary>아래 패널 위쪽 가운데에 "강화 닫기/열기" 버튼. 상태는 다음에 켜도 기억해요.</summary>
+        void BuildCollapseToggle(RectTransform panel, RectTransform weapon)
+        {
+            bottomPanel = panel;
+            weaponArea = weapon;
+            var rt = UIFactory.Rect("CollapseToggle", panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-130f, -6f), new Vector2(130f, 72f));
+            UIFactory.CreateButton(rt, "", 34, Theme.Mint, ToggleWeaponPanel, out collapseLabel);
+            weaponOpen = PlayerPrefs.GetInt(WeaponOpenKey, 1) == 1;
+            ApplyWeaponPanel();
+        }
+
+        void ToggleWeaponPanel()
+        {
+            weaponOpen = !weaponOpen;
+            PlayerPrefs.SetInt(WeaponOpenKey, weaponOpen ? 1 : 0);
+            PlayerPrefs.Save();
+            ApplyWeaponPanel();
+        }
+
+        void ApplyWeaponPanel()
+        {
+            weaponArea.gameObject.SetActive(weaponOpen);
+            bottomPanel.offsetMax = new Vector2(bottomPanel.offsetMax.x, weaponOpen ? PanelOpenHeight : PanelClosedHeight);
+            collapseLabel.text = weaponOpen ? "강화 닫기" : "강화 열기";
         }
 
         void BuildToast()
