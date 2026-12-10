@@ -103,11 +103,13 @@ Assets/Scripts
 | --- | --- | --- | --- |
 | `Art/Heroes` | `knight` `archer` `mage` `priest` | 파티 영웅 (영웅 id 와 같은 이름) | 256 x 512 (가로:세로 1:2, 캐릭터를 가운데에) |
 | `Art/Monsters` | `goblin` `bat` `ogre` … | 몬스터 (몬스터 id 와 같은 이름) | 256 x 256 (캐릭터를 가운데에) |
+| `Art/Monsters` | `abyss_lord` `cave_golem` `mine_troll` `forest_guardian` `forge_master` `archmage` `vault_keeper` `gold_dragon` | 보스 8종 (레이드, 요일·주말 던전 보스) | 256 x 256 |
 | `Art/Monsters` | `_generic` | 전용 그림이 없는 몬스터가 쓰는 공용 그림. 몬스터 색으로 물들여요 (밝은 회색으로 그리면 좋아요) | 256 x 256 |
 | `Art/Background` | `field` | 사냥터 배경 | 1024 x 1024 |
 
 - PNG 가로·세로는 **256, 512, 1024 처럼 2의 거듭제곱**으로 맞춰 주세요. 아니면 Unity 가 그림 비율을 바꿔 버려요.
 - 새 몬스터에 전용 그림을 주고 싶으면 그 몬스터 id 로 PNG 를 넣으면 돼요 (예: `slime.png`). `mushroom.png` 는 아직 쓰는 몬스터가 없는 예비 그림이에요.
+- 평타 모션은 코드로 움직여요 (`Assets/Scripts/Battle/UnitAnimator.cs`). 영웅 데이터의 **Motion** 칸에서 근접/활/마법/회복을 고를 수 있어요. 나중에 Spine 같은 뼈대 애니메이션을 쓰면 이 파일만 바꿔 끼우면 돼요.
 - 그림 크기가 어색하면 `Assets/Scripts/Core/ArtLibrary.cs` 의 `HeroCanvasHeight`, `MonsterCanvasHeight` 숫자로 조절해요.
 - 화면 색은 `Assets/Scripts/Core/Theme.cs` 한 곳에 모여 있어요.
 - 글꼴은 `Assets/Resources/Fonts` 에 있어요 (주아체: 제목·버튼, 고운돋움: 본문). 둘 다 SIL 오픈 폰트 라이선스(OFL)라 게임에 무료로 넣을 수 있고, 라이선스 파일을 같이 두었어요.
