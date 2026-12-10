@@ -57,6 +57,8 @@ namespace IdleGacha.Battle
                 var unit = go.AddComponent<Unit>();
                 unit.isHealer = data.role == HeroRole.Healer;
                 unit.motion = MotionFor(data);
+                unit.critChance = data.critChance;
+                unit.critMultiplier = data.critMultiplier;
                 unit.attackInterval = data.attackInterval;
                 unit.attackRange = data.attackRange;
                 unit.moveSpeed = data.moveSpeed;

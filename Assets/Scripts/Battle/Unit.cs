@@ -46,9 +46,14 @@ namespace IdleGacha.Battle
         Color projectileColor;
         float cooldown;
         float flashTimer;
+        float chargeTimer;
         Vector3 baseScale;
         UnitAnimator animator;
         bool movedLastFrame;
+
+        /// <summary>치명타 확률 (0~1)과 피해 배율. 몬스터는 0 이라 치명타가 없어요.</summary>
+        public float critChance;
+        public float critMultiplier = 2f;
 
         /// <summary>평타 모션 (BattleManager 가 정해요).</summary>
         public AttackMotion motion = AttackMotion.Melee;
@@ -193,13 +198,16 @@ namespace IdleGacha.Battle
         {
             bool heal = target.team == team;
             double amount = heal ? attack : (isHealer ? attack * 0.5 : attack);
+            // 치명타는 공격에만 (회복은 그대로)
+            bool crit = !heal && critChance > 0f && UnityEngine.Random.value < critChance;
+            if (crit) amount *= critMultiplier;
             Vector3 targetPos = target.transform.position;
 
             Action hit = () =>
             {
                 if (target == null || !target.IsAlive) return;
                 if (heal) target.Heal(amount);
-                else target.TakeDamage(amount);
+                else target.TakeDamage(amount, crit);
             };
 
             bool ranged = attackRange >= 2f;
@@ -218,30 +226,43 @@ namespace IdleGacha.Battle
                         : m == AttackMotion.Bow ? ProjectileStyle.Arrow
                         : ProjectileStyle.Magic;
                     Vector3 from = animator != null ? animator.MuzzlePosition : transform.position;
-                    Projectile.Spawn(from, target, c, heal ? 7f : (style == ProjectileStyle.Arrow ? 12f : 9f), hit, style);
+                    float speed = heal ? 7f : (style == ProjectileStyle.Arrow ? 12f : 9f);
+                    if (crit) speed *= 1.4f;
+                    Projectile.Spawn(from, target, c, speed, hit, style, crit);
                 }
                 else
                 {
                     Vector3 at = target != null ? target.transform.position : targetPos;
                     hit();
-                    AttackEffects.Slash(at, at.x - transform.position.x,
+                    if (crit) AttackEffects.CritSlash(at, at.x - transform.position.x);
+                    else AttackEffects.Slash(at, at.x - transform.position.x,
                         team == Team.Hero ? new Color(1f, 1f, 1f, 0.9f) : new Color(1f, 0.55f, 0.6f, 0.9f));
                 }
             };
 
-            if (animator != null) animator.PlayAttack(targetPos, m, impact);
+            if (crit) chargeTimer = 0.35f; // 치명타는 힘 모을 때 몸이 노랗게 빛나요
+            if (animator != null) animator.PlayAttack(targetPos, m, impact, crit);
             else impact();
         }
 
-        public void TakeDamage(double amount)
+        public void TakeDamage(double amount, bool crit = false)
         {
             if (!IsAlive) return;
             Damaged?.Invoke(this, Math.Min(amount, hp));
             hp -= amount;
             flashTimer = 0.1f;
-            if (animator != null) animator.PlayHit(team == Team.Hero ? -1f : 1f);
-            DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
-                NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
+            if (animator != null) animator.PlayHit(team == Team.Hero ? -1f : 1f, crit);
+            if (crit)
+            {
+                // 치명타: 큰 노란 숫자 + 화면 흔들림 + 아주 잠깐 멈춤
+                DamagePopup.ShowCrit(transform.position + Vector3.up * 0.7f * transform.localScale.y, NumberFormat.Short(amount));
+                CritFx.Play();
+            }
+            else
+            {
+                DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
+                    NumberFormat.Short(amount), team == Team.Hero ? new Color(1f, 0.45f, 0.45f) : Color.white);
+            }
             if (hp <= 0)
             {
                 hp = 0;
@@ -313,6 +334,12 @@ namespace IdleGacha.Battle
 
         void UpdateVisuals()
         {
+            if (chargeTimer > 0f)
+            {
+                chargeTimer -= Time.deltaTime;
+                float glow = Mathf.Abs(Mathf.Sin(chargeTimer * 30f)) * 0.6f;
+                body.color = chargeTimer > 0f ? Color.Lerp(baseColor, new Color(1f, 0.9f, 0.35f), glow) : baseColor;
+            }
             if (flashTimer > 0f)
             {
                 flashTimer -= Time.deltaTime;

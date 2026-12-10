@@ -36,5 +36,9 @@ namespace IdleGacha.Data
         [Min(0.1f)] public float attackInterval = 1f; // 초당 공격 간격
         [Min(0.3f)] public float attackRange = 1.2f;  // 2 이상이면 투사체를 날림
         [Min(0f)] public float moveSpeed = 2.5f;
+
+        [Header("치명타")]
+        [Range(0f, 1f)] public float critChance = 0.15f;      // 치명타 확률 (0.15 = 15%)
+        [Min(1f)] public float critMultiplier = 2.0f;         // 치명타 피해 배율 (2 = 2배)
     }
 }

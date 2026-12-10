@@ -23,9 +23,13 @@ namespace IdleGacha.Battle
         Color color;
         float age;
 
+        bool crit;
+
+        /// <param name="critical">치명타: 투사체가 더 크고 노랗게 빛나며, 맞으면 크게 터져요.</param>
         public static void Spawn(Vector3 from, Unit target, Color color, float speed, Action onHit,
-            ProjectileStyle style = ProjectileStyle.Orb)
+            ProjectileStyle style = ProjectileStyle.Orb, bool critical = false)
         {
+            if (critical) color = Color.Lerp(color, new Color(1f, 0.85f, 0.3f), 0.6f);
             var go = new GameObject("Projectile");
             go.transform.position = from;
             var sr = go.AddComponent<SpriteRenderer>();
@@ -74,6 +78,8 @@ namespace IdleGacha.Battle
                     go.transform.localScale = Vector3.one * 0.25f;
                     break;
             }
+            p.crit = critical;
+            if (critical) go.transform.localScale *= 1.6f;
             p.FaceTarget();
         }
 
@@ -99,7 +105,8 @@ namespace IdleGacha.Battle
             FaceTarget();
             if ((transform.position - dest).sqrMagnitude < 0.04f)
             {
-                if (style != ProjectileStyle.Heal) AttackEffects.HitBurst(dest, Color.Lerp(color, Color.white, 0.5f));
+                if (crit) AttackEffects.CritBurst(dest, color);
+                else if (style != ProjectileStyle.Heal) AttackEffects.HitBurst(dest, Color.Lerp(color, Color.white, 0.5f));
                 onHit?.Invoke();
                 Destroy(gameObject);
             }

@@ -109,6 +109,7 @@ Assets/Scripts
 
 - PNG 가로·세로는 **256, 512, 1024 처럼 2의 거듭제곱**으로 맞춰 주세요. 아니면 Unity 가 그림 비율을 바꿔 버려요.
 - 새 몬스터에 전용 그림을 주고 싶으면 그 몬스터 id 로 PNG 를 넣으면 돼요 (예: `slime.png`). `mushroom.png` 는 아직 쓰는 몬스터가 없는 예비 그림이에요.
+- 공격은 **기본 공격**과 **치명타 공격** 두 가지예요. 영웅 데이터의 **Crit Chance**(치명타 확률, 기본 15%)와 **Crit Multiplier**(피해 배율, 기본 2배)로 조절해요. 치명타는 더 길게 힘을 모았다 크게 휘두르고, 노란 X자 베기·큰 숫자·화면 흔들림·아주 잠깐 멈춤이 나와요.
 - 평타 모션은 코드로 움직여요 (`Assets/Scripts/Battle/UnitAnimator.cs`). 영웅 데이터의 **Motion** 칸에서 근접/활/마법/회복을 고를 수 있어요. 나중에 Spine 같은 뼈대 애니메이션을 쓰면 이 파일만 바꿔 끼우면 돼요.
 - 그림 크기가 어색하면 `Assets/Scripts/Core/ArtLibrary.cs` 의 `HeroCanvasHeight`, `MonsterCanvasHeight` 숫자로 조절해요.
 - 화면 색은 `Assets/Scripts/Core/Theme.cs` 한 곳에 모여 있어요.

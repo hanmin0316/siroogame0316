@@ -25,6 +25,34 @@ namespace IdleGacha.Battle
             fx.spin = -260f * side;
         }
 
+        /// <summary>치명타 베기: 노란 X자 베기 두 줄 + 큰 빛 터짐.</summary>
+        public static void CritSlash(Vector3 position, float dirX)
+        {
+            float side = dirX >= 0f ? 1f : -1f;
+            var gold = new Color(1f, 0.85f, 0.3f, 1f);
+            var a = Create("CritSlashA", SpriteFactory.Slash, position + new Vector3(-0.1f * side, 0.2f, 0f), gold, 0.28f, 1.1f, 2.0f);
+            a.transform.rotation = Quaternion.Euler(0f, 0f, side > 0f ? -30f : 150f);
+            a.sr.flipY = side < 0f;
+            a.spin = -200f * side;
+            var b = Create("CritSlashB", SpriteFactory.Slash, position + new Vector3(-0.1f * side, 0.2f, 0f), Color.white, 0.28f, 1.0f, 1.8f);
+            b.transform.rotation = Quaternion.Euler(0f, 0f, side > 0f ? 60f : 240f);
+            b.sr.flipY = side > 0f;
+            b.spin = 200f * side;
+            CritBurst(position, gold);
+        }
+
+        /// <summary>치명타가 맞은 자리에 크게 터지는 빛 + 사방으로 튀는 불꽃.</summary>
+        public static void CritBurst(Vector3 position, Color color)
+        {
+            Create("CritBurst", SpriteFactory.Circle, position, new Color(1f, 1f, 0.85f, 0.9f), 0.22f, 0.4f, 2.0f);
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * Mathf.PI * 2f / 8f + Random.Range(-0.2f, 0.2f);
+                var spark = Create("Spark", SpriteFactory.Circle, position, color, 0.3f, 0.2f, 0.05f);
+                spark.velocity = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f) * Random.Range(3f, 5f);
+            }
+        }
+
         /// <summary>회복받은 자리에 초록 반짝이가 위로 올라가요.</summary>
         public static void HealSparkle(Vector3 position)
         {
