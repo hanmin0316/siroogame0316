@@ -56,6 +56,9 @@ namespace IdleGacha.Battle
                 go.transform.SetParent(transform, false);
                 var unit = go.AddComponent<Unit>();
                 unit.isHealer = data.role == HeroRole.Healer;
+                unit.motion = MotionFor(data);
+                unit.critChance = data.critChance;
+                unit.critMultiplier = data.critMultiplier;
                 unit.attackInterval = data.attackInterval;
                 unit.attackRange = data.attackRange;
                 unit.moveSpeed = data.moveSpeed;
@@ -67,6 +70,17 @@ namespace IdleGacha.Battle
             }
             RefreshPartyStats();
             RefreshAppearance();
+        }
+
+        /// <summary>영웅의 평타 모션. 데이터에 Auto 면 역할·사거리·id 로 골라요.</summary>
+        static AttackMotion MotionFor(HeroData data)
+        {
+            if (data.motion != AttackMotion.Auto) return data.motion;
+            if (data.role == HeroRole.Healer) return AttackMotion.Heal;
+            if (data.attackRange < 2f) return AttackMotion.Melee;
+            string id = data.id.ToLowerInvariant();
+            if (id.Contains("archer") || id.Contains("bow") || id.Contains("hunter")) return AttackMotion.Bow;
+            return AttackMotion.Magic;
         }
 
         static Vector2 Slot(int index)
@@ -164,6 +178,7 @@ namespace IdleGacha.Battle
             unit.attackRange = data.attackRange * Mathf.Max(1f, spawn.sizeScale * 0.7f);
             unit.moveSpeed = data.moveSpeed;
             unit.isBoss = spawn.isBoss;
+            unit.motion = unit.attackRange >= 2f ? AttackMotion.Magic : AttackMotion.Melee;
             unit.goldReward = spawn.gold;
             string label = spawn.isBoss ? "[보스] " + data.displayName : data.displayName;
             var art = ArtLibrary.Monster(data.id, out bool tintArt);

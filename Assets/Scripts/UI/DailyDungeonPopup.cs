@@ -46,6 +46,7 @@ namespace IdleGacha.UI
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-480, -680), new Vector2(480, 680));
             UIFactory.RoundPanel(box, BoxColor);
+            UIFactory.ComicDecor(box);
 
             UIFactory.TitleLabel(Area(box, 0.92f, 1f), "요일 던전", 64, TextAnchor.MiddleCenter, Color.white);
             entriesText = UIFactory.Label(Area(box, 0.86f, 0.92f), "", 38, TextAnchor.MiddleCenter, new Color(0.85f, 0.9f, 1f));

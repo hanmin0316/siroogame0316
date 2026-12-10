@@ -109,25 +109,33 @@ namespace IdleGacha.Core
 
         // ---------- 전투 배속 ----------
 
-        /// <summary>배속이 켜져 있는지 (저장돼서 껐다 켜도 유지).</summary>
-        public bool IsFastSpeed => Save.battleSpeed >= 2;
+        /// <summary>2배속 이용권(상점, 5,900원)을 가지고 있는지.</summary>
+        public bool HasBattleSpeed => Shop.HasBattleSpeed;
+
+        /// <summary>배속이 켜져 있는지 (저장돼서 껐다 켜도 유지). 이용권이 없으면 항상 꺼짐.</summary>
+        public bool IsFastSpeed => Save.battleSpeed >= 2 && HasBattleSpeed;
 
         /// <summary>
         /// 배속을 켜고 끕니다. Time.timeScale 을 바꾸기 때문에 이동, 공격 간격, 투사체, 웨이브 대기,
         /// 레이드 제한 시간까지 모두 같은 비율로 빨라져요 (레이드 30초는 실제로 15초가 되지만 전투량은 똑같음).
         /// 화면 UI(토스트, 자동 저장)는 실제 시간을 써서 영향을 받지 않아요.
         /// </summary>
-        public void SetFastSpeed(bool fast)
+        public bool SetFastSpeed(bool fast)
         {
+            if (fast && !HasBattleSpeed) return false; // 이용권이 있어야 켤 수 있어요
             Save.battleSpeed = fast ? 2 : 1;
             ApplyBattleSpeed();
             SaveNow();
             Changed?.Invoke();
+            return true;
         }
+
+        /// <summary>지금 전투 속도 (1 또는 배속). 히트스톱 같은 연출이 끝나면 이 값으로 되돌려요.</summary>
+        public float BattleTimeScale => IsFastSpeed ? Mathf.Max(1f, Config.fastBattleSpeed) : 1f;
 
         void ApplyBattleSpeed()
         {
-            Time.timeScale = IsFastSpeed ? Mathf.Max(1f, Config.fastBattleSpeed) : 1f;
+            Time.timeScale = BattleTimeScale;
         }
 
         // ---------- 재화 ----------

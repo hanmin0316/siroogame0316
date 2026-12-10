@@ -24,8 +24,25 @@ namespace IdleGacha.Core
         public static readonly Color Locked = Hex(0xB8ADA6);    // 못 누르는 버튼
         public static readonly Color Gold = Hex(0xFFC93C);
         public static readonly Color Diamond = Hex(0x7FD6FF);
-        public static readonly Color PopupBox = Hex(0x4B3F78);  // 팝업 창 바탕
-        public static readonly Color PopupRow = Hex(0x6A5D9A);  // 팝업 안 목록 줄
+        public static readonly Color PopupBox = Hex(0xF26B3A);  // 팝업 창 바탕 (코믹 주황)
+        public static readonly Color PopupRow = Hex(0xD9532A);  // 팝업 안 목록 줄
+        public static readonly Color ComicOrange = Hex(0xFF6A3D); // 무기 카드
+        public static readonly Color ComicRed = Hex(0xF2384A);    // 강화 버튼
+        public static readonly Color StarYellow = Hex(0xFFE04A);  // 장식 별
+
+        /// <summary>아래 탭 색 (사냥 노랑, 요일 초록, 주말 파랑, 레이드 보라, 상점 주황, 그 뒤는 돌아가며).</summary>
+        public static Color TabColor(int index)
+        {
+            switch (index % 5)
+            {
+                case 0: return Hex(0xFFC93C);
+                case 1: return Hex(0x4CC45A);
+                case 2: return Hex(0x3E8EF0);
+                case 3: return Hex(0x8A55E0);
+                default: return Hex(0xFF7A2E);
+            }
+        }
+
         // 장비 창 (캐릭터 디자인 시트 느낌: 양피지 + 리본)
         public static readonly Color Parchment = Hex(0xF8EEDA);     // 창 바탕
         public static readonly Color ParchmentDeep = Hex(0xEFDFC0); // 카드, 칸 바탕

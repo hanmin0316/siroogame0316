@@ -58,7 +58,9 @@ namespace IdleGacha.Data
                 bool needRaid = config.raid == null || !config.raid.IsValid();
                 bool needShop = config.shop == null || !config.shop.IsValid();
                 bool needEquipment = config.equipment == null || !config.equipment.IsValid();
-                if (needDaily || needWeekend || needRaid || needShop || needEquipment)
+                // 2배속 이용권이 생기기 전에 만든 상점 에셋이면 이용권 상품만 덧붙여요
+                bool needSpeedProduct = !needShop && config.shop.UnlockProduct(ShopTable.BattleSpeedUnlockId) == null;
+                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
                     if (needDaily) config.dailyDungeons = DefaultData.CreateDailyDungeons();
@@ -66,6 +68,11 @@ namespace IdleGacha.Data
                     if (needRaid) config.raid = DefaultData.CreateRaid();
                     if (needShop) config.shop = DefaultData.CreateShop();
                     if (needEquipment) config.equipment = DefaultData.CreateEquipment();
+                    if (needSpeedProduct)
+                    {
+                        config.shop = Instantiate(config.shop);
+                        config.shop.products.Insert(0, DefaultData.CreateShop().UnlockProduct(ShopTable.BattleSpeedUnlockId));
+                    }
                 }
                 return config;
             }

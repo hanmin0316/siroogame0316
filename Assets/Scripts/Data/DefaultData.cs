@@ -175,6 +175,14 @@ namespace IdleGacha.Data
             shop.products.Add(Product("dia_breakthrough", "무기 돌파 재료 x5", "무기 한계 돌파 재료", ShopCategory.Diamond, ore,
                 ShopCurrency.Diamond, 200, ShopRewardType.Material, "breakthrough_ore", 5, 2));
 
+            // 2배속 영구 이용권 (현금 5,900원, 한 번만). 결제 전이라 에디터·개발용 빌드에서만 '테스트 구매' 가 돼요
+            var speed = Package("pkg_battle_speed", "2배속 영구 이용권", "전투 2배속 버튼을 영원히 쓸 수 있어요", new Color(1f, 0.54f, 0.24f), "5,900원", 1);
+            speed.rewardType = ShopRewardType.Unlock;
+            speed.rewardId = ShopTable.BattleSpeedUnlockId;
+            speed.storeProductId = "battle_speed_2x";
+            speed.comingSoon = false;
+            shop.products.Add(speed);
+
             // 다이아 패키지 (현금, 준비 중)
             shop.products.Add(Package("pkg_dia_300", "다이아 한 줌", "다이아 300개", gem, "1,200원", 300));
             shop.products.Add(Package("pkg_dia_1650", "다이아 주머니", "다이아 1,500개 + 보너스 150개", gem, "5,900원", 1650));
@@ -314,6 +322,7 @@ namespace IdleGacha.Data
         {
             var p = Product(id, name, desc, ShopCategory.Package, color, ShopCurrency.RealMoney, 0, ShopRewardType.Diamond, "", diamonds, 0);
             p.realPriceLabel = priceLabel;
+            p.storeProductId = id;
             p.comingSoon = true;
             return p;
         }

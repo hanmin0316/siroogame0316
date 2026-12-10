@@ -1,5 +1,6 @@
 using System;
 using IdleGacha.Core;
+using IdleGacha.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -31,7 +32,7 @@ namespace IdleGacha.UI
         bool raidHudActive;
 
         static readonly Color Gold = Theme.Gold;
-        static readonly Color UpgradeReady = Theme.Orange;
+        static readonly Color UpgradeReady = Theme.ComicRed;
         static readonly Color UpgradeLocked = Theme.Locked;
 
         public void Init(GameManager owner)
@@ -123,7 +124,8 @@ namespace IdleGacha.UI
         {
             var bar = UIFactory.Rect("TopBar", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -220), Vector2.zero);
             UIFactory.Panel(bar, Theme.Mint);
-            UIFactory.Panel(UIFactory.Rect("Line", bar, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 6)), Theme.Outline);
+            UIFactory.Halftone(bar, 0.1f);
+            UIFactory.Panel(UIFactory.Rect("Line", bar, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 8)), Theme.Outline);
 
             goldText = CurrencyPill(bar, "Gold", new Vector2(0f, 0.5f), new Vector2(0.5f, 1f), Theme.Gold, false);
             diamondText = CurrencyPill(bar, "Diamond", new Vector2(0.5f, 0.5f), new Vector2(1f, 1f), Theme.Diamond, true);
@@ -160,18 +162,22 @@ namespace IdleGacha.UI
         {
             var panel = UIFactory.Rect("BottomPanel", canvasRoot, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 660));
             UIFactory.Panel(panel, Theme.Cream);
-            UIFactory.Panel(UIFactory.Rect("Line", panel, new Vector2(0, 1), Vector2.one, new Vector2(0, -6), Vector2.zero), Theme.Outline);
+            UIFactory.Halftone(panel, 0.06f);
+            UIFactory.Panel(UIFactory.Rect("Line", panel, new Vector2(0, 1), Vector2.one, new Vector2(0, -8), Vector2.zero), Theme.Outline);
 
             // 무기 강화 영역: 위는 무기 카드, 아래는 강화 버튼
             var weapon = UIFactory.Rect("Weapon", panel, Vector2.zero, Vector2.one, new Vector2(36, 200), new Vector2(-36, -34));
             var card = UIFactory.Rect("Card", weapon, new Vector2(0, 0.5f), Vector2.one, Vector2.zero, Vector2.zero);
-            UIFactory.RoundPanel(card, Theme.CreamDeep);
-            weaponTitle = UIFactory.TitleLabel(UIFactory.Rect("Title", card, new Vector2(0, 0.6f), Vector2.one, new Vector2(34, 0), new Vector2(-34, -10)),
-                "", 54, TextAnchor.MiddleLeft, Theme.Outline);
-            weaponStats = UIFactory.Label(UIFactory.Rect("Stats", card, new Vector2(0, 0.33f), new Vector2(1, 0.6f), new Vector2(34, 0), new Vector2(-34, 0)),
-                "", 36, TextAnchor.MiddleLeft, Theme.Outline);
-            idleText = UIFactory.Label(UIFactory.Rect("Idle", card, new Vector2(0, 0.06f), new Vector2(1, 0.33f), new Vector2(34, 0), new Vector2(-34, 0)),
-                "", 32, TextAnchor.MiddleLeft, Theme.InkSoft);
+            // 코믹 팝 카드: 주황 바탕, 살짝 기울임, 별·집중선 장식, 흰 글자
+            UIFactory.RoundPanel(card, Theme.ComicOrange);
+            card.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
+            UIFactory.ComicDecor(card);
+            weaponTitle = UIFactory.TitleLabel(UIFactory.Rect("Title", card, new Vector2(0, 0.6f), Vector2.one, new Vector2(34, 0), new Vector2(-40, -12)),
+                "", 56, TextAnchor.MiddleLeft, Color.white);
+            weaponStats = UIFactory.Label(UIFactory.Rect("Stats", card, new Vector2(0, 0.33f), new Vector2(1, 0.6f), new Vector2(34, 0), new Vector2(-40, 0)),
+                "", 36, TextAnchor.MiddleLeft, Color.white);
+            idleText = UIFactory.Label(UIFactory.Rect("Idle", card, new Vector2(0, 0.06f), new Vector2(1, 0.33f), new Vector2(34, 6), new Vector2(-40, 0)),
+                "", 32, TextAnchor.MiddleLeft, Theme.CreamDeep);
             upgradeButton = UIFactory.CreateButton(UIFactory.Rect("Upgrade", weapon, new Vector2(0, 0), new Vector2(1, 0.45f), Vector2.zero, new Vector2(0, -6)),
                 "", 46, UpgradeReady, OnUpgradeClicked, out upgradeLabel);
             upgradeImage = upgradeButton.GetComponent<Image>();
@@ -184,16 +190,21 @@ namespace IdleGacha.UI
             {
                 int index = i;
                 var rt = UIFactory.Rect("Tab" + i, tabs, new Vector2(i * w, 0), new Vector2((i + 1) * w, 1), new Vector2(6, 0), new Vector2(-6, 0));
-                Color c = i == 0 ? Theme.Yellow : i == 1 ? Theme.Purple : i == 5 ? Theme.Orange : Theme.Mint;
-                UIFactory.CreateButton(rt, names[i], 32, c, () => OnTabClicked(index), out _);
+                if (i == 1)
+                {
+                    // 장비 탭: 분홍색 (다른 탭 색은 Theme.TabColor 순서를 그대로 써요)
+                    UIFactory.CreateButton(rt, names[i], 32, Theme.Pink, () => OnTabClicked(index), out _);
+                    rt.localRotation = Quaternion.Euler(0f, 0f, -3f);
+                }
+                else UIFactory.TabButton(rt, names[i], i == 0 ? 0 : i - 1, 32, () => OnTabClicked(index));
             }
         }
 
         /// <summary>전투 화면 오른쪽 위의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
         void BuildSpeedButton()
         {
-            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-210, -420), new Vector2(-30, -330));
-            var button = UIFactory.CreateButton(rt, "", 38, Theme.Mint, OnSpeedClicked, out speedLabel);
+            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -420), new Vector2(-30, -330));
+            var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnSpeedClicked, out speedLabel);
             speedImage = button.GetComponent<Image>();
         }
 
@@ -216,8 +227,17 @@ namespace IdleGacha.UI
                              + "   (최고 " + config.stageTable.StageLabel(save.bestStage) + ")";
 
             float fast = Mathf.Max(1f, config.fastBattleSpeed);
-            speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
-            speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
+            if (!game.HasBattleSpeed)
+            {
+                // 이용권이 없으면 회색 '잠김' 버튼. 누르면 상점 패키지 탭으로 안내해요
+                speedLabel.text = fast.ToString("0.#") + "배속 잠김";
+                speedImage.color = Theme.Locked;
+            }
+            else
+            {
+                speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
+                speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
+            }
 
             weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
@@ -279,6 +299,13 @@ namespace IdleGacha.UI
 
         void OnSpeedClicked()
         {
+            if (!game.HasBattleSpeed)
+            {
+                ClosePopups();
+                shopPopup = ShopPopup.Open(game, canvasRoot, ShopCategory.Package);
+                Toast("2배속은 상점의 '2배속 영구 이용권'(5,900원)으로 쓸 수 있어요", Color.white);
+                return;
+            }
             game.SetFastSpeed(!game.IsFastSpeed);
             Toast(game.IsFastSpeed ? "전투 " + speedLabel.text + " 켜짐" : "보통 속도로 돌아왔어요", Color.white);
         }
@@ -344,6 +371,7 @@ namespace IdleGacha.UI
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-420, -300), new Vector2(420, 300));
             UIFactory.RoundPanel(box, Theme.PopupBox);
+            UIFactory.ComicDecor(box);
 
             UIFactory.TitleLabel(UIFactory.Rect("Title", box, new Vector2(0, 0.75f), Vector2.one, new Vector2(30, 0), new Vector2(-30, -20)),
                 "방치 보상", 60, TextAnchor.MiddleCenter, Color.white);

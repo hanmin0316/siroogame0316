@@ -9,7 +9,20 @@ namespace IdleGacha.Data
     [CreateAssetMenu(fileName = "ShopTable", menuName = "IdleGacha/Shop Table")]
     public class ShopTable : ScriptableObject
     {
+        /// <summary>2배속 이용권이 해금하는 기능 id.</summary>
+        public const string BattleSpeedUnlockId = "battle_speed";
+
         public List<ShopProduct> products = new List<ShopProduct>();
+
+        /// <summary>이 기능을 해금하는 상품 (없으면 null).</summary>
+        public ShopProduct UnlockProduct(string unlockId)
+        {
+            foreach (var p in products)
+            {
+                if (p != null && p.rewardType == ShopRewardType.Unlock && p.rewardId == unlockId) return p;
+            }
+            return null;
+        }
 
         public IEnumerable<ShopProduct> InCategory(ShopCategory category)
         {
