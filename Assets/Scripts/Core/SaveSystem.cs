@@ -44,6 +44,9 @@ namespace IdleGacha.Core
         // 전투 배속 (1 = 보통, 2 = 2배속). 껐다 켜도 유지돼요.
         public int battleSpeed = 1;
 
+        // 배경음악 끄기 (기본은 켜짐)
+        public bool musicMuted;
+
         // 상점 (하루 구매 제한, 자정 초기화)
         public string shopDate = "";              // 구매 횟수를 센 날짜 (yyyy-MM-dd)
         public List<ItemCount> shopPurchases = new List<ItemCount>(); // 상품 id 별 오늘 산 횟수

@@ -26,6 +26,7 @@ namespace IdleGacha.Core
         public RaidManager Raid { get; private set; }
         public ShopManager Shop { get; private set; }
         public EquipmentManager Equipment { get; private set; }
+        public AudioManager Audio { get; private set; }
 
         /// <summary>지금 기본 사냥이 아닌 던전(요일/주말/레이드)을 도는 중인지.</summary>
         public bool IsInDungeon => Battle != null && Battle.Content != null && !(Battle.Content is StageContent);
@@ -71,6 +72,10 @@ namespace IdleGacha.Core
             UI = new GameObject("UI").AddComponent<UIManager>();
             UI.transform.SetParent(transform, false);
             UI.Init(this);
+
+            Audio = new GameObject("Audio").AddComponent<AudioManager>();
+            Audio.transform.SetParent(transform, false);
+            Audio.Init(this);
         }
 
         void Start()

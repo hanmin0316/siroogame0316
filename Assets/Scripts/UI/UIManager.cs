@@ -29,6 +29,8 @@ namespace IdleGacha.UI
         EquipmentPopup equipmentPopup;
         Text speedLabel;
         Image speedImage;
+        Text musicLabel;
+        Image musicImage;
         bool raidHudActive;
 
         static readonly Color Gold = Theme.Gold;
@@ -42,6 +44,7 @@ namespace IdleGacha.UI
             BuildTopBar();
             BuildBottomPanel();
             BuildSpeedButton();
+            BuildMusicButton();
             BuildToast();
 
             game.Changed += Refresh;
@@ -246,6 +249,14 @@ namespace IdleGacha.UI
             speedImage = button.GetComponent<Image>();
         }
 
+        /// <summary>배속 버튼 바로 아래의 배경음악 켜기/끄기 버튼.</summary>
+        void BuildMusicButton()
+        {
+            var rt = UIFactory.Rect("Music", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -525), new Vector2(-30, -435));
+            var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnMusicClicked, out musicLabel);
+            musicImage = button.GetComponent<Image>();
+        }
+
         void BuildToast()
         {
             var rt = UIFactory.Rect("Toast", canvasRoot, new Vector2(0, 0.36f), new Vector2(1, 0.36f), new Vector2(40, -60), new Vector2(-40, 60));
@@ -276,6 +287,10 @@ namespace IdleGacha.UI
                 speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
                 speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
             }
+
+            bool musicOn = !save.musicMuted;
+            musicLabel.text = musicOn ? "음악 켜짐" : "음악 꺼짐";
+            musicImage.color = musicOn ? Theme.Mint : Theme.Locked;
 
             weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
@@ -346,6 +361,14 @@ namespace IdleGacha.UI
             }
             game.SetFastSpeed(!game.IsFastSpeed);
             Toast(game.IsFastSpeed ? "전투 " + speedLabel.text + " 켜짐" : "보통 속도로 돌아왔어요", Color.white);
+        }
+
+        void OnMusicClicked()
+        {
+            if (game.Audio == null) return;
+            bool on = !game.Audio.IsMusicOn;
+            game.Audio.SetMusicOn(on);
+            Toast(on ? "배경음악을 켰어요" : "배경음악을 껐어요", Color.white);
         }
 
         void OnTabClicked(int index)
