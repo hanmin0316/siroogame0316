@@ -31,6 +31,8 @@ namespace IdleGacha.UI
         Image speedImage;
         Text musicLabel;
         Image musicImage;
+        Text sfxLabel;
+        Image sfxImage;
         bool raidHudActive;
 
         static readonly Color Gold = Theme.Gold;
@@ -255,6 +257,10 @@ namespace IdleGacha.UI
             var rt = UIFactory.Rect("Music", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -525), new Vector2(-30, -435));
             var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnMusicClicked, out musicLabel);
             musicImage = button.GetComponent<Image>();
+
+            var sfxRect = UIFactory.Rect("Sfx", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -630), new Vector2(-30, -540));
+            var sfxButton = UIFactory.CreateButton(sfxRect, "", 30, Theme.Mint, OnSfxClicked, out sfxLabel);
+            sfxImage = sfxButton.GetComponent<Image>();
         }
 
         void BuildToast()
@@ -291,6 +297,9 @@ namespace IdleGacha.UI
             bool musicOn = !save.musicMuted;
             musicLabel.text = musicOn ? "음악 켜짐" : "음악 꺼짐";
             musicImage.color = musicOn ? Theme.Mint : Theme.Locked;
+            bool sfxOn = !save.sfxMuted;
+            sfxLabel.text = sfxOn ? "효과음 켜짐" : "효과음 꺼짐";
+            sfxImage.color = sfxOn ? Theme.Mint : Theme.Locked;
 
             weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
@@ -369,6 +378,14 @@ namespace IdleGacha.UI
             bool on = !game.Audio.IsMusicOn;
             game.Audio.SetMusicOn(on);
             Toast(on ? "배경음악을 켰어요" : "배경음악을 껐어요", Color.white);
+        }
+
+        void OnSfxClicked()
+        {
+            if (game.Audio == null) return;
+            bool on = !game.Audio.IsSfxOn;
+            game.Audio.SetSfxOn(on);
+            Toast(on ? "효과음을 켰어요" : "효과음을 껐어요", Color.white);
         }
 
         void OnTabClicked(int index)

@@ -228,6 +228,7 @@ namespace IdleGacha.Battle
             Action impact = () =>
             {
                 if (!IsAlive) return;
+                PlayAttackSound(m, heal, ranged);
                 if (ranged)
                 {
                     Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
@@ -254,9 +255,27 @@ namespace IdleGacha.Battle
             else impact();
         }
 
+        /// <summary>평타 소리. 몬스터 공격은 조금 작게 해서 영웅 소리가 묻히지 않게 해요.</summary>
+        void PlayAttackSound(AttackMotion m, bool heal, bool ranged)
+        {
+            if (team == Team.Monster)
+            {
+                AudioManager.Sfx(ranged ? "magic" : "slash", 0.35f, 0.12f);
+                return;
+            }
+            string name = heal ? "heal_cast"
+                : m == AttackMotion.Bow ? "bow"
+                : m == AttackMotion.Magic ? "magic"
+                : "slash";
+            AudioManager.Sfx(name, 0.7f);
+        }
+
         public void TakeDamage(double amount, bool crit = false)
         {
             if (!IsAlive) return;
+            if (team == Team.Hero) AudioManager.Sfx("hurt", 0.5f, 0.1f);
+            else if (crit) AudioManager.Sfx("crit", 1f, 0.03f);
+            else AudioManager.Sfx("hit", isBoss ? 0.9f : 0.6f, 0.1f);
             Damaged?.Invoke(this, Math.Min(amount, hp));
             hp -= amount;
             flashTimer = 0.1f;
@@ -286,6 +305,7 @@ namespace IdleGacha.Battle
         {
             if (!IsAlive) return;
             hp = Math.Min(maxHp, hp + amount);
+            AudioManager.Sfx("heal", 0.5f);
             DamagePopup.Show(transform.position + Vector3.up * 0.6f * transform.localScale.y,
                 "+" + NumberFormat.Short(amount), new Color(0.4f, 1f, 0.5f));
             AttackEffects.HealSparkle(transform.position);
@@ -307,6 +327,7 @@ namespace IdleGacha.Battle
             Died?.Invoke(this);
             if (team == Team.Monster)
             {
+                AudioManager.Sfx("monster_die", isBoss ? 1f : 0.55f);
                 Destroy(gameObject);
             }
             else
