@@ -282,12 +282,20 @@ namespace IdleGacha.EditorTools
             game.UI.Toast("테스트: 다음 소환은 신화 확정이에요", Color.white);
         }
 
-        [MenuItem(GachaMenu + "소환 레벨·도감·천장 초기화", false, 40)]
+        [MenuItem(GachaMenu + "모든 장비·스킬 하나씩 받기 (장착 시험)", false, 22)]
+        static void GachaGrantAll()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Gacha.GrantAllForTesting();
+            game.UI.Toast("테스트: 모든 직업의 장비·스킬을 하나씩 받았어요", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "소환 레벨·도감·천장·장착 초기화", false, 40)]
         static void GachaReset()
         {
             if (!PlayingGame(out var game)) return;
             game.Gacha.ResetForTesting();
-            game.UI.Toast("소환 레벨, 도감, 천장 횟수를 처음 상태로 되돌렸어요", Color.white);
+            game.UI.Toast("소환 레벨, 도감, 천장, 장착을 처음 상태로 되돌렸어요", Color.white);
         }
 
         static bool PlayingGame(out GameManager game)

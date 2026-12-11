@@ -29,6 +29,7 @@ namespace IdleGacha.UI
         Image singleImage, tenImage;
         Page page = Page.Summon;
         int bannerIndex;
+        int heroIndex; // 도감에서 보고 있는 직업
         readonly List<(int banner, Image image)> bannerTabs = new List<(int, Image)>();
         readonly List<(Page page, Image image)> pageTabs = new List<(Page, Image)>();
         RectTransform resultLayer;
@@ -156,7 +157,13 @@ namespace IdleGacha.UI
             UIFactory.TitleLabel(UIFactory.Rect("Text", banner, new Vector2(0, 0.62f), Vector2.one, new Vector2(30, 0), new Vector2(-30, -12)),
                 t.bannerText, 32, TextAnchor.MiddleCenter, Theme.Outline);
 
-            var myth = t.ItemsOf(GachaGrade.Myth);
+            // 직업마다 신화 하나씩 진열
+            var myth = new List<GachaItem>();
+            foreach (var hid in HeroIds)
+            {
+                var list = t.ItemsOf(hid, GachaGrade.Myth);
+                if (list.Count > 0) myth.Add(list[0]);
+            }
             int shown = Mathf.Min(4, myth.Count);
             if (shown > 0)
             {
@@ -207,38 +214,134 @@ namespace IdleGacha.UI
             ten.localRotation = Quaternion.Euler(0f, 0f, 2f);
         }
 
+        // ---------- 도감 (직업별 장비 & 스킬 시트 모양) ----------
+
+        static readonly string[] HeroIds = { "knight", "mage", "archer", "priest" };
+        static readonly string[] HeroNames = { "기사", "마법사", "궁수", "성직자" };
+        static readonly string[] HeroEnglish = { "KNIGHT", "MAGE", "ARCHER", "CLERIC" };
+        static readonly Color[] HeroColors = { Theme.Hex(0xB8862E), Theme.Hex(0x7B4FC9), Theme.Hex(0x3E8E4E), Theme.Hex(0xB89A62) };
+        static readonly Color[] HeroPanels = { Theme.Hex(0x1E2A3A), Theme.Hex(0x2A2240), Theme.Hex(0x1B3026), Theme.Hex(0x30291E) };
+
         void BuildCollectionPage()
         {
-            var t = Table;
-            const int cols = 5;
-            int rows = Mathf.Max(1, Mathf.CeilToInt(t.items.Count / (float)cols));
-            rows = Mathf.Max(rows, 4); // 아이템이 적어도 카드가 너무 커지지 않게
+            var equipT = game.Config.gachaEquipment;
+            var skillT = game.Config.gachaSkill;
+            string hid = HeroIds[heroIndex];
 
-            gacha.BannerBonus(t, out double atk, out double hp);
-            var summary = UIFactory.Label(UIFactory.Rect("Summary", content, new Vector2(0, 0.92f), Vector2.one, Vector2.zero, Vector2.zero),
-                "", 30, TextAnchor.MiddleCenter, Color.white);
-            summary.supportRichText = true;
-            summary.text = "모은 " + t.itemWord + " " + gacha.OwnedCount(t) + " / " + t.items.Count
-                           + "   ·   <color=#ffe04a>공격력 +" + atk.ToString("0.#") + "%  체력 +" + hp.ToString("0.#") + "%</color>";
-
-            var grid = UIFactory.Rect("Grid", content, Vector2.zero, new Vector2(1, 0.91f), Vector2.zero, Vector2.zero);
-            // 등급 높은 순서로 보여 줘요
-            var sorted = new List<GachaItem>(t.items);
-            sorted.Sort((a, b) => b.grade.CompareTo(a.grade));
-            for (int i = 0; i < sorted.Count; i++)
+            // 직업 고르기
+            var heroRow = UIFactory.Rect("Heroes", content, new Vector2(0, 0.91f), Vector2.one, Vector2.zero, Vector2.zero);
+            for (int i = 0; i < HeroIds.Length; i++)
             {
-                var w = sorted[i];
-                int c = i % cols, r = i / cols;
-                var cell = UIFactory.Rect("I" + i, grid,
-                    new Vector2(c / (float)cols, 1f - (r + 1) / (float)rows), new Vector2((c + 1) / (float)cols, 1f - r / (float)rows),
-                    new Vector2(5, 5), new Vector2(-5, -5));
-                int stars = gacha.Stars(w);
-                BuildCard(cell, t, w, stars > 0, stars > 0 ? StarText(t, stars) : "미보유", 20);
-
-                var button = cell.gameObject.AddComponent<Button>();
-                var item = w;
-                button.onClick.AddListener(() => ShowItemInfo(t, item));
+                int index = i;
+                var rt = UIFactory.Rect("Hero" + i, heroRow, new Vector2(i / 4f, 0), new Vector2((i + 1) / 4f, 1), new Vector2(5, 0), new Vector2(-5, 0));
+                UIFactory.CreateButton(rt, HeroNames[i], 30, i == heroIndex ? Theme.Yellow : HeroColors[i], () => { heroIndex = index; ShowPage(Page.Collection); }, out _);
             }
+
+            // 시트 판: 진한 바탕 + 직업 색 테두리 리본
+            var panel = UIFactory.Rect("Sheet", content, new Vector2(0, 0.09f), new Vector2(1, 0.895f), Vector2.zero, Vector2.zero);
+            UIFactory.RoundPanel(panel, HeroPanels[heroIndex]);
+            var ribbon = UIFactory.Rect("Ribbon", panel, new Vector2(0.18f, 0.885f), new Vector2(0.82f, 0.985f), Vector2.zero, Vector2.zero);
+            UIFactory.RoundPanel(ribbon, HeroColors[heroIndex]).raycastTarget = false;
+            UIFactory.TitleLabel(UIFactory.Rect("Text", ribbon, Vector2.zero, Vector2.one, new Vector2(8, 6), new Vector2(-14, 0)),
+                HeroNames[heroIndex] + " (" + HeroEnglish[heroIndex] + ")", 34, TextAnchor.MiddleCenter, Color.white);
+
+            // 열: 등급 이름 | 장비 5칸 | 스킬 3칸
+            const float labelEnd = 0.2f, equipEnd = 0.665f, skillStart = 0.69f;
+            var body = UIFactory.Rect("Body", panel, Vector2.zero, new Vector2(1, 0.87f), new Vector2(14, 16), new Vector2(-22, 0));
+            SectionHeader(body, labelEnd, equipEnd, "장비");
+            SectionHeader(body, skillStart, 1f, "스킬");
+            var divider = UIFactory.Rect("Divider", body, new Vector2((equipEnd + skillStart) / 2f, 0.02f), new Vector2((equipEnd + skillStart) / 2f, 0.9f), new Vector2(-2, 0), new Vector2(2, 0));
+            UIFactory.Panel(divider, new Color(1f, 1f, 1f, 0.15f)).raycastTarget = false;
+
+            float rowH = 0.9f / 5f;
+            for (int g = 0; g < GachaRules.GradeCount; g++)
+            {
+                var grade = (GachaGrade)g;
+                float yMax = 0.9f - g * rowH, yMin = yMax - rowH;
+                var equips = equipT != null ? equipT.ItemsOf(hid, grade) : new List<GachaItem>();
+                var skills = skillT != null ? skillT.ItemsOf(hid, grade) : new List<GachaItem>();
+
+                var info = (equipT ?? skillT).Info(grade);
+                var label = UIFactory.Label(UIFactory.Rect("Grade" + g, body, new Vector2(0, yMin), new Vector2(labelEnd, yMax), Vector2.zero, Vector2.zero),
+                    "<color=#" + ColorUtility.ToHtmlStringRGB(info.color) + ">●</color> " + info.label
+                    + "\n<size=20>장비 " + equips.Count + " · 스킬 " + skills.Count + "</size>", 24, TextAnchor.MiddleLeft, Color.white);
+                label.supportRichText = true;
+
+                SheetRow(body, equipT, equips, 5, labelEnd, equipEnd, yMin, yMax);
+                SheetRow(body, skillT, skills, 3, skillStart, 1f, yMin, yMax);
+            }
+
+            // 아래: 이 직업이 받는 보유 효과
+            gacha.OwnedBonus(hid, out double atk, out double hp);
+            int owned = 0, total = 0;
+            foreach (var t in gacha.Banners)
+                foreach (var w in t.items)
+                    if (w != null && w.heroId == hid) { total++; if (gacha.Stars(w) > 0) owned++; }
+            var summary = UIFactory.Label(UIFactory.Rect("Summary", content, Vector2.zero, new Vector2(1, 0.085f), Vector2.zero, Vector2.zero),
+                "모은 " + owned + " / " + total + "   ·   보유 효과 <color=#ffe04a>공격력 +" + atk.ToString("0.#") + "%  체력 +" + hp.ToString("0.#")
+                + "%</color>\n<size=22>장착은 장비 창에서 칸을 눌러 골라요</size>", 26, TextAnchor.MiddleCenter, Color.white);
+            summary.supportRichText = true;
+        }
+
+        static void SectionHeader(RectTransform body, float xMin, float xMax, string text)
+        {
+            var rt = UIFactory.Rect(text, body, new Vector2(xMin, 0.91f), new Vector2(xMax, 1f), new Vector2(4, 0), new Vector2(-4, 0));
+            UIFactory.Panel(rt, new Color(1f, 1f, 1f, 0.08f)).raycastTarget = false;
+            UIFactory.TitleLabel(UIFactory.Rect("Text", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero), text, 28, TextAnchor.MiddleCenter, Color.white);
+        }
+
+        /// <summary>시트 한 줄: 아이콘 칸을 왼쪽부터 (칸 수 = columns, 모자라면 빈자리).</summary>
+        void SheetRow(RectTransform body, GachaTable t, List<GachaItem> items, int columns, float xMin, float xMax, float yMin, float yMax)
+        {
+            float w = (xMax - xMin) / columns;
+            for (int i = 0; i < items.Count && i < columns; i++)
+            {
+                var item = items[i];
+                var cell = UIFactory.Rect(item.id, body, new Vector2(xMin + i * w, yMin), new Vector2(xMin + (i + 1) * w, yMax), new Vector2(3, 3), new Vector2(-3, -3));
+                var fitter = cell.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = 1f;
+                SheetCell(cell, t, item);
+            }
+        }
+
+        void SheetCell(RectTransform cell, GachaTable t, GachaItem item)
+        {
+            int stars = gacha.Stars(item);
+            bool owned = stars > 0;
+            var sprite = ItemSprite(item);
+            Image img;
+            if (sprite != null)
+            {
+                img = cell.gameObject.AddComponent<Image>();
+                img.sprite = sprite;
+                img.preserveAspect = true;
+            }
+            else img = UIFactory.Panel(cell, t.Info(item.grade).color);
+            if (!owned) img.color = new Color(0.28f, 0.28f, 0.3f, 1f); // 아직 없으면 어둡게
+
+            var button = cell.gameObject.AddComponent<Button>();
+            button.targetGraphic = img;
+            button.onClick.AddListener(() => ShowItemInfo(t, item));
+
+            if (owned)
+            {
+                var starRect = UIFactory.Rect("Stars", cell, new Vector2(0, -0.06f), new Vector2(1, 0.24f), Vector2.zero, Vector2.zero);
+                UIFactory.Label(starRect, new string('★', stars), 15, TextAnchor.MiddleCenter, Theme.StarYellow);
+                if (gacha.SlotOf(item) != null)
+                {
+                    var badge = UIFactory.Rect("E", cell, new Vector2(0.62f, 0.66f), new Vector2(1.06f, 1.06f), Vector2.zero, Vector2.zero);
+                    UIFactory.Panel(badge, Theme.ComicRed).raycastTarget = false;
+                    UIFactory.TitleLabel(UIFactory.Rect("T", badge, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero), "E", 20, TextAnchor.MiddleCenter, Color.white);
+                }
+            }
+        }
+
+        static Sprite ItemSprite(GachaItem w)
+        {
+            var sprite = ArtLibrary.Icon(w.id);
+            if (sprite == null && !string.IsNullOrEmpty(w.iconId)) sprite = ArtLibrary.Icon(w.iconId);
+            return sprite;
         }
 
         void BuildOddsPage()
@@ -289,13 +392,19 @@ namespace IdleGacha.UI
         void ShowItemInfo(GachaTable t, GachaItem w)
         {
             int stars = gacha.Stars(w);
-            int shownStars = Mathf.Max(1, stars);
-            string effect = "공격력 +" + gacha.ItemAttackPercent(t, w, shownStars).ToString("0.#") + "%";
-            double hp = gacha.ItemHpPercent(t, w, shownStars);
-            if (hp > 0) effect += ", 체력 +" + hp.ToString("0.#") + "%";
-            string msg = "[" + t.Info(w.grade).label + "] " + w.displayName + "\n"
-                         + (stars > 0 ? StarText(t, stars) + "  보유 효과: " + effect : "얻으면 보유 효과: " + effect);
-            game.UI.Toast(msg, Color.white);
+            int shown = Mathf.Max(1, stars);
+            string owned = StatText(gacha.OwnedAttackPercent(t, w, shown), gacha.OwnedHpPercent(t, w, shown));
+            string equip = StatText(gacha.EquipAttackPercent(t, w, shown), gacha.EquipHpPercent(t, w, shown));
+            string head = "[" + t.Info(w.grade).label + "] " + w.displayName + (stars > 0 ? "  " + StarText(t, stars) : "  (미보유)");
+            string where = gacha.SlotOf(w) != null ? "  · 장착 중" : "";
+            game.UI.Toast(head + "\n보유 " + owned + "  ·  장착 " + equip + where, Color.white);
+        }
+
+        static string StatText(double atk, double hp)
+        {
+            string s = "공격력 +" + atk.ToString("0.#") + "%";
+            if (hp > 0) s += " 체력 +" + hp.ToString("0.#") + "%";
+            return s;
         }
 
         // ---------- 글자 갱신 ----------
@@ -305,7 +414,7 @@ namespace IdleGacha.UI
             var t = Table;
             titleText.text = t.bannerName;
             infoText.text = "보유 다이아 <color=#7fd6ff>" + NumberFormat.Short(game.Save.diamonds) + "</color>"
-                            + "   ·   소환 보유 효과 <color=#ffe04a>공격력 +" + gacha.AttackPercent.ToString("0.#") + "%</color>";
+                            + "   ·   " + t.bannerName + " Lv." + gacha.Level(t);
 
             if (levelText != null)
             {
@@ -444,8 +553,7 @@ namespace IdleGacha.UI
             UIFactory.RoundPanel(frame, owned ? info.color : Locked);
 
             var iconRect = UIFactory.Rect("Icon", frame, new Vector2(0.14f, 0.38f), new Vector2(0.86f, 0.86f), Vector2.zero, Vector2.zero);
-            var sprite = ArtLibrary.Icon(w.id);
-            if (sprite == null && !string.IsNullOrEmpty(w.iconId)) sprite = ArtLibrary.Icon(w.iconId);
+            var sprite = ItemSprite(w);
             if (sprite != null)
             {
                 var img = iconRect.gameObject.AddComponent<Image>();
@@ -460,13 +568,19 @@ namespace IdleGacha.UI
             }
 
             var badge = UIFactory.Rect("Grade", frame, new Vector2(0, 0.84f), new Vector2(1f, 1f), new Vector2(8, -2), new Vector2(-8, -4));
-            UIFactory.TitleLabel(badge, info.label, fontSize, TextAnchor.UpperLeft, Color.white);
+            UIFactory.TitleLabel(badge, info.label + "  <size=" + (fontSize - 4) + ">" + HeroName(w.heroId) + "</size>", fontSize, TextAnchor.UpperLeft, Color.white).supportRichText = true;
 
             UIFactory.TitleLabel(UIFactory.Rect("Name", frame, new Vector2(0, 0.17f), new Vector2(1, 0.38f), new Vector2(6, 0), new Vector2(-6, 0)),
                 w.displayName, fontSize, TextAnchor.MiddleCenter, Color.white);
             var line = UIFactory.Label(UIFactory.Rect("Line", frame, new Vector2(0, 0.02f), new Vector2(1, 0.18f), new Vector2(6, 4), new Vector2(-6, 0)),
                 bottomLine, fontSize - 2, TextAnchor.MiddleCenter, Theme.StarYellow);
             line.supportRichText = true;
+        }
+
+        static string HeroName(string heroId)
+        {
+            int i = System.Array.IndexOf(HeroIds, heroId);
+            return i >= 0 ? HeroNames[i] : "";
         }
 
         static string StarText(GachaTable t, int stars)

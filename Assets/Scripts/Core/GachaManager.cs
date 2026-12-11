@@ -16,9 +16,11 @@ namespace IdleGacha.Core
     }
 
     /// <summary>
-    /// 소환 규칙 (장비 소환, 스킬 소환): 다이아 차감, 소환 레벨, 레벨별 확률·천장(GachaRules), 도감(별), 보유 효과.
-    ///   보유 효과 = 가진 아이템마다 (★1 효과 x (1 + (별-1) x 별 보너스)) 를 모두 더한 % 를 파티 전체에 곱해요.
-    ///   영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 장비·스킬 %) x (1 + 소환 보유 효과 %)
+    /// 소환 규칙 (장비 소환, 스킬 소환): 다이아 차감, 소환 레벨, 레벨별 확률·천장(GachaRules), 도감(별), 장착, 효과.
+    ///   아이템은 직업(영웅)마다 따로예요. 효과는 그 영웅에게만 붙어요.
+    ///   보유 효과 = 가진 아이템마다 ★1 효과 x (1 + (별-1) x 별 보너스)
+    ///   장착 효과 = 장비 창 칸에 골라 낀 아이템만, 같은 식으로 (뽑아도 자동으로 끼지 않아요)
+    ///   영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 강화·스킬 레벨 %) x (1 + 소환 보유·장착 효과 %)
     /// ⚠️ 지금은 기기 안에서 뽑아요. 출시 전에는 서버에서 뽑고 기록해야 조작을 막을 수 있어요 (기획안 구현 원칙).
     /// </summary>
     public class GachaManager
@@ -163,42 +165,139 @@ namespace IdleGacha.Core
 
         static double StarFactor(GachaGradeInfo info, int stars) => stars <= 0 ? 0 : 1.0 + (stars - 1) * info.bonusPerExtraStar;
 
-        public double ItemAttackPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.attackPercent * StarFactor(i, stars); }
-        public double ItemHpPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.hpPercent * StarFactor(i, stars); }
+        /// <summary>아이템이 들어 있는 소환 (장비 소환 또는 스킬 소환).</summary>
+        public GachaTable TableOf(GachaItem item)
+        {
+            foreach (var t in Banners) if (t.items.Contains(item)) return t;
+            return null;
+        }
 
-        /// <summary>한 소환 종류의 보유 효과 합 (공격력 %, 체력 %).</summary>
-        public void BannerBonus(GachaTable t, out double attack, out double hp)
+        public GachaItem FindItem(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId)) return null;
+            foreach (var t in Banners)
+            {
+                var item = t.Item(itemId);
+                if (item != null) return item;
+            }
+            return null;
+        }
+
+        public double OwnedAttackPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.attackPercent * StarFactor(i, stars); }
+        public double OwnedHpPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.hpPercent * StarFactor(i, stars); }
+        public double EquipAttackPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.equipAttackPercent * StarFactor(i, stars); }
+        public double EquipHpPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.equipHpPercent * StarFactor(i, stars); }
+
+        readonly Dictionary<string, double> heroAttack = new Dictionary<string, double>();
+        readonly Dictionary<string, double> heroHp = new Dictionary<string, double>();
+
+        /// <summary>그 영웅이 소환 장비·스킬로 받는 공격력 +% (보유 효과 + 장착 효과).</summary>
+        public double AttackPercent(string heroId) => heroAttack.TryGetValue(heroId, out var v) ? v : 0;
+        /// <summary>그 영웅이 소환 장비·스킬로 받는 체력 +%.</summary>
+        public double HpPercent(string heroId) => heroHp.TryGetValue(heroId, out var v) ? v : 0;
+
+        public double AttackMultiplier(string heroId) => 1.0 + AttackPercent(heroId) / 100.0;
+        public double HpMultiplier(string heroId) => 1.0 + HpPercent(heroId) / 100.0;
+
+        /// <summary>그 영웅의 보유 효과만 (도감 표시용).</summary>
+        public void OwnedBonus(string heroId, out double attack, out double hp)
         {
             attack = 0; hp = 0;
-            foreach (var w in t.items)
+            foreach (var t in Banners)
+                foreach (var w in t.items)
+                {
+                    if (w == null || w.heroId != heroId) continue;
+                    int stars = Stars(w);
+                    if (stars <= 0) continue;
+                    attack += OwnedAttackPercent(t, w, stars);
+                    hp += OwnedHpPercent(t, w, stars);
+                }
+        }
+
+        /// <summary>저장 데이터를 바꾼 뒤(소환, 장착, 초기화) 영웅별 효과를 다시 계산해요.</summary>
+        public void RecalculateBonus()
+        {
+            heroAttack.Clear();
+            heroHp.Clear();
+            foreach (var t in Banners)
+                foreach (var w in t.items)
+                {
+                    if (w == null) continue;
+                    int stars = Stars(w);
+                    if (stars <= 0) continue;
+                    Add(w.heroId, OwnedAttackPercent(t, w, stars), OwnedHpPercent(t, w, stars));
+                }
+            foreach (var pair in Save.gachaEquipped)
             {
-                if (w == null) continue;
-                int stars = Stars(w);
+                var item = FindItem(pair.value);
+                if (item == null) continue;
+                int stars = Stars(item);
                 if (stars <= 0) continue;
-                attack += ItemAttackPercent(t, w, stars);
-                hp += ItemHpPercent(t, w, stars);
+                var t = TableOf(item);
+                Add(item.heroId, EquipAttackPercent(t, item, stars), EquipHpPercent(t, item, stars));
             }
         }
 
-        /// <summary>모든 소환 보유 효과: 파티 공격력 +%.</summary>
-        public double AttackPercent { get; private set; }
-        /// <summary>모든 소환 보유 효과: 파티 체력 +%.</summary>
-        public double HpPercent { get; private set; }
-
-        public double AttackMultiplier => 1.0 + AttackPercent / 100.0;
-        public double HpMultiplier => 1.0 + HpPercent / 100.0;
-
-        /// <summary>저장 데이터를 바꾼 뒤(초기화 등) 보유 효과를 다시 계산해요.</summary>
-        public void RecalculateBonus()
+        void Add(string heroId, double atk, double hp)
         {
-            double atk = 0, hp = 0;
-            foreach (var t in Banners)
+            heroAttack[heroId] = AttackPercent(heroId) + atk;
+            heroHp[heroId] = HpPercent(heroId) + hp;
+        }
+
+        // ---------- 장착 (장비 창 칸) ----------
+
+        /// <summary>
+        /// 장비 창 칸(무기 1·2, 장비 1·2, 스킬 1·2)에 장착한 소환 아이템. 없으면 null.
+        /// 칸 id 는 장비 창 데이터의 id (knight_weapon1, knight_skill2 …).
+        /// </summary>
+        public GachaItem Equipped(string slotId)
+        {
+            var item = FindItem(SaveData.GetString(Save.gachaEquipped, slotId));
+            return item != null && Stars(item) > 0 ? item : null;
+        }
+
+        /// <summary>그 칸에 장착할 수 있는 소환 (장비 칸이면 장비 소환, 스킬 칸이면 스킬 소환).</summary>
+        public GachaTable TableForSlot(bool skillSlot) => skillSlot ? game.Config.gachaSkill : game.Config.gachaEquipment;
+
+        /// <summary>그 영웅이 가진 소환 아이템 (등급 높은 순).</summary>
+        public List<GachaItem> OwnedItems(GachaTable t, string heroId)
+        {
+            var list = new List<GachaItem>();
+            if (t == null) return list;
+            foreach (var w in t.items) if (w != null && w.heroId == heroId && Stars(w) > 0) list.Add(w);
+            list.Sort((a, b) => b.grade != a.grade ? b.grade.CompareTo(a.grade) : Stars(b).CompareTo(Stars(a)));
+            return list;
+        }
+
+        /// <summary>그 아이템이 장착된 칸 id. 없으면 null.</summary>
+        public string SlotOf(GachaItem item)
+        {
+            if (item == null) return null;
+            foreach (var pair in Save.gachaEquipped) if (pair.value == item.id) return pair.key;
+            return null;
+        }
+
+        /// <summary>칸에 아이템을 장착해요 (null 이면 해제). 다른 칸에 있던 같은 아이템은 옮겨 와요. 실패하면 이유를, 성공하면 null.</summary>
+        public string Equip(string slotId, string heroId, bool skillSlot, GachaItem item)
+        {
+            if (item != null)
             {
-                BannerBonus(t, out double a, out double h);
-                atk += a; hp += h;
+                var t = TableForSlot(skillSlot);
+                if (t == null || !t.items.Contains(item)) return skillSlot ? "스킬 칸에는 스킬만 끼울 수 있어요" : "장비 칸에는 장비만 끼울 수 있어요";
+                if (item.heroId != heroId) return "다른 직업의 " + Josa(t.itemWord, "이에요", "예요");
+                if (Stars(item) <= 0) return "아직 없는 " + Josa(t.itemWord, "이에요", "예요");
+                string old = SlotOf(item);
+                if (old != null && old != slotId) SaveData.SetString(Save.gachaEquipped, old, "");
             }
-            AttackPercent = atk;
-            HpPercent = hp;
+            SaveData.SetString(Save.gachaEquipped, slotId, item != null ? item.id : "");
+            Save.gachaEquipped.RemoveAll(p => string.IsNullOrEmpty(p.value));
+
+            RecalculateBonus();
+            game.Battle.RefreshPartyStats();
+            game.SaveNow();
+            Changed?.Invoke();
+            game.NotifyChanged();
+            return null;
         }
 
         // ---------- 확률 공개 ----------
@@ -261,11 +360,25 @@ namespace IdleGacha.Core
             Changed?.Invoke();
         }
 
+        /// <summary>개발용: 아직 없는 장비·스킬을 모두 ★1 로 받아요 (장착 시험용).</summary>
+        public void GrantAllForTesting()
+        {
+            foreach (var t in Banners)
+                foreach (var w in t.items)
+                    if (w != null && Stars(w) <= 0) SaveData.Set(Save.gachaItems, w.id, 1);
+            RecalculateBonus();
+            game.Battle.RefreshPartyStats();
+            game.SaveNow();
+            Changed?.Invoke();
+            game.NotifyChanged();
+        }
+
         public void ResetForTesting()
         {
             Save.gachaPulls.Clear();
             Save.gachaPity.Clear();
             Save.gachaItems.Clear();
+            Save.gachaEquipped.Clear();
             RecalculateBonus();
             game.Battle.RefreshPartyStats();
             game.SaveNow();

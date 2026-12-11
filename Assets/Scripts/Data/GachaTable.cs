@@ -5,7 +5,7 @@ using UnityEngine;
 namespace IdleGacha.Data
 {
     /// <summary>
-    /// 소환으로 얻는 아이템(장비 또는 스킬) 하나. 가지고만 있어도 파티 전체가 강해져요 (보유 효과).
+    /// 소환으로 얻는 직업별 아이템(장비 또는 스킬) 하나. 가지고만 있어도 그 직업 영웅이 강해져요 (보유 효과).
     /// 같은 아이템을 또 뽑으면 별(★)이 올라 보유 효과가 커지고, 별이 다 차면 재료로 바뀌어요.
     /// 그림: Resources/Art/Icons/{id}.png 가 있으면 그걸, 없으면 {iconId}.png 를 써요.
     /// </summary>
@@ -14,6 +14,8 @@ namespace IdleGacha.Data
     {
         [Tooltip("저장 데이터에 쓰는 id. 다른 아이템과 겹치지 않게")]
         public string id = "gi_item";
+        [Tooltip("이 아이템의 직업 (영웅 id: knight, mage, archer, priest). 보유 효과는 그 영웅에게만 붙어요")]
+        public string heroId = "knight";
         public string displayName = "아이템";
         public GachaGrade grade = GachaGrade.Low;
         [Tooltip("이 아이템 전용 그림이 없을 때 빌려 쓸 아이콘 이름 (Art/Icons)")]
@@ -30,10 +32,14 @@ namespace IdleGacha.Data
         public GachaGrade grade = GachaGrade.Low;
         public string label = "하급";
         public Color color = Color.gray;
-        [Tooltip("★1 일 때 파티 공격력 +%")]
+        [Tooltip("★1 일 때 그 직업 영웅 공격력 +%")]
         public float attackPercent = 1f;
-        [Tooltip("★1 일 때 파티 체력 +%")]
+        [Tooltip("★1 일 때 그 직업 영웅 체력 +%")]
         public float hpPercent = 0.5f;
+        [Tooltip("★1 일 때 장착하면 그 직업 영웅 공격력 +% (보유 효과에 더해져요)")]
+        public float equipAttackPercent = 5f;
+        [Tooltip("★1 일 때 장착하면 그 직업 영웅 체력 +%")]
+        public float equipHpPercent = 5f;
         [Tooltip("별이 하나 오를 때마다 보유 효과가 ★1 효과의 몇 배만큼 더 커지는지 (0.5 = 50%)")]
         public float bonusPerExtraStar = 0.5f;
         [Tooltip("별이 다 찬 뒤 또 뽑으면 받는 재료 개수")]
@@ -93,6 +99,14 @@ namespace IdleGacha.Data
         {
             foreach (var w in items) if (w != null && w.id == itemId) return w;
             return null;
+        }
+
+        /// <summary>한 직업의 한 등급 아이템 (시트 순서).</summary>
+        public List<GachaItem> ItemsOf(string heroId, GachaGrade grade)
+        {
+            var list = new List<GachaItem>();
+            foreach (var w in items) if (w != null && w.heroId == heroId && w.grade == grade) list.Add(w);
+            return list;
         }
 
         public List<GachaItem> ItemsOf(GachaGrade grade)

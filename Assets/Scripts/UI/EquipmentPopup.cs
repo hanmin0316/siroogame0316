@@ -28,6 +28,7 @@ namespace IdleGacha.UI
         string pendingBuyId; // 한 번 누르면 확인, 두 번 누르면 다이아로 구매
 
         RectTransform sheet, content;
+        RectTransform root, picker; // 소환 아이템 고르기 창
         Text statsText, walletText;
         readonly List<Image> heroTabs = new List<Image>();
         readonly List<Image> pageTabs = new List<Image>();
@@ -54,6 +55,7 @@ namespace IdleGacha.UI
 
         void Build(GameManager owner, RectTransform dim)
         {
+            root = dim;
             game = owner;
             eq = game.Equipment;
             CollectHeroes();
@@ -100,6 +102,7 @@ namespace IdleGacha.UI
             UIFactory.CreateButton(close, "닫기", 44, Locked, () => Destroy(gameObject), out _);
 
             eq.Changed += RebuildAll;
+            game.Gacha.Changed += OnGachaChanged;
             game.Changed += OnGameChanged;
             SelectHero(0);
         }
@@ -107,6 +110,7 @@ namespace IdleGacha.UI
         void OnDestroy()
         {
             if (eq != null) eq.Changed -= RebuildAll;
+            if (game != null && game.Gacha != null) game.Gacha.Changed -= OnGachaChanged;
             if (game != null) game.Changed -= OnGameChanged;
         }
 
@@ -260,20 +264,25 @@ namespace IdleGacha.UI
                 text, 30, TextAnchor.MiddleCenter, Ink);
         }
 
-        /// <summary>카드 위 장비 칸: 아이콘 + 이름 + 강화 단계. 누르면 장비 탭.</summary>
+        /// <summary>
+        /// 카드 위 장비 칸: 아이콘 + 이름 + 강화 단계. 누르면 소환 장비 고르기 창.
+        /// 소환 장비를 끼웠으면 그 그림과 이름이 보여요 (칸의 강화 단계는 그대로).
+        /// </summary>
         void GearSlot(RectTransform slot, EquipmentItem item)
         {
             var frame = UIFactory.Rect("Frame", slot, new Vector2(0.5f, 0.3f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
             SquareInside(frame);
-            SlotFrame(frame, () => ShowPage(Page.Gear));
+            SlotFrame(frame, () => { ShowPage(Page.Gear); if (item != null) OpenPicker(item.id, item.displayName, false); });
+            var gachaItem = item != null ? game.Gacha.Equipped(item.id) : null;
             if (item != null)
             {
-                IconImage(frame, item.id, item.iconColor);
+                if (gachaItem != null) GachaIcon(frame, gachaItem);
+                else IconImage(frame, item.id, item.iconColor);
                 int level = eq.GearLevel(item);
                 if (level > 0) Badge(frame, "+" + level);
             }
             UIFactory.Label(UIFactory.Rect("Name", slot, Vector2.zero, new Vector2(1, 0.3f), new Vector2(-10, 0), new Vector2(10, 0)),
-                item != null ? item.displayName : "빈 칸", 22, TextAnchor.UpperCenter, Ink);
+                gachaItem != null ? gachaItem.displayName : item != null ? item.displayName : "빈 칸", 22, TextAnchor.UpperCenter, Ink);
         }
 
         /// <summary>카드 위 스킬 칸: 아이콘 + 이름 + 레벨. 누르면 스킬 탭.</summary>
@@ -281,16 +290,21 @@ namespace IdleGacha.UI
         {
             var frame = UIFactory.Rect("Frame", slot, new Vector2(0.5f, 0.34f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
             SquareInside(frame);
-            SlotFrame(frame, () => ShowPage(Page.Skill));
+            SlotFrame(frame, () => { ShowPage(Page.Skill); if (skill != null) OpenPicker(skill.id, skill.displayName, true); });
+            var gachaSkill = skill != null ? game.Gacha.Equipped(skill.id) : null;
             if (skill != null)
             {
-                var icon = IconImage(frame, skill.id, skill.iconColor);
                 int level = eq.SkillLevel(skill);
-                if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.45f); // 안 배운 스킬은 흐리게
+                if (gachaSkill != null) GachaIcon(frame, gachaSkill);
+                else
+                {
+                    var icon = IconImage(frame, skill.id, skill.iconColor);
+                    if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.45f); // 안 배운 스킬은 흐리게
+                }
                 Badge(frame, level > 0 ? "Lv." + level : "미습득");
             }
             UIFactory.Label(UIFactory.Rect("Name", slot, Vector2.zero, new Vector2(1, 0.34f), new Vector2(-10, 0), new Vector2(10, 0)),
-                skill != null ? skill.displayName : "", 22, TextAnchor.UpperCenter, Ink);
+                gachaSkill != null ? gachaSkill.displayName : skill != null ? skill.displayName : "", 22, TextAnchor.UpperCenter, Ink);
         }
 
         /// <summary>칸 높이에 맞춰 가로를 같게 (정사각형 아이콘 칸).</summary>
@@ -481,9 +495,12 @@ namespace IdleGacha.UI
 
                 int level = eq.GearLevel(item);
                 string slotName = item.slot == EquipSlot.Weapon ? "무기" : "장비";
-                UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.5f), new Vector2(0.64f, 1), new Vector2(110, 0), new Vector2(0, -4)),
-                    "[" + slotName + "] " + item.displayName + "  +" + level, 30, TextAnchor.MiddleLeft, Ink);
-                var stat = UIFactory.Label(UIFactory.Rect("Stat", row, new Vector2(0, 0.04f), new Vector2(0.64f, 0.52f), new Vector2(110, 0), Vector2.zero),
+                var gachaItem = game.Gacha.Equipped(item.id);
+                if (gachaItem != null) ReplaceRowIcon(row, gachaItem);
+                UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.5f), new Vector2(0.47f, 1), new Vector2(110, 0), new Vector2(0, -4)),
+                    "[" + slotName + "] " + (gachaItem != null ? gachaItem.displayName : item.displayName) + "  +" + level, 28, TextAnchor.MiddleLeft, Ink);
+                EquipButton(row, item.id, item.displayName, false, gachaItem);
+                var stat = UIFactory.Label(UIFactory.Rect("Stat", row, new Vector2(0, 0.04f), new Vector2(0.47f, 0.52f), new Vector2(110, 0), Vector2.zero),
                     StatLine(level * item.attackPercentPerLevel, level * item.hpPercentPerLevel)
                     + "\n<color=#8a7a6a>강화할 때마다 " + StatLine(item.attackPercentPerLevel, item.hpPercentPerLevel) + "</color>",
                     20, TextAnchor.MiddleLeft, InkSoft);
@@ -522,14 +539,17 @@ namespace IdleGacha.UI
                 int level = eq.SkillLevel(skill);
                 if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.5f);
 
-                UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.64f, 1), new Vector2(170, 0), new Vector2(0, -8)),
-                    skill.displayName + "  " + (level > 0 ? "Lv." + level + " / " + skill.maxLevel : "(미습득)"), 32, TextAnchor.MiddleLeft, Ink);
-                UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.64f, 0.62f), new Vector2(170, 0), Vector2.zero),
-                    skill.description, 24, TextAnchor.MiddleLeft, InkSoft);
+                var gachaSkill = game.Gacha.Equipped(skill.id);
+                if (gachaSkill != null) ReplaceRowIcon(row, gachaSkill);
+                UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.47f, 1), new Vector2(170, 0), new Vector2(0, -8)),
+                    skill.displayName + "  " + (level > 0 ? "Lv." + level + " / " + skill.maxLevel : "(미습득)"), 30, TextAnchor.MiddleLeft, Ink);
+                UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.47f, 0.62f), new Vector2(170, 0), Vector2.zero),
+                    gachaSkill != null ? "장착: " + gachaSkill.displayName : skill.description, 22, TextAnchor.MiddleLeft, InkSoft);
+                EquipButton(row, skill.id, skill.displayName, true, gachaSkill);
                 string what = skill.effect == SkillEffect.AttackPercent ? (h.role == HeroRole.Healer ? "회복량" : "공격력") : "체력";
                 string effect = what + " +" + (level * skill.percentPerLevel).ToString("0.#") + "%";
                 if (level < skill.maxLevel) effect += "  →  +" + ((level + 1) * skill.percentPerLevel).ToString("0.#") + "%";
-                var effectText = UIFactory.Label(UIFactory.Rect("Effect", row, new Vector2(0, 0.06f), new Vector2(0.64f, 0.34f), new Vector2(170, 0), Vector2.zero),
+                var effectText = UIFactory.Label(UIFactory.Rect("Effect", row, new Vector2(0, 0.06f), new Vector2(0.47f, 0.34f), new Vector2(170, 0), Vector2.zero),
                     "<color=#d2552a>" + effect + "</color>", 26, TextAnchor.MiddleLeft, Ink);
                 effectText.supportRichText = true;
 
@@ -542,6 +562,132 @@ namespace IdleGacha.UI
                 text.supportRichText = true;
                 if (level >= skill.maxLevel) button.interactable = false;
             }
+        }
+
+        // ---------- 소환 장비·스킬 장착 ----------
+
+        void OnGachaChanged()
+        {
+            RebuildAll();
+            if (picker != null) OpenPicker(pickerSlot, pickerSlotName, pickerSkill); // 고르기 창도 새로 그려요
+        }
+
+        /// <summary>줄 가운데의 "장착/교체" 버튼. 누르면 고르기 창.</summary>
+        void EquipButton(RectTransform row, string slotId, string slotName, bool skillSlot, GachaItem current)
+        {
+            var rt = UIFactory.Rect("Equip", row, new Vector2(0.47f, 0.14f), new Vector2(0.63f, 0.86f), new Vector2(4, 0), new Vector2(-6, 0));
+            UIFactory.CreateButton(rt, current != null ? "교체" : "장착", 28, Theme.Purple, () => OpenPicker(slotId, slotName, skillSlot), out _);
+        }
+
+        /// <summary>목록 줄 왼쪽 아이콘을 장착한 소환 아이템 그림으로 바꿔요.</summary>
+        static void ReplaceRowIcon(RectTransform row, GachaItem item)
+        {
+            var frame = row.Find("IconFrame") as RectTransform;
+            if (frame == null) return;
+            var old = frame.Find("Icon");
+            if (old != null) Destroy(old.gameObject);
+            GachaIcon(frame, item);
+        }
+
+        /// <summary>소환 아이템 그림 (Art/Icons/Gacha/…).</summary>
+        static Image GachaIcon(RectTransform frame, GachaItem item)
+        {
+            var rt = UIFactory.Rect("Icon", frame, Vector2.zero, Vector2.one, new Vector2(8, 10), new Vector2(-10, -8));
+            var sprite = ArtLibrary.Icon(item.id);
+            if (sprite == null && !string.IsNullOrEmpty(item.iconId)) sprite = ArtLibrary.Icon(item.iconId);
+            if (sprite == null) return UIFactory.Icon(rt, item.iconColor);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        string pickerSlot, pickerSlotName;
+        bool pickerSkill;
+
+        /// <summary>
+        /// 고르기 창: 이 영웅이 뽑은 장비(또는 스킬)를 등급 높은 순서로 보여 줘요. 누르면 그 칸에 장착.
+        /// 뽑아도 자동으로 끼지 않아요. 여기서 직접 골라야 장착 효과가 붙어요.
+        /// </summary>
+        void OpenPicker(string slotId, string slotName, bool skillSlot)
+        {
+            ClosePicker();
+            pickerSlot = slotId; pickerSlotName = slotName; pickerSkill = skillSlot;
+            var gacha = game.Gacha;
+            var table = gacha.TableForSlot(skillSlot);
+            var h = Hero;
+            var items = gacha.OwnedItems(table, h.id);
+            var current = gacha.Equipped(slotId);
+
+            picker = UIFactory.Stretch("Picker", root);
+            UIFactory.Panel(picker, Theme.Dim);
+            var box = UIFactory.Rect("Box", picker, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-470, -620), new Vector2(470, 620));
+            UIFactory.RoundPanel(box, Theme.Parchment);
+            Ribbon(UIFactory.Rect("Title", box, new Vector2(0.12f, 0.91f), new Vector2(0.88f, 0.985f), Vector2.zero, Vector2.zero),
+                h.displayName + " · " + slotName + " 칸", 40);
+            string word = table != null ? table.itemWord : (skillSlot ? "스킬" : "장비");
+            UIFactory.Label(Area(box, 0.85f, 0.905f),
+                current != null ? "지금 장착: " + current.displayName : "뽑은 " + word + " 중에서 골라 장착해요", 28, TextAnchor.MiddleCenter, InkSoft);
+
+            var grid = Area(box, 0.13f, 0.845f);
+            const int cols = 5;
+            int cells = items.Count + 1; // 첫 칸은 "해제"
+            int rows = Mathf.Max(4, Mathf.CeilToInt(cells / (float)cols));
+            for (int n = 0; n < cells; n++)
+            {
+                int c = n % cols, r = n / cols;
+                var cell = UIFactory.Rect("Cell" + n, grid, new Vector2(c / (float)cols, 1f - (r + 1) / (float)rows), new Vector2((c + 1) / (float)cols, 1f - r / (float)rows),
+                    new Vector2(5, 5), new Vector2(-5, -5));
+                if (n == 0) { PickerCell(cell, null, current == null, false, table); continue; }
+                var item = items[n - 1];
+                string at = gacha.SlotOf(item);
+                PickerCell(cell, item, item == current, at != null && at != slotId, table);
+            }
+            if (items.Count == 0)
+                UIFactory.Label(UIFactory.Rect("Empty", grid, new Vector2(0, 0.3f), new Vector2(1, 0.7f), Vector2.zero, Vector2.zero),
+                    "아직 뽑은 " + h.displayName + " " + GachaManager.Josa(word, "이", "가") + " 없어요\n아래 소환 탭에서 뽑아 보세요", 30, TextAnchor.MiddleCenter, InkSoft);
+
+            var close = UIFactory.Rect("Close", box, new Vector2(0.3f, 0.025f), new Vector2(0.7f, 0.1f), Vector2.zero, Vector2.zero);
+            UIFactory.CreateButton(close, "닫기", 40, Locked, ClosePicker, out _);
+        }
+
+        void PickerCell(RectTransform cell, GachaItem item, bool selected, bool elsewhere, GachaTable table)
+        {
+            var bg = UIFactory.RoundPanel(cell, selected ? Theme.Yellow : Theme.ParchmentDeep);
+            var button = cell.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            button.onClick.AddListener(() => OnPick(item));
+
+            var pic = UIFactory.Rect("Pic", cell, new Vector2(0.1f, 0.34f), new Vector2(0.9f, 0.95f), Vector2.zero, Vector2.zero);
+            if (item == null)
+            {
+                UIFactory.TitleLabel(pic, "해제", 32, TextAnchor.MiddleCenter, Ink);
+                UIFactory.Label(UIFactory.Rect("Name", cell, Vector2.zero, new Vector2(1, 0.34f), new Vector2(4, 4), new Vector2(-4, 0)),
+                    "빈 칸으로", 20, TextAnchor.MiddleCenter, InkSoft);
+                return;
+            }
+            GachaIcon(pic, item);
+            int stars = game.Gacha.Stars(item);
+            string grade = table != null ? table.Info(item.grade).label : "";
+            string tag = selected ? "장착 중" : elsewhere ? "다른 칸" : new string('★', stars);
+            var label = UIFactory.Label(UIFactory.Rect("Name", cell, Vector2.zero, new Vector2(1, 0.34f), new Vector2(4, 4), new Vector2(-4, 0)),
+                "<size=18>" + grade + " " + tag + "</size>\n" + item.displayName, 19, TextAnchor.MiddleCenter, Ink);
+            label.supportRichText = true;
+        }
+
+        void OnPick(GachaItem item)
+        {
+            string reason = game.Gacha.Equip(pickerSlot, Hero.id, pickerSkill, item);
+            if (reason != null) { game.UI.Toast(reason, new Color(1f, 0.6f, 0.6f)); return; }
+            game.UI.Toast(item != null ? item.displayName + " 장착!" : pickerSlotName + " 칸을 비웠어요", Theme.Gold);
+            ClosePicker();
+        }
+
+        void ClosePicker()
+        {
+            if (picker != null) Destroy(picker.gameObject);
+            picker = null;
         }
 
         static string StatLine(double atk, double hp)
