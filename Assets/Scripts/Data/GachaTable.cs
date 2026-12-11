@@ -5,6 +5,30 @@ using UnityEngine;
 namespace IdleGacha.Data
 {
     /// <summary>
+    /// 소환 장비 종류. 장비 창 칸마다 받는 종류가 정해져 있어요 (투구 칸에는 투구만).
+    /// Any 는 칸 쪽에서 "아무 장비나" 라는 뜻이에요 (예전에 만든 데이터 에셋과 호환).
+    /// </summary>
+    public enum GachaEquipType { Any = 0, Weapon, Offhand, Helmet, Armor, Gloves, Boots, Accessory }
+
+    public static class GachaEquipTypes
+    {
+        public static string Name(GachaEquipType type)
+        {
+            switch (type)
+            {
+                case GachaEquipType.Weapon: return "무기";
+                case GachaEquipType.Offhand: return "보조";
+                case GachaEquipType.Helmet: return "투구";
+                case GachaEquipType.Armor: return "갑옷";
+                case GachaEquipType.Gloves: return "장갑";
+                case GachaEquipType.Boots: return "신발";
+                case GachaEquipType.Accessory: return "장신구";
+                default: return "장비";
+            }
+        }
+    }
+
+    /// <summary>
     /// 소환으로 얻는 직업별 아이템(장비 또는 스킬) 하나. 가지고만 있어도 그 직업 영웅이 강해져요 (보유 효과).
     /// 같은 아이템을 또 뽑으면 별(★)이 올라 보유 효과가 커지고, 별이 다 차면 재료로 바뀌어요.
     /// 그림: Resources/Art/Icons/{id}.png 가 있으면 그걸, 없으면 {iconId}.png 를 써요.
@@ -18,6 +42,8 @@ namespace IdleGacha.Data
         public string heroId = "knight";
         public string displayName = "아이템";
         public GachaGrade grade = GachaGrade.Low;
+        [Tooltip("장비 종류 (장비 소환만). 장비 창에서 이 종류를 받는 칸에만 낄 수 있어요")]
+        public GachaEquipType equipType = GachaEquipType.Any;
         [Tooltip("이 아이템 전용 그림이 없을 때 빌려 쓸 아이콘 이름 (Art/Icons)")]
         public string iconId = "";
         [Tooltip("아이콘 그림도 없을 때 쓰는 동그라미 색")]

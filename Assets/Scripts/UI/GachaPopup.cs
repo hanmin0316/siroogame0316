@@ -395,7 +395,8 @@ namespace IdleGacha.UI
             int shown = Mathf.Max(1, stars);
             string owned = StatText(gacha.OwnedAttackPercent(t, w, shown), gacha.OwnedHpPercent(t, w, shown));
             string equip = StatText(gacha.EquipAttackPercent(t, w, shown), gacha.EquipHpPercent(t, w, shown));
-            string head = "[" + t.Info(w.grade).label + "] " + w.displayName + (stars > 0 ? "  " + StarText(t, stars) : "  (미보유)");
+            string type = w.equipType != GachaEquipType.Any ? " · " + GachaEquipTypes.Name(w.equipType) : "";
+            string head = "[" + t.Info(w.grade).label + type + "] " + w.displayName + (stars > 0 ? "  " + StarText(t, stars) : "  (미보유)");
             string where = gacha.SlotOf(w) != null ? "  · 장착 중" : "";
             game.UI.Toast(head + "\n보유 " + owned + "  ·  장착 " + equip + where, Color.white);
         }

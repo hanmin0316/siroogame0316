@@ -258,6 +258,19 @@ namespace IdleGacha.Data
             t.items.Add(Item("archer_gear1", "archer", EquipSlot.Gear, "가죽 조끼", "가볍고 튼튼한 조끼", leather, 1f, 3f));
             t.items.Add(Item("archer_gear2", "archer", EquipSlot.Gear, "레인저 부츠", "날렵한 발놀림", leather, 2f, 2f));
 
+            // ----- 늘어난 칸: 소환 장비 종류마다 한 칸씩 (그 직업 장비가 있는 종류만) -----
+            // 아이콘은 Art/Icons/{id}.png (소환 장비 하급·중급 그림을 빌려 왔어요)
+            t.items.Add(Item("knight_gloves", "knight", EquipSlot.Gear, "강철 장갑", "단단히 쥐는 손", steel, 2f, 2f));
+            t.items.Add(Item("knight_boots", "knight", EquipSlot.Gear, "철 장화", "흔들리지 않는 발", steel, 0f, 3f));
+            t.items.Add(Item("knight_acc", "knight", EquipSlot.Gear, "기사의 반지", "기사단의 증표", holy, 2f, 2f));
+            t.items.Add(Item("mage_offhand", "mage", EquipSlot.Gear, "마법서", "주문이 적힌 책", purple, 3f, 0f));
+            t.items.Add(Item("mage_boots", "mage", EquipSlot.Gear, "가죽 부츠", "오래 걸어도 편해요", leather, 1f, 2f));
+            t.items.Add(Item("priest_armor", "priest", EquipSlot.Gear, "수련자 로브", "기도할 때 입는 옷", holy, 0f, 4f));
+            t.items.Add(Item("priest_boots", "priest", EquipSlot.Gear, "가죽 샌들", "순례길의 신발", leather, 1f, 2f));
+            t.items.Add(Item("archer_helmet", "archer", EquipSlot.Gear, "매의 고글", "멀리까지 보여요", leather, 3f, 0f));
+            t.items.Add(Item("archer_gloves", "archer", EquipSlot.Gear, "가죽 팔보호대", "시위를 당기기 편해요", leather, 2f, 1f));
+            t.items.Add(Item("archer_acc", "archer", EquipSlot.Gear, "숲의 반지", "숲의 기운이 깃든 반지", new Color(0.4f, 0.8f, 0.4f), 2f, 2f));
+
             // ----- 스킬 (2개씩, 지금은 패시브로 능력치를 올려요) -----
             t.skills.Add(Skill("knight_skill1", "knight", "방패 강타", "방패로 내려쳐요. 공격력이 올라가요", new Color(0.5f, 0.8f, 1f), SkillEffect.AttackPercent, 6f));
             t.skills.Add(Skill("knight_skill2", "knight", "도발", "적의 공격을 받아내요. 체력이 올라가요", new Color(1f, 0.45f, 0.2f), SkillEffect.HpPercent, 8f));
@@ -267,6 +280,33 @@ namespace IdleGacha.Data
             t.skills.Add(Skill("priest_skill2", "priest", "보호막", "빛의 방패로 지켜요. 체력이 올라가요", new Color(0.5f, 0.8f, 1f), SkillEffect.HpPercent, 6f));
             t.skills.Add(Skill("archer_skill1", "archer", "더블 샷", "화살 두 발을 쏴요. 공격력이 올라가요", new Color(1f, 0.45f, 0.2f), SkillEffect.AttackPercent, 7f));
             t.skills.Add(Skill("archer_skill2", "archer", "매의 눈", "약점을 노려요. 공격력이 올라가요", new Color(0.45f, 0.9f, 0.4f), SkillEffect.AttackPercent, 5f));
+            // 칸마다 받는 소환 장비 종류 (투구 칸에는 투구만)
+            SetAccept(t, "knight_weapon1", GachaEquipType.Weapon);
+            SetAccept(t, "knight_weapon2", GachaEquipType.Offhand);
+            SetAccept(t, "knight_gear1", GachaEquipType.Helmet);
+            SetAccept(t, "knight_gear2", GachaEquipType.Armor);
+            SetAccept(t, "mage_weapon1", GachaEquipType.Weapon);
+            SetAccept(t, "mage_weapon2", GachaEquipType.Helmet);
+            SetAccept(t, "mage_gear1", GachaEquipType.Armor);
+            SetAccept(t, "mage_gear2", GachaEquipType.Accessory);
+            SetAccept(t, "priest_weapon1", GachaEquipType.Weapon);
+            SetAccept(t, "priest_weapon2", GachaEquipType.Offhand);
+            SetAccept(t, "priest_gear1", GachaEquipType.Helmet);
+            SetAccept(t, "priest_gear2", GachaEquipType.Accessory);
+            SetAccept(t, "archer_weapon1", GachaEquipType.Weapon);
+            SetAccept(t, "archer_weapon2", GachaEquipType.Offhand);
+            SetAccept(t, "archer_gear1", GachaEquipType.Armor);
+            SetAccept(t, "archer_gear2", GachaEquipType.Boots);
+            SetAccept(t, "knight_gloves", GachaEquipType.Gloves);
+            SetAccept(t, "knight_boots", GachaEquipType.Boots);
+            SetAccept(t, "knight_acc", GachaEquipType.Accessory);
+            SetAccept(t, "mage_offhand", GachaEquipType.Offhand);
+            SetAccept(t, "mage_boots", GachaEquipType.Boots);
+            SetAccept(t, "priest_armor", GachaEquipType.Armor);
+            SetAccept(t, "priest_boots", GachaEquipType.Boots);
+            SetAccept(t, "archer_helmet", GachaEquipType.Helmet);
+            SetAccept(t, "archer_gloves", GachaEquipType.Gloves);
+            SetAccept(t, "archer_acc", GachaEquipType.Accessory);
             return t;
         }
 
@@ -289,6 +329,11 @@ namespace IdleGacha.Data
         static LookOption Look(string id, string name, Color color)
         {
             return new LookOption { id = id, slot = LookSlot.Color, displayName = name, color = color };
+        }
+
+        static void SetAccept(EquipmentTable t, string itemId, GachaEquipType type)
+        {
+            foreach (var item in t.items) if (item.id == itemId) item.acceptType = type;
         }
 
         static EquipmentItem Item(string id, string heroId, EquipSlot slot, string name, string desc, Color color, float atk, float hp)
@@ -421,6 +466,30 @@ namespace IdleGacha.Data
             // 성직자
             new[] { new[] { "나무 메이스", "수련자 로브", "천 두건", "가죽 샌들", "나무 십자가" }, new[] { "강철 메이스", "사제복", "기도서", "은 펜던트", "순례자 장화" }, new[] { "성수 홀", "대사제 로브", "황금 로켓", "성서", "은 반지" }, new[] { "대주교의 홀", "성광 예복", "성배", "빛의 왕관", "성기사 방패" }, new[] { "천상의 홀", "천사의 예복", "황금 성십자가" } },
         };
+        // 장비 종류: W 무기, O 보조(방패·화살통·마법서), H 투구·모자·왕관, A 갑옷·로브, G 장갑, B 신발, C 장신구(반지·목걸이·십자가 …)
+        static readonly string[][] GachaEquipTypeCodes =
+        {
+            new[] { "WOAHB", "WOAGC", "WOABC", "WOAHC", "WAO" }, // 기사
+            new[] { "WAHBC", "WAHOC", "WAHOC", "WAHOC", "WAC" }, // 마법사
+            new[] { "WOABW", "WABGC", "WAHOC", "WAGOH", "WOC" }, // 궁수
+            new[] { "WAHBC", "WAOCB", "WACOC", "WACHO", "WAC" }, // 성직자
+        };
+
+        static GachaEquipType EquipTypeCode(char c)
+        {
+            switch (c)
+            {
+                case 'W': return GachaEquipType.Weapon;
+                case 'O': return GachaEquipType.Offhand;
+                case 'H': return GachaEquipType.Helmet;
+                case 'A': return GachaEquipType.Armor;
+                case 'G': return GachaEquipType.Gloves;
+                case 'B': return GachaEquipType.Boots;
+                case 'C': return GachaEquipType.Accessory;
+                default: return GachaEquipType.Any;
+            }
+        }
+
         static readonly string[][][] GachaSkillNames =
         {
             // 기사
@@ -441,8 +510,9 @@ namespace IdleGacha.Data
                     for (int i = 0; i < names[h][g].Length; i++)
                     {
                         string id = GachaHeroes[h] + "_" + kind + "_" + g + i;
+                        var type = kind == "eq" ? EquipTypeCode(GachaEquipTypeCodes[h][g][i]) : GachaEquipType.Any;
                         t.items.Add(new GachaItem { id = id, heroId = GachaHeroes[h], displayName = names[h][g][i],
-                            grade = (GachaGrade)g, iconId = "Gacha/" + id, iconColor = GradeColors[g] });
+                            grade = (GachaGrade)g, equipType = type, iconId = "Gacha/" + id, iconColor = GradeColors[g] });
                     }
         }
 
