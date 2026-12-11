@@ -178,8 +178,12 @@ namespace IdleGacha.Core
             return sum;
         }
 
-        public double AttackMultiplier(HeroData hero) => game.WeaponAttackMultiplier * (1.0 + BonusAttackPercent(hero) / 100.0);
-        public double HpMultiplier(HeroData hero) => game.WeaponHpMultiplier * (1.0 + BonusHpPercent(hero) / 100.0);
+        // 소환 장비·스킬의 보유·장착 효과(GachaManager)도 그 영웅에게 곱해요
+        public double AttackMultiplier(HeroData hero) => game.WeaponAttackMultiplier * (1.0 + BonusAttackPercent(hero) / 100.0) * GachaAttackMultiplier(hero);
+        public double HpMultiplier(HeroData hero) => game.WeaponHpMultiplier * (1.0 + BonusHpPercent(hero) / 100.0) * GachaHpMultiplier(hero);
+
+        double GachaAttackMultiplier(HeroData hero) => game.Gacha != null ? game.Gacha.AttackMultiplier(hero.id) : 1.0;
+        double GachaHpMultiplier(HeroData hero) => game.Gacha != null ? game.Gacha.HpMultiplier(hero.id) : 1.0;
 
         public double Attack(HeroData hero) => hero.attack * AttackMultiplier(hero);
         public double MaxHp(HeroData hero) => hero.maxHp * HpMultiplier(hero);
