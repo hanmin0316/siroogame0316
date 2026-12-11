@@ -51,6 +51,10 @@
   - **스킬** 탭: **스킬북** 과 골드로 스킬을 배우고 레벨을 올려요. 지금은 공격력(성직자는 회복량)이나 체력을 올려 주는 효과예요. 실제로 발동하는 스킬 연출은 다음에 붙일 예정이에요.
   - 메인 화면의 **무기 강화** 는 파티 전체에 그대로 적용되고, 장비 창에서 올린 % 가 그 위에 곱해져요.
     영웅 공격력 = 기본 공격력 x 무기 강화 배율 x (1 + 장비·스킬 % 합). **전투력** = 공격력 x 10 + 체력.
+- **배경음악**: 직접 만든 저작권 걱정 없는 곡 3개가 끊김 없이 반복돼요. 컨텐츠를 바꾸면 1초쯤 부드럽게 넘어가요.
+  - 기본 사냥: **초원 모험** (밝고 통통 튀는 곡) · 요일/주말 던전: **신비한 던전** (피리와 마림바) · 레이드: **심연의 군주** (빠르고 웅장한 곡)
+  - 배속 버튼 아래 **음악 켜짐/꺼짐** 버튼으로 끄고 켤 수 있어요 (저장돼요).
+  - 곡은 `Assets/Resources/Audio/BGM` 에 있고, `python3 Art_Source/Audio/make_bgm.py` 로 다시 만들 수 있어요 (numpy, ffmpeg 필요). 다른 곡으로 바꾸려면 같은 이름(hunt / dungeon / raid)으로 파일을 덮어쓰면 돼요.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -122,7 +126,7 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
 ├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), EquipmentTable(장비 창: 영웅 소개·의상·장비·스킬), GameConfig(배속 포함), DefaultData(기본값)
 ├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup

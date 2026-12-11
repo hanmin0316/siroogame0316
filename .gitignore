@@ -26,3 +26,6 @@
 .vscode/
 .idea/
 .DS_Store
+
+# 배경음악 미리듣기 (make_bgm.py 가 만들어요, 저장소에는 안 올려요)
+Art_Source/Audio/preview/
