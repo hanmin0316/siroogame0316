@@ -82,7 +82,11 @@ namespace IdleGacha.UI
 
             statsText = UIFactory.Label(Area(box, 0.462f, 0.497f), "", 32, TextAnchor.MiddleCenter, Ink);
             statsText.supportRichText = true;
-            walletText = UIFactory.Label(Area(box, 0.43f, 0.462f), "", 28, TextAnchor.MiddleCenter, InkSoft);
+            // 재화 줄: 진한 띠 위에 흰 글자 + 색 숫자 (밝은 바탕에서도 또렷하게)
+            var walletBar = Area(box, 0.428f, 0.464f);
+            UIFactory.RoundPanel(walletBar, new Color(0.17f, 0.11f, 0.18f, 0.92f)).raycastTarget = false;
+            walletText = UIFactory.TitleLabel(UIFactory.Rect("Text", walletBar, Vector2.zero, Vector2.one, new Vector2(10, 2), new Vector2(-10, -2)),
+                "", 28, TextAnchor.MiddleCenter, Color.white);
             walletText.supportRichText = true;
 
             // 커스텀 / 장비 / 스킬 탭
@@ -189,12 +193,12 @@ namespace IdleGacha.UI
             statsText.text = "전투력 <color=#d2552a>" + NumberFormat.Short(eq.Power(h)) + "</color>"
                              + "   ·   공격력 " + NumberFormat.Short(eq.Attack(h))
                              + "   ·   체력 " + NumberFormat.Short(eq.MaxHp(h))
-                             + "\n<size=24>파티 전투력 " + NumberFormat.Short(eq.PartyPower())
-                             + "  (파티 무기 +" + game.Save.weaponLevel + " 포함)</size>";
-            walletText.text = "골드 " + NumberFormat.Short(game.Save.gold)
-                              + "  ·  다이아 " + NumberFormat.Short(game.Save.diamonds)
-                              + "  ·  무기 강화석 " + NumberFormat.Short(game.GetMaterial(EquipmentTable.EnhanceStoneId))
-                              + "  ·  스킬북 " + NumberFormat.Short(game.GetMaterial(EquipmentTable.SkillBookId));
+                             + "\n<size=28><b>파티 전투력 <color=#d2552a>" + NumberFormat.Short(eq.PartyPower())
+                             + "</color></b>  (파티 무기 +" + game.Save.weaponLevel + " 포함)</size>";
+            walletText.text = "골드 <color=#ffd84a>" + NumberFormat.Short(game.Save.gold) + "</color>"
+                              + "   다이아 <color=#7fd6ff>" + NumberFormat.Short(game.Save.diamonds) + "</color>"
+                              + "   강화석 <color=#ffb27a>" + NumberFormat.Short(game.GetMaterial(EquipmentTable.EnhanceStoneId)) + "</color>"
+                              + "   스킬북 <color=#c9a4ff>" + NumberFormat.Short(game.GetMaterial(EquipmentTable.SkillBookId)) + "</color>";
         }
 
         // ---------- 디자인 시트 카드 ----------
@@ -574,7 +578,8 @@ namespace IdleGacha.UI
                 UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.47f, 1), new Vector2(170, 0), new Vector2(0, -8)),
                     skill.displayName + "  " + (level > 0 ? "Lv." + level + " / " + skill.maxLevel : "(미습득)"), 30, TextAnchor.MiddleLeft, Ink);
                 UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.47f, 0.62f), new Vector2(170, 0), Vector2.zero),
-                    gachaSkill != null ? "장착: " + gachaSkill.displayName : skill.description, 22, TextAnchor.MiddleLeft, InkSoft);
+                    level > 0 ? BattleSkill.Create(skill.id, skill.displayName, h.id, i, GachaGrade.Low, level, false).Describe() : skill.description,
+                    20, TextAnchor.MiddleLeft, InkSoft);
                 EquipButton(row, skill.id, skill.displayName, true, GachaEquipType.Any, gachaSkill);
                 string what = skill.effect == SkillEffect.AttackPercent ? (h.role == HeroRole.Healer ? "회복량" : "공격력") : "체력";
                 string effect = what + " +" + (level * skill.percentPerLevel).ToString("0.#") + "%";
@@ -605,7 +610,8 @@ namespace IdleGacha.UI
             UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.47f, 1), new Vector2(170, 0), new Vector2(0, -8)),
                 item.displayName + "  Lv." + level + " / " + max, 30, TextAnchor.MiddleLeft, Ink);
             UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.47f, 0.62f), new Vector2(170, 0), Vector2.zero),
-                grade + " " + new string('★', gacha.Stars(item)) + " · 뽑은 스킬", 22, TextAnchor.MiddleLeft, InkSoft);
+                grade + " " + new string('★', gacha.Stars(item)) + "  " + BattleSkill.Create(item.id, item.displayName, Hero.id, 0, item.grade, Mathf.Max(1, level), true).Describe(),
+                20, TextAnchor.MiddleLeft, InkSoft);
             EquipButton(row, slot.id, slot.displayName, true, GachaEquipType.Any, item);
 
             string effect = GachaEffectLine(item);

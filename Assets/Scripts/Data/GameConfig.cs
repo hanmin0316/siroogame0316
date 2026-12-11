@@ -112,6 +112,20 @@ namespace IdleGacha.Data
                         if (g != null) g.setMultiplier = d.Info(g.grade).setMultiplier;
                 }
 
+                // 예전 기본 확률 그대로인 소환 에셋이면 새 확률(최상급 Lv.5부터)로 바꿔요. 직접 바꾼 숫자는 그대로 둬요
+                if (!needGachaEquipment && HasOldRates(config.gachaEquipment))
+                {
+                    config = Instantiate(config);
+                    config.gachaEquipment = Instantiate(config.gachaEquipment);
+                    ApplyDefaultRates(config.gachaEquipment);
+                }
+                if (!needGachaSkill && HasOldRates(config.gachaSkill))
+                {
+                    config = Instantiate(config);
+                    config.gachaSkill = Instantiate(config.gachaSkill);
+                    ApplyDefaultRates(config.gachaSkill);
+                }
+
                 if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
@@ -131,6 +145,23 @@ namespace IdleGacha.Data
                 return config;
             }
             return DefaultData.Create();
+        }
+
+        static bool HasOldRates(GachaTable t)
+        {
+            if (t == null || t.rules == null || t.rules.levels.Count == 0) return false;
+            var r = t.rules.levels[0].rates;
+            var old = DefaultData.OldGachaLv1Rates;
+            if (r == null || r.Length != old.Length) return false;
+            for (int i = 0; i < old.Length; i++) if (Mathf.Abs(r[i] - old[i]) > 0.0001f) return false;
+            return true;
+        }
+
+        static void ApplyDefaultRates(GachaTable t)
+        {
+            var rates = DefaultData.DefaultGachaRates();
+            for (int i = 0; i < t.rules.levels.Count && i < rates.Length; i++)
+                t.rules.levels[i].rates = (float[])rates[i].Clone();
         }
     }
 }
