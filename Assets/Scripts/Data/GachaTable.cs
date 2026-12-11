@@ -5,56 +5,60 @@ using UnityEngine;
 namespace IdleGacha.Data
 {
     /// <summary>
-    /// 소환으로 얻는 무기 하나. 가지고만 있어도 파티 전체 공격력·체력이 올라가요 (보유 효과).
-    /// 같은 무기를 또 뽑으면 별(★)이 올라 보유 효과가 커지고, 별이 다 차면 무기 돌파 재료로 바뀌어요.
+    /// 소환으로 얻는 아이템(장비 또는 스킬) 하나. 가지고만 있어도 파티 전체가 강해져요 (보유 효과).
+    /// 같은 아이템을 또 뽑으면 별(★)이 올라 보유 효과가 커지고, 별이 다 차면 재료로 바뀌어요.
     /// 그림: Resources/Art/Icons/{id}.png 가 있으면 그걸, 없으면 {iconId}.png 를 써요.
     /// </summary>
     [Serializable]
-    public class GachaWeapon
+    public class GachaItem
     {
-        [Tooltip("저장 데이터에 쓰는 id. 다른 무기와 겹치지 않게")]
-        public string id = "gw_weapon";
-        public string displayName = "무기";
-        public GachaRarity rarity = GachaRarity.R;
-        [Tooltip("이 무기 전용 그림이 없을 때 빌려 쓸 아이콘 이름 (Art/Icons)")]
+        [Tooltip("저장 데이터에 쓰는 id. 다른 아이템과 겹치지 않게")]
+        public string id = "gi_item";
+        public string displayName = "아이템";
+        public GachaGrade grade = GachaGrade.Low;
+        [Tooltip("이 아이템 전용 그림이 없을 때 빌려 쓸 아이콘 이름 (Art/Icons)")]
         public string iconId = "";
         [Tooltip("아이콘 그림도 없을 때 쓰는 동그라미 색")]
         public Color iconColor = Color.white;
         public string description = "";
     }
 
-    /// <summary>등급별 보유 효과와 중복 처리.</summary>
+    /// <summary>등급 하나의 이름·색·보유 효과·중복 처리.</summary>
     [Serializable]
-    public class GachaRarityInfo
+    public class GachaGradeInfo
     {
-        public GachaRarity rarity = GachaRarity.R;
-        public string label = "R";
+        public GachaGrade grade = GachaGrade.Low;
+        public string label = "하급";
         public Color color = Color.gray;
         [Tooltip("★1 일 때 파티 공격력 +%")]
-        public float attackPercent = 2f;
+        public float attackPercent = 1f;
         [Tooltip("★1 일 때 파티 체력 +%")]
-        public float hpPercent = 1f;
+        public float hpPercent = 0.5f;
         [Tooltip("별이 하나 오를 때마다 보유 효과가 ★1 효과의 몇 배만큼 더 커지는지 (0.5 = 50%)")]
         public float bonusPerExtraStar = 0.5f;
-        [Tooltip("별이 다 찬 뒤 또 뽑으면 받는 무기 돌파 재료 개수")]
+        [Tooltip("별이 다 찬 뒤 또 뽑으면 받는 재료 개수")]
         [Min(0)] public int overflowMaterial = 1;
     }
 
     /// <summary>
-    /// 무기 소환 데이터: 가격, 확률·천장 규칙, 등급별 효과, 뽑을 수 있는 무기 목록.
+    /// 소환 하나(장비 소환, 스킬 소환)의 데이터: 가격, 레벨별 확률·천장, 등급별 효과, 뽑을 수 있는 아이템 목록.
     /// 확률표는 이 데이터에서 바로 계산해서 화면에 보여 주기 때문에, 공개된 확률과 실제 확률이 항상 같아요.
     /// </summary>
     [CreateAssetMenu(fileName = "GachaTable", menuName = "IdleGacha/Gacha Table")]
     public class GachaTable : ScriptableObject
     {
-        public string bannerName = "무기 소환";
-        [TextArea] public string bannerText = "전설 무기를 노려 보세요!";
+        [Tooltip("저장 데이터에 쓰는 소환 id (equipment, skill …)")]
+        public string id = "equipment";
+        public string bannerName = "장비 소환";
+        [Tooltip("아이템을 부르는 말 (장비, 스킬)")]
+        public string itemWord = "장비";
+        [TextArea] public string bannerText = "";
 
         [Header("가격 (다이아)")]
-        [Min(0)] public long singleCost = 300;
-        [Min(0)] public long tenCost = 2700;
+        [Min(0)] public long singleCost = 50;
+        [Min(0)] public long tenCost = 450;
 
-        [Header("확률 (%) · 천장")]
+        [Header("소환 레벨별 확률 (%) · 천장")]
         public GachaRules rules = new GachaRules();
 
         [Header("별 (중복)")]
@@ -62,54 +66,47 @@ namespace IdleGacha.Data
         [Tooltip("별이 다 찬 뒤 받는 재료 id")]
         public string overflowMaterialId = "breakthrough_ore";
 
-        public List<GachaRarityInfo> rarities = new List<GachaRarityInfo>();
-        public List<GachaWeapon> weapons = new List<GachaWeapon>();
+        public List<GachaGradeInfo> grades = new List<GachaGradeInfo>();
+        public List<GachaItem> items = new List<GachaItem>();
 
         public bool IsValid()
         {
-            if (weapons == null || weapons.Count == 0 || rules == null) return false;
-            // 등급마다 무기가 하나는 있어야 뽑을 수 있어요
-            foreach (GachaRarity r in Enum.GetValues(typeof(GachaRarity)))
-                if (CountOf(r) == 0) return false;
+            if (items == null || items.Count == 0 || rules == null || rules.levels == null || rules.levels.Count == 0) return false;
+            // 확률이 있는 등급에는 아이템이 하나는 있어야 뽑을 수 있어요
+            for (int g = 0; g < GachaRules.GradeCount; g++)
+            {
+                bool hasRate = false;
+                for (int lv = 1; lv <= rules.MaxLevel; lv++) if (rules.Rate(lv, (GachaGrade)g) > 0) hasRate = true;
+                if (hasRate && CountOf((GachaGrade)g) == 0) return false;
+            }
             return true;
         }
 
-        public GachaRarityInfo Info(GachaRarity rarity)
+        public GachaGradeInfo Info(GachaGrade grade)
         {
-            if (rarities != null)
-                foreach (var info in rarities) if (info != null && info.rarity == rarity) return info;
-            return new GachaRarityInfo { rarity = rarity, label = rarity.ToString() };
+            if (grades != null)
+                foreach (var info in grades) if (info != null && info.grade == grade) return info;
+            return new GachaGradeInfo { grade = grade, label = grade.ToString() };
         }
 
-        public GachaWeapon Weapon(string id)
+        public GachaItem Item(string itemId)
         {
-            foreach (var w in weapons) if (w != null && w.id == id) return w;
+            foreach (var w in items) if (w != null && w.id == itemId) return w;
             return null;
         }
 
-        public List<GachaWeapon> WeaponsOf(GachaRarity rarity)
+        public List<GachaItem> ItemsOf(GachaGrade grade)
         {
-            var list = new List<GachaWeapon>();
-            foreach (var w in weapons) if (w != null && w.rarity == rarity) list.Add(w);
+            var list = new List<GachaItem>();
+            foreach (var w in items) if (w != null && w.grade == grade) list.Add(w);
             return list;
         }
 
-        public int CountOf(GachaRarity rarity)
+        public int CountOf(GachaGrade grade)
         {
             int n = 0;
-            foreach (var w in weapons) if (w != null && w.rarity == rarity) n++;
+            foreach (var w in items) if (w != null && w.grade == grade) n++;
             return n;
-        }
-
-        /// <summary>등급의 기본 확률 (%).</summary>
-        public float RateOf(GachaRarity rarity)
-        {
-            switch (rarity)
-            {
-                case GachaRarity.SSR: return rules.ssrRate;
-                case GachaRarity.SR: return rules.srRate;
-                default: return rules.RRate;
-            }
         }
     }
 }

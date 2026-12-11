@@ -70,9 +70,10 @@ namespace IdleGacha.EditorTools
             EnsureFolder(DataFolder, "Equipment");
             Write(config.equipment, EquipmentFolder);
 
-            // 무기 소환: Data/Gacha 폴더에 가격·확률·무기 목록을 저장
+            // 장비·스킬 소환: Data/Gacha 폴더에 가격·레벨별 확률·아이템 목록을 저장
             EnsureFolder(DataFolder, "Gacha");
-            Write(config.gacha, GachaFolder);
+            Write(config.gachaEquipment, GachaFolder);
+            Write(config.gachaSkill, GachaFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -257,28 +258,36 @@ namespace IdleGacha.EditorTools
 
         const string GachaMenu = "IdleGacha/테스트 소환/";
 
-        [MenuItem(GachaMenu + "다이아 +3000 (10회 소환 한 번)", false, 0)]
+        [MenuItem(GachaMenu + "다이아 +5000", false, 0)]
         static void GachaAddDiamonds()
         {
             if (!PlayingGame(out var game)) return;
-            game.AddDiamonds(3000);
-            game.UI.Toast("테스트: 다이아 +3000", Color.white);
+            game.AddDiamonds(5000);
+            game.UI.Toast("테스트: 다이아 +5000", Color.white);
         }
 
-        [MenuItem(GachaMenu + "천장 직전으로 (다음 소환 SSR 확정)", false, 20)]
+        [MenuItem(GachaMenu + "소환 레벨 +1 (장비·스킬 둘 다)", false, 20)]
+        static void GachaLevelUp()
+        {
+            if (!PlayingGame(out var game)) return;
+            foreach (var t in game.Gacha.Banners) game.Gacha.SetLevelForTesting(t, game.Gacha.Level(t) + 1);
+            game.UI.Toast("테스트: 소환 레벨 +1", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "신화 천장 직전으로 (다음 소환 신화 확정)", false, 21)]
         static void GachaNearPity()
         {
             if (!PlayingGame(out var game)) return;
-            game.Gacha.SetPityForTesting(game.Config.gacha.rules.hardPity - 1);
-            game.UI.Toast("테스트: 다음 소환은 SSR 확정이에요", Color.white);
+            foreach (var t in game.Gacha.Banners) game.Gacha.SetPityForTesting(t, t.rules.mythPity - 1);
+            game.UI.Toast("테스트: 다음 소환은 신화 확정이에요", Color.white);
         }
 
-        [MenuItem(GachaMenu + "무기 도감·천장 초기화", false, 21)]
+        [MenuItem(GachaMenu + "소환 레벨·도감·천장 초기화", false, 40)]
         static void GachaReset()
         {
             if (!PlayingGame(out var game)) return;
             game.Gacha.ResetForTesting();
-            game.UI.Toast("소환 무기와 천장 횟수를 처음 상태로 되돌렸어요", Color.white);
+            game.UI.Toast("소환 레벨, 도감, 천장 횟수를 처음 상태로 되돌렸어요", Color.white);
         }
 
         static bool PlayingGame(out GameManager game)

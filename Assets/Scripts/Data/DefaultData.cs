@@ -34,7 +34,8 @@ namespace IdleGacha.Data
             config.raid = CreateRaid();
             config.shop = CreateShop();
             config.equipment = CreateEquipment();
-            config.gacha = CreateGacha();
+            config.gachaEquipment = CreateEquipmentGacha();
+            config.gachaSkill = CreateSkillGacha();
 
             return config;
         }
@@ -356,61 +357,133 @@ namespace IdleGacha.Data
             return d;
         }
 
-        /// <summary>
-        /// 무기 소환: 1회 300 다이아, 10회 2,700 다이아. SSR 1.5% / SR 18.5% / R 80%,
-        /// 51번째부터 SSR 확률 +5%p씩, 70번째 SSR 확정 (기획안의 무기 소환 표).
-        /// 무기 20종 (SSR 4, SR 8, R 8). 그림은 장비 창 아이콘을 빌려 써요.
-        /// </summary>
-        public static GachaTable CreateGacha()
+        // ---------- 소환 (장비·스킬) ----------
+
+        // 소환 레벨 1~10: 이 레벨이 되는 누적 소환 횟수
+        static readonly int[] GachaLevelPulls = { 0, 10, 30, 60, 100, 160, 250, 380, 550, 800 };
+
+        // 레벨별 등급 확률 (%): 하급, 중급, 상급, 최상급, 신화 (합 100)
+        static readonly float[][] GachaLevelRates =
+        {
+            new[] { 69.0f, 25.0f,  5.0f, 0.95f, 0.05f }, // Lv.1
+            new[] { 65.0f, 27.0f,  6.5f, 1.40f, 0.10f }, // Lv.2
+            new[] { 61.0f, 29.0f,  8.0f, 1.85f, 0.15f }, // Lv.3
+            new[] { 57.0f, 30.5f, 10.0f, 2.30f, 0.20f }, // Lv.4
+            new[] { 53.0f, 32.0f, 12.0f, 2.70f, 0.30f }, // Lv.5
+            new[] { 49.0f, 33.0f, 14.5f, 3.10f, 0.40f }, // Lv.6
+            new[] { 45.0f, 34.0f, 17.0f, 3.50f, 0.50f }, // Lv.7
+            new[] { 41.0f, 35.0f, 19.5f, 3.90f, 0.60f }, // Lv.8
+            new[] { 37.0f, 35.5f, 22.5f, 4.25f, 0.75f }, // Lv.9
+            new[] { 33.0f, 36.0f, 25.5f, 4.50f, 1.00f }, // Lv.10
+        };
+
+        static readonly string[] GradeLabels = { "하급", "중급", "상급", "최상급", "신화" };
+        static readonly Color[] GradeColors =
+        {
+            new Color(0.62f, 0.66f, 0.70f), // 하급 회색
+            new Color(0.36f, 0.75f, 0.42f), // 중급 초록
+            new Color(0.30f, 0.58f, 0.95f), // 상급 파랑
+            new Color(0.66f, 0.42f, 0.92f), // 최상급 보라
+            new Color(1.00f, 0.55f, 0.15f), // 신화 주황빛 금색
+        };
+
+        /// <summary>장비·스킬 소환이 같이 쓰는 기본 틀 (가격, 레벨별 확률, 천장, 등급 이름·색).</summary>
+        static GachaTable BaseGacha(string id, string name, string itemWord, string text,
+            float[] attack, float[] hp, int[] overflow, string overflowMaterialId)
         {
             var t = ScriptableObject.CreateInstance<GachaTable>();
-            t.name = "GachaTable";
-            t.bannerName = "무기 소환";
-            t.bannerText = "전설(SSR) 무기 4종을 노려 보세요!\n가지고만 있어도 파티 전체가 강해져요";
+            t.name = "Gacha_" + id;
+            t.id = id; t.bannerName = name; t.itemWord = itemWord; t.bannerText = text;
+            t.singleCost = 50; t.tenCost = 450;
+            t.overflowMaterialId = overflowMaterialId;
+            t.rules.mythPity = 300;
+            t.rules.tenPullGuaranteeHigh = true;
+            for (int i = 0; i < GachaLevelPulls.Length; i++)
+                t.rules.levels.Add(new GachaLevel { pullsToReach = GachaLevelPulls[i], rates = (float[])GachaLevelRates[i].Clone() });
+            for (int g = 0; g < GradeLabels.Length; g++)
+                t.grades.Add(new GachaGradeInfo { grade = (GachaGrade)g, label = GradeLabels[g], color = GradeColors[g],
+                    attackPercent = attack[g], hpPercent = hp[g], bonusPerExtraStar = 0.5f, overflowMaterial = overflow[g] });
+            return t;
+        }
 
-            t.rarities.Add(new GachaRarityInfo { rarity = GachaRarity.R, label = "R", color = new Color(0.55f, 0.72f, 0.85f),
-                attackPercent = 2f, hpPercent = 1f, bonusPerExtraStar = 0.5f, overflowMaterial = 1 });
-            t.rarities.Add(new GachaRarityInfo { rarity = GachaRarity.SR, label = "SR", color = new Color(0.66f, 0.45f, 0.95f),
-                attackPercent = 5f, hpPercent = 2.5f, bonusPerExtraStar = 0.5f, overflowMaterial = 5 });
-            t.rarities.Add(new GachaRarityInfo { rarity = GachaRarity.SSR, label = "SSR", color = new Color(1f, 0.78f, 0.2f),
-                attackPercent = 15f, hpPercent = 7.5f, bonusPerExtraStar = 0.5f, overflowMaterial = 20 });
+        /// <summary>장비 소환: 하급 5 · 중급 5 · 상급 5 · 최상급 5 · 신화 3 = 23종. 보유 효과는 공격력과 체력.</summary>
+        public static GachaTable CreateEquipmentGacha()
+        {
+            var t = BaseGacha("equipment", "장비 소환", "장비",
+                "소환할수록 소환 레벨이 올라 좋은 장비가 잘 나와요!\n가지고만 있어도 파티 전체가 강해져요",
+                new[] { 1f, 2f, 4f, 8f, 20f }, new[] { 1f, 2f, 4f, 8f, 20f }, new[] { 1, 2, 5, 10, 30 }, "breakthrough_ore");
 
             var steel = new Color(0.78f, 0.82f, 0.9f);
             var wood = new Color(0.7f, 0.5f, 0.3f);
             var holy = new Color(1f, 0.9f, 0.5f);
             var arcane = new Color(0.55f, 0.6f, 1f);
 
-            // SSR 4종 (영웅마다 하나씩)
-            t.weapons.Add(GW("gw_dawn_blade", "여명의 성검", GachaRarity.SSR, "knight_weapon1", holy, "새벽빛이 깃든 전설의 검"));
-            t.weapons.Add(GW("gw_starlight_staff", "별빛 대지팡이", GachaRarity.SSR, "mage_weapon1", arcane, "별을 불러내는 지팡이"));
-            t.weapons.Add(GW("gw_sky_bow", "천공의 활", GachaRarity.SSR, "archer_weapon1", new Color(0.5f, 0.85f, 1f), "구름 위까지 닿는 활"));
-            t.weapons.Add(GW("gw_grail_scepter", "성배의 홀", GachaRarity.SSR, "priest_weapon2", holy, "모든 상처를 감싸는 빛"));
+            t.items.Add(GI("ge_old_sword", "낡은 검", GachaGrade.Low, "knight_weapon1", steel, "날이 조금 무뎌요"));
+            t.items.Add(GI("ge_wood_shield", "나무 방패", GachaGrade.Low, "knight_weapon2", wood, "가볍고 튼튼해요"));
+            t.items.Add(GI("ge_cloth_hood", "천 두건", GachaGrade.Low, "priest_gear1", wood, "햇빛을 가려 줘요"));
+            t.items.Add(GI("ge_leather_vest", "가죽 조끼", GachaGrade.Low, "archer_gear1", wood, "움직이기 편해요"));
+            t.items.Add(GI("ge_short_bow", "짧은 활", GachaGrade.Low, "archer_weapon1", wood, "연습용 활"));
 
-            // SR 8종
-            t.weapons.Add(GW("gw_dragon_sword", "용비늘 검", GachaRarity.SR, "knight_weapon1", new Color(0.9f, 0.4f, 0.3f), "용의 비늘로 벼린 검"));
-            t.weapons.Add(GW("gw_captain_shield", "기사단장의 방패", GachaRarity.SR, "knight_weapon2", steel, "무너지지 않는 방패"));
-            t.weapons.Add(GW("gw_flame_staff", "화염 지팡이", GachaRarity.SR, "mage_weapon1", new Color(1f, 0.5f, 0.3f), "끝에서 불꽃이 피어요"));
-            t.weapons.Add(GW("gw_frost_hat", "서리 마법모자", GachaRarity.SR, "mage_weapon2", new Color(0.6f, 0.9f, 1f), "주문이 얼음처럼 날카로워져요"));
-            t.weapons.Add(GW("gw_wind_bow", "바람의 활", GachaRarity.SR, "archer_weapon1", new Color(0.5f, 0.9f, 0.6f), "바람을 타고 날아가는 화살"));
-            t.weapons.Add(GW("gw_eagle_quiver", "독수리 화살통", GachaRarity.SR, "archer_weapon2", wood, "화살이 떨어지지 않아요"));
-            t.weapons.Add(GW("gw_blessed_mace", "축복의 철퇴", GachaRarity.SR, "priest_weapon1", holy, "때릴수록 힘이 나요"));
-            t.weapons.Add(GW("gw_saint_scepter", "성자의 홀", GachaRarity.SR, "priest_weapon2", new Color(0.95f, 0.95f, 1f), "은은한 빛을 내는 홀"));
+            t.items.Add(GI("ge_iron_sword", "철검", GachaGrade.Mid, "knight_weapon1", steel, "잘 벼린 철검"));
+            t.items.Add(GI("ge_iron_helm", "철 투구", GachaGrade.Mid, "knight_gear1", steel, "머리를 단단히 지켜요"));
+            t.items.Add(GI("ge_magic_hat", "마법사 모자", GachaGrade.Mid, "mage_weapon2", arcane, "주문이 조금 세져요"));
+            t.items.Add(GI("ge_hunter_quiver", "사냥꾼 화살통", GachaGrade.Mid, "archer_weapon2", wood, "화살이 넉넉해요"));
+            t.items.Add(GI("ge_iron_mace", "철퇴", GachaGrade.Mid, "priest_weapon1", steel, "묵직한 한 방"));
 
-            // R 8종
-            t.weapons.Add(GW("gw_trainee_sword", "견습 검", GachaRarity.R, "knight_weapon1", steel, "처음 잡아 보는 검"));
-            t.weapons.Add(GW("gw_wood_shield", "나무 방패", GachaRarity.R, "knight_weapon2", wood, "가볍고 튼튼해요"));
-            t.weapons.Add(GW("gw_trainee_staff", "견습 지팡이", GachaRarity.R, "mage_weapon1", wood, "마법 학교 지급품"));
-            t.weapons.Add(GW("gw_cloth_hat", "천 모자", GachaRarity.R, "mage_weapon2", arcane, "그래도 마법사 모자"));
-            t.weapons.Add(GW("gw_hunter_bow", "사냥꾼 활", GachaRarity.R, "archer_weapon1", wood, "숲에서 쓰던 활"));
-            t.weapons.Add(GW("gw_leather_quiver", "가죽 화살통", GachaRarity.R, "archer_weapon2", wood, "화살 스무 개가 들어가요"));
-            t.weapons.Add(GW("gw_wood_mace", "나무 철퇴", GachaRarity.R, "priest_weapon1", wood, "생각보다 아파요"));
-            t.weapons.Add(GW("gw_trainee_scepter", "견습 홀", GachaRarity.R, "priest_weapon2", holy, "기도할 때 들어요"));
+            t.items.Add(GI("ge_knight_armor", "기사 판금 갑옷", GachaGrade.High, "knight_gear2", steel, "온몸을 감싸는 갑옷"));
+            t.items.Add(GI("ge_sage_robe", "현자의 로브", GachaGrade.High, "mage_gear1", arcane, "마법을 막아 줘요"));
+            t.items.Add(GI("ge_mana_ring", "마나 반지", GachaGrade.High, "mage_gear2", arcane, "마나가 흘러넘쳐요"));
+            t.items.Add(GI("ge_ranger_boots", "레인저 부츠", GachaGrade.High, "archer_gear2", wood, "발이 가벼워져요"));
+            t.items.Add(GI("ge_holy_rosary", "신성한 묵주", GachaGrade.High, "priest_gear2", holy, "축복이 깃들어 있어요"));
+
+            t.items.Add(GI("ge_dragon_sword", "용비늘 검", GachaGrade.Top, "knight_weapon1", new Color(0.9f, 0.4f, 0.3f), "용의 비늘로 벼린 검"));
+            t.items.Add(GI("ge_guardian_shield", "수호자의 방패", GachaGrade.Top, "knight_weapon2", steel, "무너지지 않는 방패"));
+            t.items.Add(GI("ge_flame_staff", "화염 지팡이", GachaGrade.Top, "mage_weapon1", new Color(1f, 0.5f, 0.3f), "끝에서 불꽃이 피어요"));
+            t.items.Add(GI("ge_wind_bow", "바람의 활", GachaGrade.Top, "archer_weapon1", new Color(0.5f, 0.9f, 0.6f), "바람을 타고 날아가요"));
+            t.items.Add(GI("ge_saint_scepter", "성자의 홀", GachaGrade.Top, "priest_weapon2", holy, "은은한 빛을 내요"));
+
+            t.items.Add(GI("ge_dawn_blade", "여명의 성검", GachaGrade.Myth, "knight_weapon1", holy, "새벽빛이 깃든 전설의 검"));
+            t.items.Add(GI("ge_starlight_staff", "별빛 대지팡이", GachaGrade.Myth, "mage_weapon1", arcane, "별을 불러내는 지팡이"));
+            t.items.Add(GI("ge_sky_bow", "천공의 활", GachaGrade.Myth, "archer_weapon1", new Color(0.5f, 0.85f, 1f), "구름 위까지 닿는 활"));
             return t;
         }
 
-        static GachaWeapon GW(string id, string name, GachaRarity rarity, string iconId, Color color, string desc)
+        /// <summary>스킬 소환: 하급 3 · 중급 3 · 상급 3 · 최상급 3 · 신화 2 = 14종. 보유 효과는 공격력 위주.</summary>
+        public static GachaTable CreateSkillGacha()
         {
-            return new GachaWeapon { id = id, displayName = name, rarity = rarity, iconId = iconId, iconColor = color, description = desc };
+            var t = BaseGacha("skill", "스킬 소환", "스킬",
+                "소환할수록 소환 레벨이 올라 좋은 스킬이 잘 나와요!\n가지고만 있어도 파티 공격력이 올라가요",
+                new[] { 2f, 4f, 8f, 15f, 35f }, new[] { 0f, 1f, 2f, 4f, 10f }, new[] { 1, 2, 5, 10, 30 }, "skill_book");
+
+            var fire = new Color(1f, 0.5f, 0.2f);
+            var ice = new Color(0.55f, 0.85f, 1f);
+            var holy = new Color(1f, 0.9f, 0.45f);
+            var wind = new Color(0.45f, 0.9f, 0.45f);
+
+            t.items.Add(GI("gs_bash", "강타", GachaGrade.Low, "knight_skill1", ice, "힘껏 내려쳐요"));
+            t.items.Add(GI("gs_quick_shot", "빠른 사격", GachaGrade.Low, "archer_skill1", wind, "화살을 재빨리 쏴요"));
+            t.items.Add(GI("gs_small_heal", "작은 치유", GachaGrade.Low, "priest_skill1", holy, "조금 회복해요"));
+
+            t.items.Add(GI("gs_taunt", "도발", GachaGrade.Mid, "knight_skill2", fire, "적의 눈길을 끌어요"));
+            t.items.Add(GI("gs_fireball", "파이어볼", GachaGrade.Mid, "mage_skill1", fire, "불덩이를 날려요"));
+            t.items.Add(GI("gs_double_shot", "더블 샷", GachaGrade.Mid, "archer_skill1", fire, "화살 두 발"));
+
+            t.items.Add(GI("gs_blink", "순간이동", GachaGrade.High, "mage_skill2", new Color(0.75f, 0.45f, 1f), "위험할 때 피해요"));
+            t.items.Add(GI("gs_barrier", "보호막", GachaGrade.High, "priest_skill2", ice, "빛의 방패로 지켜요"));
+            t.items.Add(GI("gs_hawk_eye", "매의 눈", GachaGrade.High, "archer_skill2", wind, "약점을 노려요"));
+
+            t.items.Add(GI("gs_shield_charge", "방패 돌진", GachaGrade.Top, "knight_skill1", ice, "방패로 밀고 나가요"));
+            t.items.Add(GI("gs_meteor", "유성 낙하", GachaGrade.Top, "mage_skill1", fire, "하늘에서 불덩이가 떨어져요"));
+            t.items.Add(GI("gs_holy_light", "치유의 빛", GachaGrade.Top, "priest_skill1", holy, "모두를 한 번에 회복해요"));
+
+            t.items.Add(GI("gs_sword_release", "성검 해방", GachaGrade.Myth, "knight_skill2", holy, "성검의 힘을 풀어내요"));
+            t.items.Add(GI("gs_star_judgment", "별의 심판", GachaGrade.Myth, "mage_skill2", new Color(0.6f, 0.6f, 1f), "별빛이 적을 내리쳐요"));
+            return t;
+        }
+
+        static GachaItem GI(string id, string name, GachaGrade grade, string iconId, Color color, string desc)
+        {
+            return new GachaItem { id = id, displayName = name, grade = grade, iconId = iconId, iconColor = color, description = desc };
         }
 
         static HeroData Hero(string id, string name, HeroRole role, Color color, float size,
