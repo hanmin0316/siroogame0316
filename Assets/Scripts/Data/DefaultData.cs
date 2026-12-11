@@ -34,6 +34,7 @@ namespace IdleGacha.Data
             config.raid = CreateRaid();
             config.shop = CreateShop();
             config.equipment = CreateEquipment();
+            config.gacha = CreateGacha();
 
             return config;
         }
@@ -353,6 +354,63 @@ namespace IdleGacha.Data
             d.monsters.Add(b);
             d.boss = boss;
             return d;
+        }
+
+        /// <summary>
+        /// 무기 소환: 1회 300 다이아, 10회 2,700 다이아. SSR 1.5% / SR 18.5% / R 80%,
+        /// 51번째부터 SSR 확률 +5%p씩, 70번째 SSR 확정 (기획안의 무기 소환 표).
+        /// 무기 20종 (SSR 4, SR 8, R 8). 그림은 장비 창 아이콘을 빌려 써요.
+        /// </summary>
+        public static GachaTable CreateGacha()
+        {
+            var t = ScriptableObject.CreateInstance<GachaTable>();
+            t.name = "GachaTable";
+            t.bannerName = "무기 소환";
+            t.bannerText = "전설(SSR) 무기 4종을 노려 보세요!\n가지고만 있어도 파티 전체가 강해져요";
+
+            t.rarities.Add(new GachaRarityInfo { rarity = GachaRarity.R, label = "R", color = new Color(0.55f, 0.72f, 0.85f),
+                attackPercent = 2f, hpPercent = 1f, bonusPerExtraStar = 0.5f, overflowMaterial = 1 });
+            t.rarities.Add(new GachaRarityInfo { rarity = GachaRarity.SR, label = "SR", color = new Color(0.66f, 0.45f, 0.95f),
+                attackPercent = 5f, hpPercent = 2.5f, bonusPerExtraStar = 0.5f, overflowMaterial = 5 });
+            t.rarities.Add(new GachaRarityInfo { rarity = GachaRarity.SSR, label = "SSR", color = new Color(1f, 0.78f, 0.2f),
+                attackPercent = 15f, hpPercent = 7.5f, bonusPerExtraStar = 0.5f, overflowMaterial = 20 });
+
+            var steel = new Color(0.78f, 0.82f, 0.9f);
+            var wood = new Color(0.7f, 0.5f, 0.3f);
+            var holy = new Color(1f, 0.9f, 0.5f);
+            var arcane = new Color(0.55f, 0.6f, 1f);
+
+            // SSR 4종 (영웅마다 하나씩)
+            t.weapons.Add(GW("gw_dawn_blade", "여명의 성검", GachaRarity.SSR, "knight_weapon1", holy, "새벽빛이 깃든 전설의 검"));
+            t.weapons.Add(GW("gw_starlight_staff", "별빛 대지팡이", GachaRarity.SSR, "mage_weapon1", arcane, "별을 불러내는 지팡이"));
+            t.weapons.Add(GW("gw_sky_bow", "천공의 활", GachaRarity.SSR, "archer_weapon1", new Color(0.5f, 0.85f, 1f), "구름 위까지 닿는 활"));
+            t.weapons.Add(GW("gw_grail_scepter", "성배의 홀", GachaRarity.SSR, "priest_weapon2", holy, "모든 상처를 감싸는 빛"));
+
+            // SR 8종
+            t.weapons.Add(GW("gw_dragon_sword", "용비늘 검", GachaRarity.SR, "knight_weapon1", new Color(0.9f, 0.4f, 0.3f), "용의 비늘로 벼린 검"));
+            t.weapons.Add(GW("gw_captain_shield", "기사단장의 방패", GachaRarity.SR, "knight_weapon2", steel, "무너지지 않는 방패"));
+            t.weapons.Add(GW("gw_flame_staff", "화염 지팡이", GachaRarity.SR, "mage_weapon1", new Color(1f, 0.5f, 0.3f), "끝에서 불꽃이 피어요"));
+            t.weapons.Add(GW("gw_frost_hat", "서리 마법모자", GachaRarity.SR, "mage_weapon2", new Color(0.6f, 0.9f, 1f), "주문이 얼음처럼 날카로워져요"));
+            t.weapons.Add(GW("gw_wind_bow", "바람의 활", GachaRarity.SR, "archer_weapon1", new Color(0.5f, 0.9f, 0.6f), "바람을 타고 날아가는 화살"));
+            t.weapons.Add(GW("gw_eagle_quiver", "독수리 화살통", GachaRarity.SR, "archer_weapon2", wood, "화살이 떨어지지 않아요"));
+            t.weapons.Add(GW("gw_blessed_mace", "축복의 철퇴", GachaRarity.SR, "priest_weapon1", holy, "때릴수록 힘이 나요"));
+            t.weapons.Add(GW("gw_saint_scepter", "성자의 홀", GachaRarity.SR, "priest_weapon2", new Color(0.95f, 0.95f, 1f), "은은한 빛을 내는 홀"));
+
+            // R 8종
+            t.weapons.Add(GW("gw_trainee_sword", "견습 검", GachaRarity.R, "knight_weapon1", steel, "처음 잡아 보는 검"));
+            t.weapons.Add(GW("gw_wood_shield", "나무 방패", GachaRarity.R, "knight_weapon2", wood, "가볍고 튼튼해요"));
+            t.weapons.Add(GW("gw_trainee_staff", "견습 지팡이", GachaRarity.R, "mage_weapon1", wood, "마법 학교 지급품"));
+            t.weapons.Add(GW("gw_cloth_hat", "천 모자", GachaRarity.R, "mage_weapon2", arcane, "그래도 마법사 모자"));
+            t.weapons.Add(GW("gw_hunter_bow", "사냥꾼 활", GachaRarity.R, "archer_weapon1", wood, "숲에서 쓰던 활"));
+            t.weapons.Add(GW("gw_leather_quiver", "가죽 화살통", GachaRarity.R, "archer_weapon2", wood, "화살 스무 개가 들어가요"));
+            t.weapons.Add(GW("gw_wood_mace", "나무 철퇴", GachaRarity.R, "priest_weapon1", wood, "생각보다 아파요"));
+            t.weapons.Add(GW("gw_trainee_scepter", "견습 홀", GachaRarity.R, "priest_weapon2", holy, "기도할 때 들어요"));
+            return t;
+        }
+
+        static GachaWeapon GW(string id, string name, GachaRarity rarity, string iconId, Color color, string desc)
+        {
+            return new GachaWeapon { id = id, displayName = name, rarity = rarity, iconId = iconId, iconColor = color, description = desc };
         }
 
         static HeroData Hero(string id, string name, HeroRole role, Color color, float size,

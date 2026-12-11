@@ -15,6 +15,7 @@ namespace IdleGacha.EditorTools
         const string RaidFolder = "Assets/Resources/Data/Raid";
         const string ShopFolder = "Assets/Resources/Data/Shop";
         const string EquipmentFolder = "Assets/Resources/Data/Equipment";
+        const string GachaFolder = "Assets/Resources/Data/Gacha";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -68,6 +69,10 @@ namespace IdleGacha.EditorTools
             // 장비 창: Data/Equipment 폴더에 꾸미기·장비·스킬 목록을 저장
             EnsureFolder(DataFolder, "Equipment");
             Write(config.equipment, EquipmentFolder);
+
+            // 무기 소환: Data/Gacha 폴더에 가격·확률·무기 목록을 저장
+            EnsureFolder(DataFolder, "Gacha");
+            Write(config.gacha, GachaFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -246,6 +251,34 @@ namespace IdleGacha.EditorTools
             if (!PlayingGame(out var game)) return;
             game.Equipment.ResetForTesting();
             game.UI.Toast("꾸미기·장비·스킬을 처음 상태로 되돌렸어요", Color.white);
+        }
+
+        // ---------- 테스트 소환 ----------
+
+        const string GachaMenu = "IdleGacha/테스트 소환/";
+
+        [MenuItem(GachaMenu + "다이아 +3000 (10회 소환 한 번)", false, 0)]
+        static void GachaAddDiamonds()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.AddDiamonds(3000);
+            game.UI.Toast("테스트: 다이아 +3000", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "천장 직전으로 (다음 소환 SSR 확정)", false, 20)]
+        static void GachaNearPity()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Gacha.SetPityForTesting(game.Config.gacha.rules.hardPity - 1);
+            game.UI.Toast("테스트: 다음 소환은 SSR 확정이에요", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "무기 도감·천장 초기화", false, 21)]
+        static void GachaReset()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Gacha.ResetForTesting();
+            game.UI.Toast("소환 무기와 천장 횟수를 처음 상태로 되돌렸어요", Color.white);
         }
 
         static bool PlayingGame(out GameManager game)

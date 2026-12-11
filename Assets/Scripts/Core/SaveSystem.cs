@@ -58,6 +58,11 @@ namespace IdleGacha.Core
         public List<ItemCount> gearLevels = new List<ItemCount>();     // 장비 id 별 강화 레벨
         public List<ItemCount> skillLevels = new List<ItemCount>();    // 스킬 id 별 레벨 (0 = 아직 안 배움)
 
+        // 무기 소환
+        public int gachaPity;                                           // SSR 없이 소환한 횟수 (천장 카운트)
+        public long gachaTotalPulls;                                    // 지금까지 소환한 횟수
+        public List<ItemCount> gachaWeapons = new List<ItemCount>();    // 무기 id 별 별(★) 개수 (0 = 아직 없음)
+
         public static string GetString(List<StringPair> list, string key)
         {
             foreach (var e in list) if (e.key == key) return e.value;
@@ -136,6 +141,8 @@ namespace IdleGacha.Core
                 if (data.gearLevels == null) data.gearLevels = new List<ItemCount>();
                 if (data.skillLevels == null) data.skillLevels = new List<ItemCount>();
                 if (data.unlocks == null) data.unlocks = new List<string>();
+                if (data.gachaWeapons == null) data.gachaWeapons = new List<ItemCount>();
+                if (data.gachaPity < 0) data.gachaPity = 0;
                 return data;
             }
             catch (Exception e)
