@@ -30,6 +30,63 @@ namespace IdleGacha.Core
             { "abyss_lord", Theme.Hex(0x1F1E2F) },
         };
 
+        /// <summary>배경마다 떠다니는 빛 알갱이(반짝이·불씨·반딧불) 모양.</summary>
+        struct MoteStyle
+        {
+            public Color colorA, colorB;  // 알갱이마다 둘 사이에서 골라요
+            public int count;
+            public Vector2 velocity;      // 초당 이동 (y 가 + 면 위로 떠올라요)
+            public float wander;          // 옆으로 흔들리는 정도
+            public float minSize, maxSize;
+            public float twinkle;         // 깜빡이는 빠르기 (0 이면 은은하게)
+            public float flicker;         // 배경 밝기가 일렁이는 정도 (불빛·횃불 느낌)
+
+            public MoteStyle(Color a, Color b, int count, Vector2 velocity, float wander, float minSize, float maxSize, float twinkle, float flicker)
+            {
+                colorA = a; colorB = b; this.count = count; this.velocity = velocity; this.wander = wander;
+                this.minSize = minSize; this.maxSize = maxSize; this.twinkle = twinkle; this.flicker = flicker;
+            }
+        }
+
+        static readonly Dictionary<string, MoteStyle> MoteStyles = new Dictionary<string, MoteStyle>
+        {
+            // 사냥터: 꽃가루가 바람에 살랑
+            { FieldId, new MoteStyle(new Color(1f, 1f, 0.9f), new Color(1f, 0.95f, 0.6f), 10, new Vector2(0.25f, 0.05f), 0.35f, 0.08f, 0.14f, 0f, 0f) },
+            // 경험치 동굴: 하늘색·보라 수정 반짝이
+            { "exp_cave", new MoteStyle(new Color(0.55f, 0.95f, 1f), new Color(0.85f, 0.6f, 1f), 22, new Vector2(0f, 0.18f), 0.25f, 0.1f, 0.22f, 2.5f, 0.03f) },
+            // 강철 광산: 등불 빛을 받은 먼지가 천천히 내려앉음
+            { "steel_mine", new MoteStyle(new Color(1f, 0.85f, 0.55f), new Color(1f, 0.7f, 0.35f), 18, new Vector2(0.05f, -0.12f), 0.3f, 0.06f, 0.13f, 0.8f, 0.05f) },
+            // 영혼의 숲: 초록 반딧불이가 이리저리
+            { "spirit_forest", new MoteStyle(new Color(0.6f, 1f, 0.6f), new Color(0.5f, 1f, 0.85f), 18, new Vector2(0f, 0.1f), 0.9f, 0.1f, 0.2f, 1.6f, 0.02f) },
+            // 대장간 유적: 불씨가 빠르게 솟아오르고 용암 빛이 일렁
+            { "forge_ruins", new MoteStyle(new Color(1f, 0.75f, 0.25f), new Color(1f, 0.4f, 0.12f), 26, new Vector2(0.1f, 0.9f), 0.45f, 0.06f, 0.14f, 3f, 0.08f) },
+            // 지혜의 탑: 보라·파랑 마법 가루가 천천히 떠오름
+            { "wisdom_tower", new MoteStyle(new Color(0.7f, 0.75f, 1f), new Color(0.9f, 0.6f, 1f), 20, new Vector2(0f, 0.25f), 0.4f, 0.08f, 0.18f, 2f, 0.03f) },
+            // 수정 보물고: 여러 빛깔 보석 반짝임
+            { "diamond_vault", new MoteStyle(new Color(0.6f, 0.95f, 1f), new Color(1f, 0.65f, 0.95f), 24, new Vector2(0f, 0.12f), 0.2f, 0.08f, 0.22f, 3.5f, 0.03f) },
+            // 황금 금고: 금빛 반짝임
+            { "gold_vault", new MoteStyle(new Color(1f, 0.9f, 0.45f), new Color(1f, 0.75f, 0.25f), 24, new Vector2(0f, 0.15f), 0.2f, 0.08f, 0.2f, 3f, 0.05f) },
+            // 레이드 심연의 군주: 보랏빛 기운이 피어오르고 어둡게 맥동
+            { "abyss_lord", new MoteStyle(new Color(0.75f, 0.4f, 1f), new Color(0.45f, 0.25f, 0.9f), 24, new Vector2(0f, 0.45f), 0.5f, 0.1f, 0.26f, 1.2f, 0.07f) },
+        };
+
+        // 화면에 보이는 전투 영역 (위쪽 바 아래 ~ 배경 그림 아래 끝)
+        const float AreaLeft = -5.8f, AreaRight = 5.8f, AreaBottom = -3.2f, AreaTop = 7.4f;
+        const float BgY = 2.2f;
+        static readonly Vector3 BgScale = new Vector3(15f, 10.8f, 1f);
+
+        class Mote
+        {
+            public SpriteRenderer sr;
+            public Vector2 pos;
+            public float size, phase, speedScale;
+            public Color color;
+        }
+
+        readonly List<Mote> motes = new List<Mote>();
+        MoteStyle style;
+        static Sprite glow;
+
         GameManager game;
         SpriteRenderer bg;
         SpriteRenderer floor;
@@ -47,8 +104,8 @@ namespace IdleGacha.Core
             bg = new GameObject("Background").AddComponent<SpriteRenderer>();
             bg.sortingOrder = -1000;
             bg.transform.SetParent(transform, false);
-            bg.transform.position = new Vector3(0f, 2.2f, 0f);
-            bg.transform.localScale = new Vector3(15f, 10.8f, 1f);
+            bg.transform.position = new Vector3(0f, BgY, 0f);
+            bg.transform.localScale = BgScale;
 
             // 무기 강화 영역을 닫으면 아래가 더 보여서, 배경 아래로 바닥을 이어 붙여요
             floor = new GameObject("FloorBelow").AddComponent<SpriteRenderer>();
@@ -64,11 +121,110 @@ namespace IdleGacha.Core
 
         void LateUpdate()
         {
-            if (bg == null || game == null || game.Battle == null) return;
-            var content = game.Battle.Content;
-            if (ReferenceEquals(content, shownContent)) return;
-            shownContent = content;
-            Show(IdFor(content));
+            if (bg == null || game == null) return;
+            if (game.Battle != null)
+            {
+                var content = game.Battle.Content;
+                if (!ReferenceEquals(content, shownContent))
+                {
+                    shownContent = content;
+                    Show(IdFor(content));
+                }
+            }
+            Animate();
+        }
+
+        /// <summary>
+        /// 배경을 살짝 움직여요. 2배속이어도 같은 빠르기로 움직이도록 실제 시간(unscaled)을 써요.
+        ///  - 좌우로 천천히 흔들리고(카메라가 숨 쉬듯) 아주 조금 커졌다 작아져요. 그림이 넉넉해서 가장자리는 안 보여요.
+        ///  - 배경마다 정한 만큼 밝기가 일렁여요 (횃불·용암 느낌).
+        ///  - 빛 알갱이가 떠다녀요. 캐릭터보다 뒤에 그려서 가리지 않아요.
+        /// </summary>
+        void Animate()
+        {
+            float t = Time.unscaledTime;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+
+            float sway = Mathf.Sin(t * 0.21f) * 0.35f + Mathf.Sin(t * 0.083f + 1.3f) * 0.2f;
+            float breathe = 1.015f + Mathf.Sin(t * 0.37f) * 0.012f;
+            bg.transform.position = new Vector3(sway, BgY + Mathf.Sin(t * 0.29f) * 0.05f, 0f);
+            bg.transform.localScale = new Vector3(BgScale.x * breathe, BgScale.y * breathe, 1f);
+
+            float light = 1f - style.flicker * (0.5f + 0.5f * (Mathf.PerlinNoise(t * 2.2f, 0.37f) * 0.7f + Mathf.Sin(t * 0.9f) * 0.3f));
+            bg.color = new Color(light, light, light, 1f);
+
+            foreach (var m in motes)
+            {
+                m.pos += style.velocity * (m.speedScale * dt);
+                float wx = (Mathf.PerlinNoise(m.phase, t * 0.35f) - 0.5f) * 2f * style.wander;
+                float wy = (Mathf.PerlinNoise(t * 0.35f, m.phase) - 0.5f) * style.wander;
+                m.pos += new Vector2(wx, wy) * dt;
+
+                if (m.pos.y > AreaTop) m.pos = new Vector2(Random.Range(AreaLeft, AreaRight), AreaBottom);
+                else if (m.pos.y < AreaBottom) m.pos = new Vector2(Random.Range(AreaLeft, AreaRight), AreaTop);
+                if (m.pos.x > AreaRight) m.pos.x = AreaLeft;
+                else if (m.pos.x < AreaLeft) m.pos.x = AreaRight;
+
+                float alpha = style.twinkle > 0f
+                    ? 0.25f + 0.75f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(t * style.twinkle * m.speedScale + m.phase), 2f)
+                    : 0.75f;
+                // 위쪽 바와 아래 끝 근처에서는 흐려져서 갑자기 나타나거나 사라지지 않게
+                float edge = Mathf.Clamp01((m.pos.y - AreaBottom) / 1.2f) * Mathf.Clamp01((AreaTop - m.pos.y) / 1.2f);
+                var c = m.color;
+                c.a = alpha * edge * 0.85f;
+                m.sr.color = c;
+                m.sr.transform.position = new Vector3(m.pos.x, m.pos.y, 0f);
+                m.sr.transform.localScale = Vector3.one * (m.size * (0.85f + 0.3f * alpha));
+            }
+        }
+
+        void ResetMotes(string id)
+        {
+            style = MoteStyles.TryGetValue(id, out var st) ? st : MoteStyles[FieldId];
+            if (glow == null) glow = BuildGlow(32);
+
+            while (motes.Count < style.count)
+            {
+                var sr = new GameObject("Mote").AddComponent<SpriteRenderer>();
+                sr.sprite = glow;
+                sr.sortingOrder = -999; // 배경 바로 위, 캐릭터(100 이상) 뒤
+                sr.transform.SetParent(transform, false);
+                motes.Add(new Mote { sr = sr });
+            }
+            for (int i = 0; i < motes.Count; i++)
+            {
+                var m = motes[i];
+                bool on = i < style.count;
+                m.sr.gameObject.SetActive(on);
+                if (!on) continue;
+                m.pos = new Vector2(Random.Range(AreaLeft, AreaRight), Random.Range(AreaBottom, AreaTop));
+                m.size = Random.Range(style.minSize, style.maxSize);
+                m.phase = Random.Range(0f, 100f);
+                m.speedScale = Random.Range(0.6f, 1.4f);
+                m.color = Color.Lerp(style.colorA, style.colorB, Random.value);
+            }
+        }
+
+        /// <summary>가운데가 밝고 가장자리로 부드럽게 사라지는 동그란 빛 (크기 1칸).</summary>
+        static Sprite BuildGlow(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[size * size];
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r)) / r;
+                float core = Mathf.Clamp01(1f - d * 2.2f);          // 또렷한 가운데
+                float halo = Mathf.Pow(Mathf.Clamp01(1f - d), 2.5f); // 은은한 번짐
+                float a = Mathf.Clamp01(core + halo * 0.6f);
+                byte w = (byte)(255 * Mathf.Clamp01(0.75f + core));
+                px[y * size + x] = new Color32(w, w, w, (byte)(255 * a));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
         }
 
         string IdFor(IBattleContent content)
@@ -91,6 +247,7 @@ namespace IdleGacha.Core
             shownId = id;
             bg.sprite = art;
             floor.color = FloorColors.TryGetValue(id, out var c) ? c : FloorColors[FieldId];
+            ResetMotes(id);
         }
     }
 }
