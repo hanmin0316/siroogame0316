@@ -308,7 +308,9 @@ namespace IdleGacha.UI
                     var icon = IconImage(frame, skill.id, skill.iconColor);
                     if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.45f); // 안 배운 스킬은 흐리게
                 }
-                Badge(frame, level > 0 ? "Lv." + level : "미습득");
+                // 뽑은 스킬을 끼웠으면 그 스킬의 레벨 (뽑으면 바로 Lv.1)
+                if (gachaSkill != null) Badge(frame, "Lv." + game.Gacha.ItemLevel(gachaSkill));
+                else Badge(frame, level > 0 ? "Lv." + level : "미습득");
             }
             UIFactory.Label(UIFactory.Rect("Name", slot, Vector2.zero, new Vector2(1, 0.34f), new Vector2(-10, 0), new Vector2(10, 0)),
                 gachaSkill != null ? gachaSkill.displayName : skill != null ? skill.displayName : "", 22, TextAnchor.UpperCenter, Ink);
@@ -492,12 +494,24 @@ namespace IdleGacha.UI
         {
             var h = Hero;
             var list = eq.Table.AllItemsFor(h.id);
-            var scroll = ScrollList(content, list.Count, GearRowHeight);
+            var setLines = SetSummary(h.id);
+            int top = setLines != null ? 1 : 0; // 맨 위 한 줄은 세트 효과 요약
+            var scroll = ScrollList(content, list.Count + top, GearRowHeight);
+            if (setLines != null)
+            {
+                var setRow = UIFactory.Rect("Sets", scroll, new Vector2(0, 1), new Vector2(1, 1),
+                    new Vector2(0, -GearRowHeight + 4), new Vector2(0, -4));
+                UIFactory.RoundPanel(setRow, Theme.Parchment);
+                var setText = UIFactory.Label(UIFactory.Rect("Text", setRow, Vector2.zero, Vector2.one, new Vector2(20, 4), new Vector2(-20, -4)),
+                    setLines, 22, TextAnchor.MiddleLeft, Ink);
+                setText.supportRichText = true;
+            }
             for (int i = 0; i < list.Count; i++)
             {
                 var item = list[i];
+                int y = i + top;
                 var row = UIFactory.Rect("Row" + i, scroll, new Vector2(0, 1), new Vector2(1, 1),
-                    new Vector2(0, -(i + 1) * GearRowHeight + 4), new Vector2(0, -i * GearRowHeight - 4));
+                    new Vector2(0, -(y + 1) * GearRowHeight + 4), new Vector2(0, -y * GearRowHeight - 4));
                 UIFactory.RoundPanel(row, Theme.ParchmentDeep);
                 RowIcon(row, item.id, item.iconColor);
 
@@ -509,10 +523,12 @@ namespace IdleGacha.UI
                 UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.5f), new Vector2(0.47f, 1), new Vector2(110, 0), new Vector2(0, -4)),
                     "[" + slotName + "] " + (gachaItem != null ? gachaItem.displayName : item.displayName) + "  +" + level, 28, TextAnchor.MiddleLeft, Ink);
                 EquipButton(row, item.id, item.displayName, false, item.acceptType, gachaItem);
+                string statText = "강화 " + StatLine(level * item.attackPercentPerLevel, level * item.hpPercentPerLevel);
+                statText += gachaItem != null
+                    ? "\n<color=#7a4fb0>장착 " + GachaEffectLine(gachaItem) + SetTag(gachaItem) + "</color>"
+                    : "\n<color=#8a7a6a>강화할 때마다 " + StatLine(item.attackPercentPerLevel, item.hpPercentPerLevel) + "</color>";
                 var stat = UIFactory.Label(UIFactory.Rect("Stat", row, new Vector2(0, 0.04f), new Vector2(0.47f, 0.52f), new Vector2(110, 0), Vector2.zero),
-                    StatLine(level * item.attackPercentPerLevel, level * item.hpPercentPerLevel)
-                    + "\n<color=#8a7a6a>강화할 때마다 " + StatLine(item.attackPercentPerLevel, item.hpPercentPerLevel) + "</color>",
-                    20, TextAnchor.MiddleLeft, InkSoft);
+                    statText, 20, TextAnchor.MiddleLeft, InkSoft);
                 stat.supportRichText = true;
 
                 var btnRect = UIFactory.Rect("Upgrade", row, new Vector2(0.64f, 0.08f), new Vector2(1, 0.92f), Vector2.zero, new Vector2(-10, 0));
@@ -549,7 +565,12 @@ namespace IdleGacha.UI
                 if (level == 0) icon.color = new Color(1f, 1f, 1f, 0.5f);
 
                 var gachaSkill = game.Gacha.Equipped(skill.id);
-                if (gachaSkill != null) ReplaceRowIcon(row, gachaSkill);
+                if (gachaSkill != null)
+                {
+                    ReplaceRowIcon(row, gachaSkill);
+                    GachaSkillRow(row, skill, gachaSkill);
+                    continue;
+                }
                 UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.47f, 1), new Vector2(170, 0), new Vector2(0, -8)),
                     skill.displayName + "  " + (level > 0 ? "Lv." + level + " / " + skill.maxLevel : "(미습득)"), 30, TextAnchor.MiddleLeft, Ink);
                 UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.47f, 0.62f), new Vector2(170, 0), Vector2.zero),
@@ -571,6 +592,87 @@ namespace IdleGacha.UI
                 text.supportRichText = true;
                 if (level >= skill.maxLevel) button.interactable = false;
             }
+        }
+
+        /// <summary>뽑은 스킬을 낀 스킬 줄: 그 스킬의 레벨·장착 효과, 골드 + 스킬북으로 레벨업.</summary>
+        void GachaSkillRow(RectTransform row, SkillData slot, GachaItem item)
+        {
+            var gacha = game.Gacha;
+            var t = gacha.TableOf(item);
+            int level = gacha.ItemLevel(item);
+            int max = t != null ? t.maxItemLevel : 1;
+            string grade = t != null ? t.Info(item.grade).label : "";
+            UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.62f), new Vector2(0.47f, 1), new Vector2(170, 0), new Vector2(0, -8)),
+                item.displayName + "  Lv." + level + " / " + max, 30, TextAnchor.MiddleLeft, Ink);
+            UIFactory.Label(UIFactory.Rect("Desc", row, new Vector2(0, 0.34f), new Vector2(0.47f, 0.62f), new Vector2(170, 0), Vector2.zero),
+                grade + " " + new string('★', gacha.Stars(item)) + " · 뽑은 스킬", 22, TextAnchor.MiddleLeft, InkSoft);
+            EquipButton(row, slot.id, slot.displayName, true, GachaEquipType.Any, item);
+
+            string effect = GachaEffectLine(item);
+            if (level < max)
+            {
+                int stars = gacha.Stars(item);
+                double factorNow = gacha.LevelFactor(t, item);
+                double factorNext = 1.0 + level * t.bonusPerItemLevel;
+                double scale = factorNow > 0 ? factorNext / factorNow : 1.0;
+                effect += "  →  " + StatLine(gacha.EquipAttackPercent(t, item, stars) * scale, gacha.EquipHpPercent(t, item, stars) * scale);
+            }
+            var effectText = UIFactory.Label(UIFactory.Rect("Effect", row, new Vector2(0, 0.06f), new Vector2(0.47f, 0.34f), new Vector2(170, 0), Vector2.zero),
+                "<color=#d2552a>" + effect + "</color>", 22, TextAnchor.MiddleLeft, Ink);
+            effectText.supportRichText = true;
+
+            var btnRect = UIFactory.Rect("Upgrade", row, new Vector2(0.64f, 0.2f), new Vector2(1, 0.8f), Vector2.zero, new Vector2(-12, 0));
+            string label = level >= max
+                ? "최대 레벨"
+                : "레벨업\n<size=22>스킬북 " + gacha.LevelUpBooks(item) + " · " + NumberFormat.Short(gacha.LevelUpGold(item)) + " 골드</size>";
+            var button = UIFactory.CreateButton(btnRect, label, 32, gacha.CheckLevelUp(item) == null ? Ready : Locked,
+                () => gacha.LevelUp(item), out var text);
+            text.supportRichText = true;
+            if (level >= max) button.interactable = false;
+        }
+
+        /// <summary>소환 아이템의 지금 장착 효과 (별·레벨 반영).</summary>
+        string GachaEffectLine(GachaItem item)
+        {
+            var t = game.Gacha.TableOf(item);
+            if (t == null) return "효과 없음";
+            int stars = game.Gacha.Stars(item);
+            return StatLine(game.Gacha.EquipAttackPercent(t, item, stars), game.Gacha.EquipHpPercent(t, item, stars));
+        }
+
+        /// <summary>장비 줄 뒤에 붙는 세트 표시. 예: " · 화룡 세트 2/5".</summary>
+        string SetTag(GachaItem item)
+        {
+            var t = game.Gacha.TableOf(item);
+            var set = t != null ? t.SetOf(item) : null;
+            if (set == null) return "";
+            return " · " + set.displayName + " 세트 " + game.Gacha.SetPiecesEquipped(t, set) + "/" + GachaManager.SetSize(t, set);
+        }
+
+        /// <summary>장비 탭 맨 위 세트 효과 요약. 소환 장비를 하나도 안 꼈으면 null.</summary>
+        string SetSummary(string heroId)
+        {
+            var t = game.Gacha.TableForSlot(false);
+            if (t == null || t.sets == null || t.sets.Count == 0) return null;
+            var parts = new List<string>();
+            foreach (var set in t.sets)
+            {
+                if (set == null || set.heroId != heroId) continue;
+                int pieces = game.Gacha.SetPiecesEquipped(t, set);
+                if (pieces <= 0) continue;
+                GachaManager.SetBonus(t, set, pieces, out double atk, out double hp);
+                parts.Add("<b>" + set.displayName + " 세트 " + pieces + "/" + GachaManager.SetSize(t, set) + "</b>  "
+                    + (atk > 0 || hp > 0 ? "<color=#d2552a>" + StatLine(atk, hp) + "</color>" : "<color=#8a7a6a>2개부터 효과</color>"));
+            }
+            if (parts.Count == 0)
+            {
+                string example = "";
+                foreach (var set in t.sets)
+                    if (set != null && set.heroId == heroId && set.grade == GachaGrade.Top) example = " (예: 최상급 = " + set.displayName + " 세트)";
+                return "<b>세트 효과</b>  같은 등급 장비" + example + "를 2개 이상 끼우면\n공격력·체력이 올라요. 등급이 높을수록 효과가 커요";
+            }
+            if (parts.Count > 2) parts.RemoveRange(2, parts.Count - 2); // 두 줄까지만
+            return string.Join("\n", parts);
         }
 
         // ---------- 소환 장비·스킬 장착 ----------
@@ -681,7 +783,8 @@ namespace IdleGacha.UI
             GachaIcon(pic, item);
             int stars = game.Gacha.Stars(item);
             string grade = table != null ? table.Info(item.grade).label : "";
-            string tag = selected ? "장착 중" : elsewhere ? "다른 칸" : new string('★', stars);
+            int itemLevel = game.Gacha.ItemLevel(item);
+            string tag = selected ? "장착 중" : elsewhere ? "다른 칸" : itemLevel > 0 ? "Lv." + itemLevel + " ★" + stars : new string('★', stars);
             var label = UIFactory.Label(UIFactory.Rect("Name", cell, Vector2.zero, new Vector2(1, 0.34f), new Vector2(4, 4), new Vector2(-4, 0)),
                 "<size=18>" + grade + " " + tag + "</size>\n" + item.displayName, 19, TextAnchor.MiddleCenter, Ink);
             label.supportRichText = true;

@@ -528,6 +528,24 @@ namespace IdleGacha.Data
                 new[] { 5f, 10f, 20f, 40f, 100f }, new[] { 5f, 10f, 20f, 40f, 100f },   // 장착 효과 (공격력, 체력 %)
                 new[] { 1, 2, 5, 10, 30 }, "breakthrough_ore");
             AddClassItems(t, "eq", GachaEquipNames);
+
+            // 세트: 시트의 한 줄(같은 직업·같은 등급)이 하나의 테마
+            string[][] setNames =
+            {
+                new[] { "견습 기사", "강철 기사", "기사단", "화룡", "성광" },          // 기사
+                new[] { "견습 마법사", "비전 학도", "푸른 현자", "대마도사", "성운" },  // 마법사
+                new[] { "사냥꾼", "레인저", "그림자 매", "불사조", "천공" },            // 궁수
+                new[] { "수련자", "사제", "대사제", "대주교", "천상" },                 // 성직자
+            };
+            for (int h = 0; h < GachaHeroes.Length; h++)
+                for (int g = 0; g < setNames[h].Length; g++)
+                    t.sets.Add(new GachaSet { heroId = GachaHeroes[h], grade = (GachaGrade)g, displayName = setNames[h][g] });
+            t.setTiers.Add(new GachaSetTier { pieces = 2, attackPercent = 3f });
+            t.setTiers.Add(new GachaSetTier { pieces = 3, hpPercent = 5f });
+            t.setTiers.Add(new GachaSetTier { pieces = 4, attackPercent = 8f });
+            t.setTiers.Add(new GachaSetTier { pieces = 5, attackPercent = 10f, hpPercent = 10f });
+            float[] setScale = { 1f, 2f, 4f, 8f, 12f };
+            for (int g = 0; g < t.grades.Count; g++) t.grades[g].setMultiplier = setScale[g];
             return t;
         }
 
@@ -543,6 +561,14 @@ namespace IdleGacha.Data
                 new[] { 10f, 20f, 40f, 75f, 150f }, new[] { 0f, 5f, 10f, 20f, 50f },    // 장착 효과 (공격력, 체력 %)
                 new[] { 1, 2, 5, 10, 30 }, "skill_book");
             AddClassItems(t, "sk", GachaSkillNames);
+
+            // 뽑은 스킬은 Lv.1 로 바로 쓰고, 골드 + 스킬북으로 Lv.10 까지 올려요
+            t.maxItemLevel = 10;
+            t.bonusPerItemLevel = 0.2f;
+            t.levelMaterialId = "skill_book";
+            int[] books = { 1, 2, 3, 5, 8 };
+            double[] gold = { 500, 1000, 2000, 4000, 8000 };
+            for (int g = 0; g < t.grades.Count; g++) { t.grades[g].levelBooks = books[g]; t.grades[g].levelGold = gold[g]; }
             return t;
         }
 
