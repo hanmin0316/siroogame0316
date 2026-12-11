@@ -262,9 +262,10 @@ namespace IdleGacha.UI
                 var skills = skillT != null ? skillT.ItemsOf(hid, grade) : new List<GachaItem>();
 
                 var info = (equipT ?? skillT).Info(grade);
+                var set = equipT != null && equips.Count > 0 ? equipT.SetOf(equips[0]) : null;
                 var label = UIFactory.Label(UIFactory.Rect("Grade" + g, body, new Vector2(0, yMin), new Vector2(labelEnd, yMax), Vector2.zero, Vector2.zero),
                     "<color=#" + ColorUtility.ToHtmlStringRGB(info.color) + ">●</color> " + info.label
-                    + "\n<size=20>장비 " + equips.Count + " · 스킬 " + skills.Count + "</size>", 24, TextAnchor.MiddleLeft, Color.white);
+                    + "\n<size=20>" + (set != null ? set.displayName + " 세트" : "장비 " + equips.Count + " · 스킬 " + skills.Count) + "</size>", 24, TextAnchor.MiddleLeft, Color.white);
                 label.supportRichText = true;
 
                 SheetRow(body, equipT, equips, 5, labelEnd, equipEnd, yMin, yMax);
@@ -297,7 +298,10 @@ namespace IdleGacha.UI
             for (int i = 0; i < items.Count && i < columns; i++)
             {
                 var item = items[i];
-                var cell = UIFactory.Rect(item.id, body, new Vector2(xMin + i * w, yMin), new Vector2(xMin + (i + 1) * w, yMax), new Vector2(3, 3), new Vector2(-3, -3));
+                // 칸(자리) 안에 정사각형 아이콘. AspectRatioFitter 의 FitInParent 는 '부모' 크기에 맞추기 때문에
+                // 자리용 RectTransform 을 따로 두고 그 안에 넣어야 해요 (안 그러면 아이콘이 표 전체를 덮어요)
+                var place = UIFactory.Rect(item.id, body, new Vector2(xMin + i * w, yMin), new Vector2(xMin + (i + 1) * w, yMax), new Vector2(3, 3), new Vector2(-3, -3));
+                var cell = UIFactory.Stretch("Icon", place);
                 var fitter = cell.gameObject.AddComponent<AspectRatioFitter>();
                 fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
                 fitter.aspectRatio = 1f;
@@ -398,7 +402,16 @@ namespace IdleGacha.UI
             string type = w.equipType != GachaEquipType.Any ? " · " + GachaEquipTypes.Name(w.equipType) : "";
             string head = "[" + t.Info(w.grade).label + type + "] " + w.displayName + (stars > 0 ? "  " + StarText(t, stars) : "  (미보유)");
             string where = gacha.SlotOf(w) != null ? "  · 장착 중" : "";
-            game.UI.Toast(head + "\n보유 " + owned + "  ·  장착 " + equip + where, Color.white);
+            int level = gacha.ItemLevel(w);
+            if (level > 0) head += "  Lv." + level;
+            var set = t.SetOf(w);
+            string setLine = "";
+            if (set != null)
+            {
+                var lines = GachaManager.SetTierLines(t, set, gacha.SetPiecesEquipped(t, set));
+                setLine = "\n" + set.displayName + " 세트: " + string.Join("  ", lines.ConvertAll(x => x.Substring(2)));
+            }
+            game.UI.Toast(head + "\n보유 " + owned + "  ·  장착 " + equip + where + setLine, Color.white);
         }
 
         static string StatText(double atk, double hp)

@@ -84,6 +84,34 @@ namespace IdleGacha.Data
                     config.equipment.items.AddRange(missingSlots);
                 }
 
+                // 스킬 레벨·장비 세트가 생기기 전에 만든 소환 에셋이면 그 숫자만 기본값에서 채워요
+                if (!needGachaSkill && config.gachaSkill.maxItemLevel <= 0)
+                {
+                    config = Instantiate(config);
+                    config.gachaSkill = Instantiate(config.gachaSkill);
+                    var d = DefaultData.CreateSkillGacha();
+                    config.gachaSkill.maxItemLevel = d.maxItemLevel;
+                    config.gachaSkill.bonusPerItemLevel = d.bonusPerItemLevel;
+                    config.gachaSkill.levelMaterialId = d.levelMaterialId;
+                    foreach (var g in config.gachaSkill.grades)
+                    {
+                        if (g == null) continue;
+                        var dg = d.Info(g.grade);
+                        g.levelBooks = dg.levelBooks;
+                        g.levelGold = dg.levelGold;
+                    }
+                }
+                if (!needGachaEquipment && (config.gachaEquipment.sets == null || config.gachaEquipment.sets.Count == 0))
+                {
+                    config = Instantiate(config);
+                    config.gachaEquipment = Instantiate(config.gachaEquipment);
+                    var d = DefaultData.CreateEquipmentGacha();
+                    config.gachaEquipment.sets = d.sets;
+                    config.gachaEquipment.setTiers = d.setTiers;
+                    foreach (var g in config.gachaEquipment.grades)
+                        if (g != null) g.setMultiplier = d.Info(g.grade).setMultiplier;
+                }
+
                 if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움

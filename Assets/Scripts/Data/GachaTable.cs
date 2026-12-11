@@ -70,6 +70,34 @@ namespace IdleGacha.Data
         public float bonusPerExtraStar = 0.5f;
         [Tooltip("별이 다 찬 뒤 또 뽑으면 받는 재료 개수")]
         [Min(0)] public int overflowMaterial = 1;
+
+        [Header("레벨업 (스킬 소환만): 스킬북 = levelBooks x 지금 레벨, 골드 = levelGold x 1.6^(레벨-1)")]
+        [Min(0)] public int levelBooks = 1;
+        [Min(0)] public double levelGold = 500;
+
+        [Tooltip("세트 효과 배율 (세트 단계 효과 x 이 숫자)")]
+        public float setMultiplier = 1f;
+    }
+
+    /// <summary>세트 단계 하나: 같은 세트를 pieces 개 이상 끼우면 공격력·체력 +% (등급의 setMultiplier 를 곱해요).</summary>
+    [Serializable]
+    public class GachaSetTier
+    {
+        [Min(2)] public int pieces = 2;
+        public float attackPercent;
+        public float hpPercent;
+    }
+
+    /// <summary>
+    /// 장비 세트: 같은 직업·같은 등급 줄(시트의 한 줄)이 하나의 테마 세트예요 (예: 기사 최상급 = 화룡 세트).
+    /// 장비 창에 그 세트 장비를 여러 개 끼우면 세트 효과가 붙어요.
+    /// </summary>
+    [Serializable]
+    public class GachaSet
+    {
+        public string heroId = "knight";
+        public GachaGrade grade = GachaGrade.Low;
+        public string displayName = "세트";
     }
 
     /// <summary>
@@ -98,6 +126,17 @@ namespace IdleGacha.Data
         [Tooltip("별이 다 찬 뒤 받는 재료 id")]
         public string overflowMaterialId = "breakthrough_ore";
 
+        [Header("레벨 (스킬 소환): 뽑으면 Lv.1, 골드와 스킬북으로 올려요. 0 이면 레벨 없음")]
+        [Min(0)] public int maxItemLevel;
+        [Tooltip("레벨이 하나 오를 때마다 장착 효과가 Lv.1 효과의 몇 배만큼 더 커지는지 (0.2 = 20%)")]
+        public float bonusPerItemLevel = 0.2f;
+        [Tooltip("레벨업 재료 id")]
+        public string levelMaterialId = "skill_book";
+
+        [Header("세트 (장비 소환)")]
+        public List<GachaSet> sets = new List<GachaSet>();
+        public List<GachaSetTier> setTiers = new List<GachaSetTier>();
+
         public List<GachaGradeInfo> grades = new List<GachaGradeInfo>();
         public List<GachaItem> items = new List<GachaItem>();
 
@@ -112,6 +151,14 @@ namespace IdleGacha.Data
                 if (hasRate && CountOf((GachaGrade)g) == 0) return false;
             }
             return true;
+        }
+
+        /// <summary>아이템이 속한 세트 (같은 직업·같은 등급). 없으면 null.</summary>
+        public GachaSet SetOf(GachaItem item)
+        {
+            if (item == null || sets == null) return null;
+            foreach (var s in sets) if (s != null && s.heroId == item.heroId && s.grade == item.grade) return s;
+            return null;
         }
 
         public GachaGradeInfo Info(GachaGrade grade)
