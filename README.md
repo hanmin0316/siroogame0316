@@ -218,6 +218,7 @@ Assets/Scripts
 지금 들어 있는 몬스터·보스 그림은 포캉이님이 주신 일러스트에서 하나씩 잘라 배경을 지운 거예요. 모두 왼쪽(파티 쪽)을 보도록 맞췄어요.
 | `Art/Monsters` | `_generic` | 전용 그림이 없는 몬스터가 쓰는 공용 그림. 몬스터 색으로 물들여요 (밝은 회색으로 그리면 좋아요) | 256 x 256 |
 | `Art/Background` | `field` | 사냥터 배경 | 1024 x 1024 |
+| `Art/Background` | `exp_cave` `steel_mine` `spirit_forest` `forge_ruins` `wisdom_tower` `diamond_vault` `gold_vault` `abyss_lord` | 요일 던전(월~금)·주말 던전(토·일)·레이드 배경 (던전·레이드 id 와 같은 이름). 그 컨텐츠에 들어가면 자동으로 바뀌고, 없으면 사냥터 배경을 써요. 가로:세로 21.1:15.2 장면을 1024 x 1024 로 늘려 저장 (위쪽 바부터 아래 탭까지 채우고, 캐릭터는 아래쪽 넓은 바닥에 서요). 배경은 천천히 흔들리고, 배경마다 반짝이·불씨·반딧불 같은 빛 알갱이가 떠다녀요 (`BattleBackground` 의 MoteStyles 에서 색·개수·속도를 바꿀 수 있어요) | 1024 x 1024 |
 | `Art/Costumes/{영웅}` | `knight_01` ~ `knight_16` (priest, archer, mage 도 같은 식) | 장비 창 **의상**. 전투 캐릭터 그림으로도 써요. 영웅 그림과 같은 캔버스(발끝이 위에서 454px) | 256 x 512 |
 | `Art/Icons` | `knight_weapon1` `knight_weapon2` `knight_gear1` `knight_gear2` `knight_skill1` `knight_skill2` (다른 영웅도 같은 식) | 장비 창 무기·장비·스킬 아이콘 (장비·스킬 id 와 같은 이름) | 128 x 128 |
 | `Art/Portraits` | `knight` `priest` `mage` `archer` | (선택) 장비 창 가운데 큰 일러스트. **넣으면 의상 그림 대신 이걸 보여 줘요.** 지금은 비어 있어요 | 512 x 1024 등 |
