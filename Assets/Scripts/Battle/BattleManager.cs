@@ -17,14 +17,16 @@ namespace IdleGacha.Battle
         // 화면 배치 (세로 화면 기준, 월드 좌표)
         static readonly Vector2[] HeroSlots =
         {
-            new Vector2(-2.0f, 1.6f),  // 주인공 (앞줄)
-            new Vector2(-3.6f, 3.4f),
-            new Vector2(-3.8f, 1.0f),
-            new Vector2(-3.6f, -1.2f),
+            // 배경 그림의 넓은 바닥(계단·제단 앞) 위에 서도록 y -2.5 ~ 0.4 사이에 배치해요.
+            // 아래 강화 영역(약 y -3.0 아래)을 열어도 가려지지 않아요.
+            new Vector2(-1.9f, -1.0f),  // 주인공 (앞줄)
+            new Vector2(-3.4f, 0.4f),
+            new Vector2(-4.0f, -1.1f),
+            new Vector2(-3.4f, -2.5f),
         };
         const float MonsterSpawnX = 4.8f;
-        const float FieldTop = 4.2f;
-        const float FieldBottom = -1.8f;
+        const float FieldTop = 0.4f;
+        const float FieldBottom = -2.5f;
 
         public bool IsRunning { get; private set; }
         public IBattleContent Content { get; private set; }
@@ -87,7 +89,7 @@ namespace IdleGacha.Battle
         {
             if (index < HeroSlots.Length) return HeroSlots[index];
             // 영웅이 4명보다 많아지면 뒤쪽에 추가 배치
-            return new Vector2(-4.6f, FieldBottom + (index - HeroSlots.Length) * 1.5f);
+            return new Vector2(-4.6f, FieldBottom + (index - HeroSlots.Length) * 1.0f);
         }
 
         /// <summary>무기 강화 + 장비·스킬(장비 창)에 맞춰 영웅마다 능력치를 다시 계산합니다.</summary>

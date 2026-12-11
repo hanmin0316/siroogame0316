@@ -10,7 +10,8 @@ namespace IdleGacha.Core
     ///   요일·주말 던전: Resources/Art/Background/{던전 id}.png  (예: exp_cave.png, gold_vault.png)
     ///   레이드:    Resources/Art/Background/{레이드 id}.png    (예: abyss_lord.png)
     /// 그림이 없으면 사냥 배경을 그대로 써요.
-    /// 그림은 가로:세로 = 15:10.8 비율 장면을 1024x1024 로 늘려 저장해요 (화면에서 다시 원래 비율로 보여요).
+    /// 그림은 가로:세로 = 21.1:15.2 비율 장면을 1024x1024 로 늘려 저장해요 (화면에서 다시 원래 비율로 보여요).
+    /// 위쪽 바 아래부터 아래 탭 위까지(강화 영역을 닫았을 때도) 꽉 채워요. 캐릭터가 서는 바닥은 y -2.5 ~ 0.4 쯤이에요.
     /// </summary>
     public class BattleBackground : MonoBehaviour
     {
@@ -71,9 +72,9 @@ namespace IdleGacha.Core
         };
 
         // 화면에 보이는 전투 영역 (위쪽 바 아래 ~ 배경 그림 아래 끝)
-        const float AreaLeft = -5.8f, AreaRight = 5.8f, AreaBottom = -3.2f, AreaTop = 7.4f;
-        const float BgY = 2.2f;
-        static readonly Vector3 BgScale = new Vector3(15f, 10.8f, 1f);
+        const float AreaLeft = -5.8f, AreaRight = 5.8f, AreaBottom = -7.4f, AreaTop = 7.4f;
+        const float BgY = 0f;
+        static readonly Vector3 BgScale = new Vector3(21.1f, 15.2f, 1f);
 
         class Mote
         {
@@ -100,20 +101,20 @@ namespace IdleGacha.Core
             var art = ArtLibrary.Background();
             if (art == null) return false;
 
-            // 위쪽 바(약 y 7.4) 아래부터 아래 패널(약 y -3.0) 위까지 채워요. 가로는 넓은 화면도 덮도록 넉넉하게.
+            // 위쪽 바(약 y 7.4) 아래부터 아래 탭(강화 영역을 닫으면 약 y -7.5) 위까지 채워요. 가로는 넓은 화면도 덮도록 넉넉하게.
             bg = new GameObject("Background").AddComponent<SpriteRenderer>();
             bg.sortingOrder = -1000;
             bg.transform.SetParent(transform, false);
             bg.transform.position = new Vector3(0f, BgY, 0f);
             bg.transform.localScale = BgScale;
 
-            // 무기 강화 영역을 닫으면 아래가 더 보여서, 배경 아래로 바닥을 이어 붙여요
+            // 혹시 아주 긴 화면에서 배경 아래 끝이 보이면 빈칸 대신 바닥 색이 보이도록
             floor = new GameObject("FloorBelow").AddComponent<SpriteRenderer>();
             floor.sprite = SpriteFactory.Square;
             floor.sortingOrder = -1001;
             floor.transform.SetParent(transform, false);
-            floor.transform.position = new Vector3(0f, -6.35f, 0f);
-            floor.transform.localScale = new Vector3(15f, 6.5f, 1f);
+            floor.transform.position = new Vector3(0f, -9.5f, 0f);
+            floor.transform.localScale = new Vector3(25f, 4f, 1f);
 
             Show(FieldId);
             return true;
