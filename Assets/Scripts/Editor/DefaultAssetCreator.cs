@@ -15,6 +15,7 @@ namespace IdleGacha.EditorTools
         const string RaidFolder = "Assets/Resources/Data/Raid";
         const string ShopFolder = "Assets/Resources/Data/Shop";
         const string EquipmentFolder = "Assets/Resources/Data/Equipment";
+        const string GachaFolder = "Assets/Resources/Data/Gacha";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -68,6 +69,11 @@ namespace IdleGacha.EditorTools
             // 장비 창: Data/Equipment 폴더에 꾸미기·장비·스킬 목록을 저장
             EnsureFolder(DataFolder, "Equipment");
             Write(config.equipment, EquipmentFolder);
+
+            // 장비·스킬 소환: Data/Gacha 폴더에 가격·레벨별 확률·아이템 목록을 저장
+            EnsureFolder(DataFolder, "Gacha");
+            Write(config.gachaEquipment, GachaFolder);
+            Write(config.gachaSkill, GachaFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -246,6 +252,50 @@ namespace IdleGacha.EditorTools
             if (!PlayingGame(out var game)) return;
             game.Equipment.ResetForTesting();
             game.UI.Toast("꾸미기·장비·스킬을 처음 상태로 되돌렸어요", Color.white);
+        }
+
+        // ---------- 테스트 소환 ----------
+
+        const string GachaMenu = "IdleGacha/테스트 소환/";
+
+        [MenuItem(GachaMenu + "다이아 +5000", false, 0)]
+        static void GachaAddDiamonds()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.AddDiamonds(5000);
+            game.UI.Toast("테스트: 다이아 +5000", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "소환 레벨 +1 (장비·스킬 둘 다)", false, 20)]
+        static void GachaLevelUp()
+        {
+            if (!PlayingGame(out var game)) return;
+            foreach (var t in game.Gacha.Banners) game.Gacha.SetLevelForTesting(t, game.Gacha.Level(t) + 1);
+            game.UI.Toast("테스트: 소환 레벨 +1", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "신화 천장 직전으로 (다음 소환 신화 확정)", false, 21)]
+        static void GachaNearPity()
+        {
+            if (!PlayingGame(out var game)) return;
+            foreach (var t in game.Gacha.Banners) game.Gacha.SetPityForTesting(t, t.rules.mythPity - 1);
+            game.UI.Toast("테스트: 다음 소환은 신화 확정이에요", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "모든 장비·스킬 하나씩 받기 (장착 시험)", false, 22)]
+        static void GachaGrantAll()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Gacha.GrantAllForTesting();
+            game.UI.Toast("테스트: 모든 직업의 장비·스킬을 하나씩 받았어요", Color.white);
+        }
+
+        [MenuItem(GachaMenu + "소환 레벨·도감·천장·장착 초기화", false, 40)]
+        static void GachaReset()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Gacha.ResetForTesting();
+            game.UI.Toast("소환 레벨, 도감, 천장, 장착을 처음 상태로 되돌렸어요", Color.white);
         }
 
         static bool PlayingGame(out GameManager game)

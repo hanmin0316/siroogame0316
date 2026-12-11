@@ -27,6 +27,10 @@ namespace IdleGacha.Data
         public ShopTable shop;
         [Tooltip("장비 창: 꾸미기·장비·스킬 (비어 있으면 코드 기본값을 씁니다)")]
         public EquipmentTable equipment;
+        [Tooltip("장비 소환: 가격·레벨별 확률·천장·장비 목록 (비어 있으면 코드 기본값을 씁니다)")]
+        public GachaTable gachaEquipment;
+        [Tooltip("스킬 소환: 가격·레벨별 확률·천장·스킬 목록 (비어 있으면 코드 기본값을 씁니다)")]
+        public GachaTable gachaSkill;
 
         [Header("전투 배속")]
         [Tooltip("배속 버튼을 켰을 때 전투 속도 (2 = 2배속). 사냥·던전·레이드 모두에 적용돼요")]
@@ -58,9 +62,11 @@ namespace IdleGacha.Data
                 bool needRaid = config.raid == null || !config.raid.IsValid();
                 bool needShop = config.shop == null || !config.shop.IsValid();
                 bool needEquipment = config.equipment == null || !config.equipment.IsValid();
+                bool needGachaEquipment = config.gachaEquipment == null || !config.gachaEquipment.IsValid();
+                bool needGachaSkill = config.gachaSkill == null || !config.gachaSkill.IsValid();
                 // 2배속 이용권이 생기기 전에 만든 상점 에셋이면 이용권 상품만 덧붙여요
                 bool needSpeedProduct = !needShop && config.shop.UnlockProduct(ShopTable.BattleSpeedUnlockId) == null;
-                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment)
+                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
                     if (needDaily) config.dailyDungeons = DefaultData.CreateDailyDungeons();
@@ -68,6 +74,8 @@ namespace IdleGacha.Data
                     if (needRaid) config.raid = DefaultData.CreateRaid();
                     if (needShop) config.shop = DefaultData.CreateShop();
                     if (needEquipment) config.equipment = DefaultData.CreateEquipment();
+                    if (needGachaEquipment) config.gachaEquipment = DefaultData.CreateEquipmentGacha();
+                    if (needGachaSkill) config.gachaSkill = DefaultData.CreateSkillGacha();
                     if (needSpeedProduct)
                     {
                         config.shop = Instantiate(config.shop);

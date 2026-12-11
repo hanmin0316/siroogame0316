@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace IdleGacha.Data
+{
+    /// <summary>
+    /// 소환으로 얻는 직업별 아이템(장비 또는 스킬) 하나. 가지고만 있어도 그 직업 영웅이 강해져요 (보유 효과).
+    /// 같은 아이템을 또 뽑으면 별(★)이 올라 보유 효과가 커지고, 별이 다 차면 재료로 바뀌어요.
+    /// 그림: Resources/Art/Icons/{id}.png 가 있으면 그걸, 없으면 {iconId}.png 를 써요.
+    /// </summary>
+    [Serializable]
+    public class GachaItem
+    {
+        [Tooltip("저장 데이터에 쓰는 id. 다른 아이템과 겹치지 않게")]
+        public string id = "gi_item";
+        [Tooltip("이 아이템의 직업 (영웅 id: knight, mage, archer, priest). 보유 효과는 그 영웅에게만 붙어요")]
+        public string heroId = "knight";
+        public string displayName = "아이템";
+        public GachaGrade grade = GachaGrade.Low;
+        [Tooltip("이 아이템 전용 그림이 없을 때 빌려 쓸 아이콘 이름 (Art/Icons)")]
+        public string iconId = "";
+        [Tooltip("아이콘 그림도 없을 때 쓰는 동그라미 색")]
+        public Color iconColor = Color.white;
+        public string description = "";
+    }
+
+    /// <summary>등급 하나의 이름·색·보유 효과·중복 처리.</summary>
+    [Serializable]
+    public class GachaGradeInfo
+    {
+        public GachaGrade grade = GachaGrade.Low;
+        public string label = "하급";
+        public Color color = Color.gray;
+        [Tooltip("★1 일 때 그 직업 영웅 공격력 +%")]
+        public float attackPercent = 1f;
+        [Tooltip("★1 일 때 그 직업 영웅 체력 +%")]
+        public float hpPercent = 0.5f;
+        [Tooltip("★1 일 때 장착하면 그 직업 영웅 공격력 +% (보유 효과에 더해져요)")]
+        public float equipAttackPercent = 5f;
+        [Tooltip("★1 일 때 장착하면 그 직업 영웅 체력 +%")]
+        public float equipHpPercent = 5f;
+        [Tooltip("별이 하나 오를 때마다 보유 효과가 ★1 효과의 몇 배만큼 더 커지는지 (0.5 = 50%)")]
+        public float bonusPerExtraStar = 0.5f;
+        [Tooltip("별이 다 찬 뒤 또 뽑으면 받는 재료 개수")]
+        [Min(0)] public int overflowMaterial = 1;
+    }
+
+    /// <summary>
+    /// 소환 하나(장비 소환, 스킬 소환)의 데이터: 가격, 레벨별 확률·천장, 등급별 효과, 뽑을 수 있는 아이템 목록.
+    /// 확률표는 이 데이터에서 바로 계산해서 화면에 보여 주기 때문에, 공개된 확률과 실제 확률이 항상 같아요.
+    /// </summary>
+    [CreateAssetMenu(fileName = "GachaTable", menuName = "IdleGacha/Gacha Table")]
+    public class GachaTable : ScriptableObject
+    {
+        [Tooltip("저장 데이터에 쓰는 소환 id (equipment, skill …)")]
+        public string id = "equipment";
+        public string bannerName = "장비 소환";
+        [Tooltip("아이템을 부르는 말 (장비, 스킬)")]
+        public string itemWord = "장비";
+        [TextArea] public string bannerText = "";
+
+        [Header("가격 (다이아)")]
+        [Min(0)] public long singleCost = 50;
+        [Min(0)] public long tenCost = 450;
+
+        [Header("소환 레벨별 확률 (%) · 천장")]
+        public GachaRules rules = new GachaRules();
+
+        [Header("별 (중복)")]
+        [Range(1, 10)] public int maxStars = 5;
+        [Tooltip("별이 다 찬 뒤 받는 재료 id")]
+        public string overflowMaterialId = "breakthrough_ore";
+
+        public List<GachaGradeInfo> grades = new List<GachaGradeInfo>();
+        public List<GachaItem> items = new List<GachaItem>();
+
+        public bool IsValid()
+        {
+            if (items == null || items.Count == 0 || rules == null || rules.levels == null || rules.levels.Count == 0) return false;
+            // 확률이 있는 등급에는 아이템이 하나는 있어야 뽑을 수 있어요
+            for (int g = 0; g < GachaRules.GradeCount; g++)
+            {
+                bool hasRate = false;
+                for (int lv = 1; lv <= rules.MaxLevel; lv++) if (rules.Rate(lv, (GachaGrade)g) > 0) hasRate = true;
+                if (hasRate && CountOf((GachaGrade)g) == 0) return false;
+            }
+            return true;
+        }
+
+        public GachaGradeInfo Info(GachaGrade grade)
+        {
+            if (grades != null)
+                foreach (var info in grades) if (info != null && info.grade == grade) return info;
+            return new GachaGradeInfo { grade = grade, label = grade.ToString() };
+        }
+
+        public GachaItem Item(string itemId)
+        {
+            foreach (var w in items) if (w != null && w.id == itemId) return w;
+            return null;
+        }
+
+        /// <summary>한 직업의 한 등급 아이템 (시트 순서).</summary>
+        public List<GachaItem> ItemsOf(string heroId, GachaGrade grade)
+        {
+            var list = new List<GachaItem>();
+            foreach (var w in items) if (w != null && w.heroId == heroId && w.grade == grade) list.Add(w);
+            return list;
+        }
+
+        public List<GachaItem> ItemsOf(GachaGrade grade)
+        {
+            var list = new List<GachaItem>();
+            foreach (var w in items) if (w != null && w.grade == grade) list.Add(w);
+            return list;
+        }
+
+        public int CountOf(GachaGrade grade)
+        {
+            int n = 0;
+            foreach (var w in items) if (w != null && w.grade == grade) n++;
+            return n;
+        }
+    }
+}

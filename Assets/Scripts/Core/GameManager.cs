@@ -26,6 +26,7 @@ namespace IdleGacha.Core
         public RaidManager Raid { get; private set; }
         public ShopManager Shop { get; private set; }
         public EquipmentManager Equipment { get; private set; }
+        public GachaManager Gacha { get; private set; }
         public AudioManager Audio { get; private set; }
 
         /// <summary>지금 기본 사냥이 아닌 던전(요일/주말/레이드)을 도는 중인지.</summary>
@@ -60,6 +61,7 @@ namespace IdleGacha.Core
             Raid = new RaidManager(this);
             Shop = new ShopManager(this);
             Equipment = new EquipmentManager(this);
+            Gacha = new GachaManager(this);
             ApplyBattleSpeed();
 
             SetupCamera();
@@ -254,6 +256,7 @@ namespace IdleGacha.Core
         {
             SaveSystem.Delete();
             Save = new SaveData();
+            Gacha.RecalculateBonus();
             ApplyBattleSpeed();
             Battle.RefreshPartyStats();
             Battle.RefreshAppearance();
