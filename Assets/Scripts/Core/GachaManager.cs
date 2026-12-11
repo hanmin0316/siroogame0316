@@ -229,10 +229,9 @@ namespace IdleGacha.Core
                 }
             foreach (var pair in Save.gachaEquipped)
             {
-                var item = FindItem(pair.value);
+                var item = Equipped(pair.key);
                 if (item == null) continue;
                 int stars = Stars(item);
-                if (stars <= 0) continue;
                 var t = TableOf(item);
                 Add(item.heroId, EquipAttackPercent(t, item, stars), EquipHpPercent(t, item, stars));
             }
@@ -253,18 +252,34 @@ namespace IdleGacha.Core
         public GachaItem Equipped(string slotId)
         {
             var item = FindItem(SaveData.GetString(Save.gachaEquipped, slotId));
-            return item != null && Stars(item) > 0 ? item : null;
+            // 종류가 안 맞으면(칸 종류가 바뀌기 전에 낀 것) 안 낀 걸로 봐요
+            return item != null && Stars(item) > 0 && Fits(SlotType(slotId), item) ? item : null;
+        }
+
+        /// <summary>장비 창 칸이 받는 소환 장비 종류 (장비 창 데이터에서). 모르는 칸이면 Any.</summary>
+        public GachaEquipType SlotType(string slotId)
+        {
+            var table = game.Config.equipment;
+            if (table != null)
+                foreach (var item in table.items) if (item != null && item.id == slotId) return item.acceptType;
+            return GachaEquipType.Any;
         }
 
         /// <summary>그 칸에 장착할 수 있는 소환 (장비 칸이면 장비 소환, 스킬 칸이면 스킬 소환).</summary>
         public GachaTable TableForSlot(bool skillSlot) => skillSlot ? game.Config.gachaSkill : game.Config.gachaEquipment;
 
-        /// <summary>그 영웅이 가진 소환 아이템 (등급 높은 순).</summary>
-        public List<GachaItem> OwnedItems(GachaTable t, string heroId)
+        /// <summary>장비 칸이 받는 종류에 맞는지 (Any 칸은 아무 장비나, 종류가 없는 아이템은 아무 칸에나).</summary>
+        public static bool Fits(GachaEquipType slotType, GachaItem item)
+        {
+            return slotType == GachaEquipType.Any || item.equipType == GachaEquipType.Any || item.equipType == slotType;
+        }
+
+        /// <summary>그 영웅이 가진 소환 아이템 중 그 칸 종류에 맞는 것 (등급 높은 순).</summary>
+        public List<GachaItem> OwnedItems(GachaTable t, string heroId, GachaEquipType slotType = GachaEquipType.Any)
         {
             var list = new List<GachaItem>();
             if (t == null) return list;
-            foreach (var w in t.items) if (w != null && w.heroId == heroId && Stars(w) > 0) list.Add(w);
+            foreach (var w in t.items) if (w != null && w.heroId == heroId && Stars(w) > 0 && Fits(slotType, w)) list.Add(w);
             list.Sort((a, b) => b.grade != a.grade ? b.grade.CompareTo(a.grade) : Stars(b).CompareTo(Stars(a)));
             return list;
         }
@@ -278,12 +293,13 @@ namespace IdleGacha.Core
         }
 
         /// <summary>칸에 아이템을 장착해요 (null 이면 해제). 다른 칸에 있던 같은 아이템은 옮겨 와요. 실패하면 이유를, 성공하면 null.</summary>
-        public string Equip(string slotId, string heroId, bool skillSlot, GachaItem item)
+        public string Equip(string slotId, string heroId, bool skillSlot, GachaEquipType slotType, GachaItem item)
         {
             if (item != null)
             {
                 var t = TableForSlot(skillSlot);
                 if (t == null || !t.items.Contains(item)) return skillSlot ? "스킬 칸에는 스킬만 끼울 수 있어요" : "장비 칸에는 장비만 끼울 수 있어요";
+                if (!skillSlot && !Fits(slotType, item)) return GachaEquipTypes.Name(slotType) + " 칸에는 " + GachaEquipTypes.Name(slotType) + "만 끼울 수 있어요";
                 if (item.heroId != heroId) return "다른 직업의 " + Josa(t.itemWord, "이에요", "예요");
                 if (Stars(item) <= 0) return "아직 없는 " + Josa(t.itemWord, "이에요", "예요");
                 string old = SlotOf(item);

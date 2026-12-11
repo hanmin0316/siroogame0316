@@ -59,6 +59,8 @@ namespace IdleGacha.Data
         public string id = "item";
         public string heroId = "knight";
         public EquipSlot slot = EquipSlot.Weapon;
+        [Tooltip("이 칸에 낄 수 있는 소환 장비 종류 (Any 면 아무 장비나)")]
+        public GachaEquipType acceptType = GachaEquipType.Any;
         public string displayName = "장비";
         public string description = "";
         [Tooltip("아이콘 그림이 없을 때 쓰는 동그라미 색")]
