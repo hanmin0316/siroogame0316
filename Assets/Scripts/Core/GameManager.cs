@@ -285,27 +285,10 @@ namespace IdleGacha.Core
 
         void SetupBackground()
         {
-            var art = ArtLibrary.Background();
-            if (art != null)
-            {
-                // 위쪽 바(약 y 7.4) 아래부터 아래 패널(약 y -3.0) 위까지 채워요. 가로는 넓은 화면도 덮도록 넉넉하게.
-                var bg = new GameObject("Background").AddComponent<SpriteRenderer>();
-                bg.sprite = art;
-                bg.sortingOrder = -1000;
-                bg.transform.SetParent(transform, false);
-                bg.transform.position = new Vector3(0f, 2.2f, 0f);
-                bg.transform.localScale = new Vector3(15f, 10.8f, 1f);
-
-                // 무기 강화 영역을 닫으면 아래가 더 보여서, 배경 아래로 풀밭을 이어 붙여요
-                var grass = new GameObject("GrassBelow").AddComponent<SpriteRenderer>();
-                grass.sprite = SpriteFactory.Square;
-                grass.color = Theme.Hex(0x5DB35A);
-                grass.sortingOrder = -1001;
-                grass.transform.SetParent(transform, false);
-                grass.transform.position = new Vector3(0f, -6.35f, 0f);
-                grass.transform.localScale = new Vector3(15f, 6.5f, 1f);
-                return;
-            }
+            // 컨텐츠(사냥·던전·레이드)에 따라 배경 그림을 바꿔 주는 BattleBackground 를 써요
+            var bg = gameObject.AddComponent<BattleBackground>();
+            if (bg.Init(this)) return;
+            Destroy(bg);
 
             var ground = new GameObject("Ground").AddComponent<SpriteRenderer>();
             ground.sprite = SpriteFactory.Square;
