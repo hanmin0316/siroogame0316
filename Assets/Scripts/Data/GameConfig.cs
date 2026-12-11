@@ -66,6 +66,24 @@ namespace IdleGacha.Data
                 bool needGachaSkill = config.gachaSkill == null || !config.gachaSkill.IsValid();
                 // 2배속 이용권이 생기기 전에 만든 상점 에셋이면 이용권 상품만 덧붙여요
                 bool needSpeedProduct = !needShop && config.shop.UnlockProduct(ShopTable.BattleSpeedUnlockId) == null;
+                // 칸이 늘기 전에 만든 장비 에셋이면 빠진 칸만 기본값에서 덧붙여요
+                var missingSlots = new List<EquipmentItem>();
+                if (!needEquipment)
+                {
+                    foreach (var item in DefaultData.CreateEquipment().items)
+                    {
+                        bool found = false;
+                        foreach (var have in config.equipment.items) if (have != null && have.id == item.id) found = true;
+                        if (!found) missingSlots.Add(item);
+                    }
+                }
+                if (missingSlots.Count > 0)
+                {
+                    config = Instantiate(config);
+                    config.equipment = Instantiate(config.equipment);
+                    config.equipment.items.AddRange(missingSlots);
+                }
+
                 if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움

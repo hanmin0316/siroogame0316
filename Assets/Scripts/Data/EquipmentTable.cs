@@ -148,6 +148,23 @@ namespace IdleGacha.Data
             return result;
         }
 
+        /// <summary>
+        /// 그 영웅의 장비 칸 전부를 종류 순서대로 (무기, 보조, 투구, 갑옷, 장갑, 신발, 장신구).
+        /// 종류가 같으면(또는 Any 면) 원래 순서대로.
+        /// </summary>
+        public List<EquipmentItem> AllItemsFor(string heroId)
+        {
+            var result = new List<EquipmentItem>();
+            foreach (var i in items) if (i != null && i.heroId == heroId) result.Add(i);
+            int Order(EquipmentItem i) => i.acceptType == GachaEquipType.Any ? (i.slot == EquipSlot.Weapon ? 0 : 50) : (int)i.acceptType;
+            var indexed = new List<(EquipmentItem item, int index)>();
+            for (int n = 0; n < result.Count; n++) indexed.Add((result[n], n));
+            indexed.Sort((a, b) => Order(a.item) != Order(b.item) ? Order(a.item).CompareTo(Order(b.item)) : a.index.CompareTo(b.index));
+            result.Clear();
+            foreach (var e in indexed) result.Add(e.item);
+            return result;
+        }
+
         public List<SkillData> SkillsFor(string heroId)
         {
             var result = new List<SkillData>();
