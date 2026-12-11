@@ -20,6 +20,8 @@ namespace IdleGacha.Core
     ///   아이템은 직업(영웅)마다 따로예요. 효과는 그 영웅에게만 붙어요.
     ///   보유 효과 = 가진 아이템마다 ★1 효과 x (1 + (별-1) x 별 보너스)
     ///   장착 효과 = 장비 창 칸에 골라 낀 아이템만, 같은 식으로 (뽑아도 자동으로 끼지 않아요)
+    ///               스킬은 뽑으면 Lv.1, 골드 + 스킬북으로 레벨업 → 장착 효과 x (1 + (레벨-1) x 0.2)
+    ///   세트 효과 = 같은 직업·같은 등급 장비(시트 한 줄)를 여러 개 끼우면 (2·3·4·5세트)
     ///   영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 강화·스킬 레벨 %) x (1 + 소환 보유·장착 효과 %)
     /// ⚠️ 지금은 기기 안에서 뽑아요. 출시 전에는 서버에서 뽑고 기록해야 조작을 막을 수 있어요 (기획안 구현 원칙).
     /// </summary>
@@ -185,8 +187,147 @@ namespace IdleGacha.Core
 
         public double OwnedAttackPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.attackPercent * StarFactor(i, stars); }
         public double OwnedHpPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.hpPercent * StarFactor(i, stars); }
-        public double EquipAttackPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.equipAttackPercent * StarFactor(i, stars); }
-        public double EquipHpPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.equipHpPercent * StarFactor(i, stars); }
+        /// <summary>장착 효과 (별 + 레벨 반영).</summary>
+        public double EquipAttackPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.equipAttackPercent * StarFactor(i, stars) * LevelFactor(t, item); }
+        public double EquipHpPercent(GachaTable t, GachaItem item, int stars) { var i = t.Info(item.grade); return i.equipHpPercent * StarFactor(i, stars) * LevelFactor(t, item); }
+
+        // ---------- 레벨 (스킬 소환): 뽑으면 Lv.1, 골드 + 스킬북으로 올려요 ----------
+
+        /// <summary>레벨이 있는 소환인지 (스킬 소환).</summary>
+        public static bool HasLevels(GachaTable t) => t != null && t.maxItemLevel > 0;
+
+        /// <summary>아이템 레벨. 없는 아이템은 0, 가진 아이템은 최소 Lv.1. 레벨이 없는 소환이면 0.</summary>
+        public int ItemLevel(GachaItem item)
+        {
+            var t = TableOf(item);
+            if (!HasLevels(t) || Stars(item) <= 0) return 0;
+            return Mathf.Clamp((int)SaveData.Get(Save.gachaLevels, item.id), 1, t.maxItemLevel);
+        }
+
+        /// <summary>장착 효과 배율: Lv.1 = 1, 한 레벨마다 + bonusPerItemLevel.</summary>
+        public double LevelFactor(GachaTable t, GachaItem item)
+        {
+            if (!HasLevels(t)) return 1.0;
+            int level = ItemLevel(item);
+            return level <= 1 ? 1.0 : 1.0 + (level - 1) * t.bonusPerItemLevel;
+        }
+
+        /// <summary>다음 레벨로 올리는 데 드는 재료(스킬북) 개수.</summary>
+        public int LevelUpBooks(GachaItem item)
+        {
+            var t = TableOf(item);
+            return t == null ? 0 : t.Info(item.grade).levelBooks * Mathf.Max(1, ItemLevel(item));
+        }
+
+        /// <summary>다음 레벨로 올리는 데 드는 골드.</summary>
+        public double LevelUpGold(GachaItem item)
+        {
+            var t = TableOf(item);
+            return t == null ? 0 : Math.Round(t.Info(item.grade).levelGold * Math.Pow(1.6, Mathf.Max(1, ItemLevel(item)) - 1));
+        }
+
+        /// <summary>레벨업할 수 없으면 이유를, 할 수 있으면 null.</summary>
+        public string CheckLevelUp(GachaItem item)
+        {
+            var t = TableOf(item);
+            if (item == null || !HasLevels(t)) return "레벨을 올릴 수 없어요";
+            if (Stars(item) <= 0) return "아직 없는 " + Josa(t.itemWord, "이에요", "예요");
+            if (ItemLevel(item) >= t.maxItemLevel) return "이미 최대 레벨이에요";
+            if (game.GetMaterial(t.levelMaterialId) < LevelUpBooks(item))
+                return Josa(EquipmentManager.MaterialName(t.levelMaterialId), "이", "가") + " 부족해요 (금요일 던전·상점)";
+            if (Save.gold < LevelUpGold(item)) return "골드가 부족해요";
+            return null;
+        }
+
+        /// <summary>골드 + 스킬북을 써서 레벨 +1. 못 하면 토스트로 이유를 보여 주고 false.</summary>
+        public bool LevelUp(GachaItem item)
+        {
+            string reason = CheckLevelUp(item);
+            if (reason != null)
+            {
+                game.UI.Toast(reason, new Color(1f, 0.6f, 0.6f));
+                return false;
+            }
+            var t = TableOf(item);
+            int level = ItemLevel(item);
+            Save.gold -= LevelUpGold(item);
+            SaveData.Set(Save.materials, t.levelMaterialId, game.GetMaterial(t.levelMaterialId) - LevelUpBooks(item));
+            SaveData.Set(Save.gachaLevels, item.id, level + 1);
+            AudioManager.Sfx("heal_cast", 0.8f, 0f);
+            game.UI.Toast(item.displayName + " Lv." + (level + 1), Theme.Gold);
+
+            RecalculateBonus();
+            game.Battle.RefreshPartyStats();
+            game.SaveNow();
+            Changed?.Invoke();
+            game.NotifyChanged();
+            return true;
+        }
+
+        // ---------- 세트 (장비 소환): 같은 직업·같은 등급 줄을 여러 개 끼우면 ----------
+
+        /// <summary>그 세트 장비를 그 영웅 장비 창에 몇 개 끼웠는지.</summary>
+        public int SetPiecesEquipped(GachaTable t, GachaSet set)
+        {
+            if (t == null || set == null) return 0;
+            var seen = new HashSet<string>();
+            foreach (var pair in Save.gachaEquipped)
+            {
+                var item = Equipped(pair.key);
+                if (item == null || !t.items.Contains(item)) continue;
+                if (item.heroId == set.heroId && item.grade == set.grade) seen.Add(item.id);
+            }
+            return seen.Count;
+        }
+
+        /// <summary>그 세트에 속한 장비 개수 (최대로 모을 수 있는 수).</summary>
+        public static int SetSize(GachaTable t, GachaSet set) => set == null ? 0 : t.ItemsOf(set.heroId, set.grade).Count;
+
+        /// <summary>세트를 pieces 개 끼웠을 때 붙는 효과 합 (켜진 단계 모두 더해요).</summary>
+        public static void SetBonus(GachaTable t, GachaSet set, int pieces, out double attack, out double hp)
+        {
+            attack = 0; hp = 0;
+            if (t == null || set == null || t.setTiers == null) return;
+            float mult = t.Info(set.grade).setMultiplier;
+            foreach (var tier in t.setTiers)
+            {
+                if (tier == null || pieces < tier.pieces) continue;
+                attack += tier.attackPercent * mult;
+                hp += tier.hpPercent * mult;
+            }
+        }
+
+        /// <summary>세트 단계 설명 한 줄씩 (켜졌으면 앞에 ✔). 예: "2세트 공격력 +24%".</summary>
+        public static List<string> SetTierLines(GachaTable t, GachaSet set, int pieces)
+        {
+            var lines = new List<string>();
+            if (t == null || set == null || t.setTiers == null) return lines;
+            float mult = t.Info(set.grade).setMultiplier;
+            int size = SetSize(t, set);
+            foreach (var tier in t.setTiers)
+            {
+                if (tier == null || tier.pieces > size) continue; // 모을 수 없는 단계는 숨겨요
+                var sb = new System.Text.StringBuilder();
+                sb.Append(pieces >= tier.pieces ? "✔ " : "· ").Append(tier.pieces).Append("세트");
+                if (tier.attackPercent > 0) sb.Append(" 공격력 +").Append(Pct(tier.attackPercent * mult));
+                if (tier.hpPercent > 0) sb.Append(" 체력 +").Append(Pct(tier.hpPercent * mult));
+                lines.Add(sb.ToString());
+            }
+            return lines;
+        }
+
+        /// <summary>그 영웅에게 켜진 세트들 (끼운 개수가 가장 작은 단계 이상인 것).</summary>
+        public List<GachaSet> ActiveSets(string heroId)
+        {
+            var list = new List<GachaSet>();
+            var t = game.Config.gachaEquipment;
+            if (t == null || t.sets == null || t.setTiers == null) return list;
+            int min = int.MaxValue;
+            foreach (var tier in t.setTiers) if (tier != null) min = Mathf.Min(min, tier.pieces);
+            foreach (var set in t.sets)
+                if (set != null && set.heroId == heroId && SetPiecesEquipped(t, set) >= min) list.Add(set);
+            return list;
+        }
 
         readonly Dictionary<string, double> heroAttack = new Dictionary<string, double>();
         readonly Dictionary<string, double> heroHp = new Dictionary<string, double>();
@@ -235,6 +376,14 @@ namespace IdleGacha.Core
                 var t = TableOf(item);
                 Add(item.heroId, EquipAttackPercent(t, item, stars), EquipHpPercent(t, item, stars));
             }
+            var eqTable = game.Config.gachaEquipment;
+            if (eqTable != null && eqTable.sets != null)
+                foreach (var set in eqTable.sets)
+                {
+                    if (set == null) continue;
+                    SetBonus(eqTable, set, SetPiecesEquipped(eqTable, set), out double atk, out double hp);
+                    if (atk > 0 || hp > 0) Add(set.heroId, atk, hp);
+                }
         }
 
         void Add(string heroId, double atk, double hp)
@@ -395,6 +544,7 @@ namespace IdleGacha.Core
             Save.gachaPity.Clear();
             Save.gachaItems.Clear();
             Save.gachaEquipped.Clear();
+            Save.gachaLevels.Clear();
             RecalculateBonus();
             game.Battle.RefreshPartyStats();
             game.SaveNow();
