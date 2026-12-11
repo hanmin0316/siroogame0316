@@ -88,6 +88,10 @@
   - 기본 사냥: **초원 모험** (밝고 통통 튀는 곡) · 요일/주말 던전: **신비한 던전** (피리와 마림바) · 레이드: **심연의 군주** (빠르고 웅장한 곡)
   - 배속 버튼 아래 **음악 켜짐/꺼짐** 버튼으로 끄고 켤 수 있어요 (저장돼요).
   - 곡은 `Assets/Resources/Audio/BGM` 에 있고, `python3 Art_Source/Audio/make_bgm.py` 로 다시 만들 수 있어요 (numpy, ffmpeg 필요). 다른 곡으로 바꾸려면 같은 이름(hunt / dungeon / raid)으로 파일을 덮어쓰면 돼요.
+- **효과음**: 평타(칼·활·마법·회복), 맞는 소리, 치명타, 몬스터 사라짐, 그리고 **스킬 8개마다 다른 소리** 가 있어요.
+  - 스킬은 아직 능력치만 올려 주는 방식이라, 스킬 소리는 장비 창에서 **배우기·레벨업** 할 때 나요.
+  - 음악 버튼 아래 **효과음 켜짐/꺼짐** 버튼으로 따로 끄고 켤 수 있어요 (저장돼요).
+  - 소리는 `Assets/Resources/Audio/SFX` 에 있고 `python3 Art_Source/Audio/make_sfx.py` 로 다시 만들 수 있어요. 스킬 소리 파일 이름은 스킬 id 와 같아요 (예: `knight_skill1.ogg`). 새 스킬을 추가하면 같은 이름으로 파일만 넣으면 돼요.
 - 진행 상황은 자동 저장돼요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -172,7 +176,7 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악·효과음), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
 ├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), EquipmentTable(장비 창: 영웅 소개·의상·장비·스킬), GameConfig(배속 포함), DefaultData(기본값)
 ├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup

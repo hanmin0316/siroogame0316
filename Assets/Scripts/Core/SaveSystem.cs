@@ -46,6 +46,8 @@ namespace IdleGacha.Core
 
         // 배경음악 끄기 (기본은 켜짐)
         public bool musicMuted;
+        // 효과음 끄기 (기본은 켜짐)
+        public bool sfxMuted;
 
         // 상점 (하루 구매 제한, 자정 초기화)
         public string shopDate = "";              // 구매 횟수를 센 날짜 (yyyy-MM-dd)

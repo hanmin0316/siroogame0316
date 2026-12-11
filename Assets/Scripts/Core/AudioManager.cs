@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using IdleGacha.Content;
 using UnityEngine;
 
@@ -10,6 +11,10 @@ namespace IdleGacha.Core
     ///   레이드(심연의 군주) → Audio/BGM/raid
     /// 곡 파일은 Assets/Resources/Audio/BGM 에 있고, Art_Source/Audio/make_bgm.py 로 다시 만들 수 있어요.
     /// 음악 켜기/끄기는 저장돼서 껐다 켜도 유지돼요.
+    ///
+    /// 효과음도 여기서 틀어요: AudioManager.Sfx("hit"). 파일은 Assets/Resources/Audio/SFX 에 있고
+    /// Art_Source/Audio/make_sfx.py 로 다시 만들 수 있어요. 스킬 효과음은 스킬 id 와 같은 이름이에요 (예: knight_skill1).
+    /// 같은 소리가 한꺼번에 몰리면 시끄러워서, 같은 소리는 짧은 간격 안에 한 번만, 동시에 몇 개까지만 나게 해요.
     /// </summary>
     public class AudioManager : MonoBehaviour
     {
@@ -27,7 +32,20 @@ namespace IdleGacha.Core
         float fade = 1f; // 0 → 1 로 가며 이전 곡에서 새 곡으로 넘어가요
         string current;
 
+        /// <summary>효과음 기본 크기 (0~1).</summary>
+        public float sfxVolume = 0.8f;
+        const int SfxVoices = 10;          // 동시에 날 수 있는 효과음 수
+        const float SameSfxGap = 0.05f;    // 같은 효과음 사이 최소 간격 (초)
+
+        AudioSource[] sfxSources;
+        int nextSfx;
+        readonly Dictionary<string, AudioClip> sfxClips = new Dictionary<string, AudioClip>();
+        readonly Dictionary<string, float> sfxLastPlayed = new Dictionary<string, float>();
+
+        static AudioManager instance;
+
         public bool IsMusicOn => game == null || !game.Save.musicMuted;
+        public bool IsSfxOn => game == null || !game.Save.sfxMuted;
 
         public void Init(GameManager owner)
         {
@@ -49,12 +67,23 @@ namespace IdleGacha.Core
                 sources[i] = src;
             }
 
+            sfxSources = new AudioSource[SfxVoices];
+            for (int i = 0; i < SfxVoices; i++)
+            {
+                var src = gameObject.AddComponent<AudioSource>();
+                src.playOnAwake = false;
+                src.spatialBlend = 0f;
+                sfxSources[i] = src;
+            }
+            instance = this;
+
             game.Battle.WaveStarted += OnWaveStarted;
             Play(HuntTrack);
         }
 
         void OnDestroy()
         {
+            if (instance == this) instance = null;
             if (game != null && game.Battle != null) game.Battle.WaveStarted -= OnWaveStarted;
         }
 
@@ -98,6 +127,55 @@ namespace IdleGacha.Core
             game.Save.musicMuted = !on;
             game.SaveNow();
             game.NotifyChanged();
+        }
+
+        /// <summary>효과음 켜기/끄기 (저장돼요).</summary>
+        public void SetSfxOn(bool on)
+        {
+            game.Save.sfxMuted = !on;
+            game.SaveNow();
+            game.NotifyChanged();
+        }
+
+        /// <summary>
+        /// 효과음 한 번 틀기. name 은 Resources/Audio/SFX 아래 파일 이름.
+        /// volume 은 0~1 (기본 크기에 곱해져요), pitchJitter 는 소리를 조금씩 다르게 들리게 하는 높낮이 흔들림.
+        /// 파일이 없으면 조용히 넘어가요.
+        /// </summary>
+        public static void Sfx(string name, float volume = 1f, float pitchJitter = 0.05f)
+        {
+            if (instance != null) instance.PlaySfx(name, volume, pitchJitter);
+        }
+
+        public void PlaySfx(string name, float volume = 1f, float pitchJitter = 0.05f)
+        {
+            if (!IsSfxOn || sfxSources == null || string.IsNullOrEmpty(name)) return;
+            float now = Time.unscaledTime;
+            if (sfxLastPlayed.TryGetValue(name, out float last) && now - last < SameSfxGap) return;
+
+            if (!sfxClips.TryGetValue(name, out var clip))
+            {
+                clip = Resources.Load<AudioClip>("Audio/SFX/" + name);
+                sfxClips[name] = clip; // 없는 것도 기억해서 매번 찾지 않아요
+            }
+            if (clip == null) return;
+            sfxLastPlayed[name] = now;
+
+            // 비어 있는 소스를 먼저 쓰고, 다 차 있으면 가장 오래된 것부터 끊고 써요
+            AudioSource src = null;
+            for (int i = 0; i < sfxSources.Length; i++)
+            {
+                var s = sfxSources[(nextSfx + i) % sfxSources.Length];
+                if (!s.isPlaying) { src = s; break; }
+            }
+            if (src == null) src = sfxSources[nextSfx];
+            nextSfx = (System.Array.IndexOf(sfxSources, src) + 1) % sfxSources.Length;
+
+            src.Stop();
+            src.clip = clip;
+            src.volume = sfxVolume * Mathf.Clamp01(volume);
+            src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
+            src.Play();
         }
 
         void Update()

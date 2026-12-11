@@ -147,6 +147,7 @@ namespace IdleGacha.Core
             SaveData.Set(Save.materials, EquipmentTable.SkillBookId,
                 game.GetMaterial(EquipmentTable.SkillBookId) - skill.BookCost(level));
             SaveData.Set(Save.skillLevels, skill.id, level + 1);
+            AudioManager.Sfx(skill.id, 1f, 0f); // 스킬마다 다른 소리 (Resources/Audio/SFX/{스킬 id})
             game.UI.Toast(level == 0 ? skill.displayName + " 배웠어요!" : skill.displayName + " Lv." + (level + 1), Theme.Gold);
             Apply();
             return true;
