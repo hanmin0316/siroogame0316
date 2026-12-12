@@ -24,7 +24,7 @@ namespace IdleGacha.Core
         DailyDungeonTable Table => game.Config.dailyDungeons;
         SaveData Save => game.Save;
 
-        public static DateTime Now => GameClock.Now; // 기기 현지 시각 기준
+        public static DateTime Now => GameClock.Now; // 게임 기준 시각 (인터넷 시간, 한국 자정 초기화)
         public DayOfWeek Today => GameClock.Today;   // 테스트 요일이 정해져 있으면 그 요일
         public static bool IsWeekday(DayOfWeek day) => day != DayOfWeek.Saturday && day != DayOfWeek.Sunday;
 
@@ -41,8 +41,8 @@ namespace IdleGacha.Core
 
         void ResetIfNewDay()
         {
-            string today = Now.ToString("yyyy-MM-dd");
-            if (Save.dailyDungeonDate == today) return;
+            string today = GameClock.DateKey();
+            if (!GameClock.IsAfter(today, Save.dailyDungeonDate)) return; // 날짜가 앞으로 갈 때만 (시계 되돌리기 방지)
             Save.dailyDungeonDate = today;
             Save.dailyDungeonEntriesUsed = 0;
         }

@@ -35,8 +35,20 @@ namespace IdleGacha.Core
         /// <summary>골드, 무기, 스테이지 등이 바뀌면 호출 (UI 갱신용)</summary>
         public event Action Changed;
 
-        const float AutoSaveInterval = 10f;
+        // 자동 저장 간격 (5분). 소환·강화·구매·스테이지 클리어 같은 중요한 순간과
+        // 앱을 내리거나 끌 때는 이것과 상관없이 바로 저장해요.
+        const float AutoSaveInterval = 300f;
         float autoSaveTimer;
+
+        TimeSync timeSync;
+
+        // 방치 보상: 인터넷 시간을 받은 뒤에 "마지막 저장 ~ 앱을 켠(돌아온) 순간" 만큼 줘요.
+        bool offlinePending;          // 아직 계산 안 한 방치 시간이 있는지
+        long offlineSinceTicks;       // 방치 시작 시각 (마지막 저장, 게임 시각)
+        double offlineAnchorRealtime; // 앱을 켠(돌아온) 순간의 앱 실행 시간
+        double offlineActiveSeconds;  // 인터넷 시간을 받기 전에 앱을 켜 두고 논 시간 (방치 시간에서 빼요)
+
+        static double Realtime => Time.realtimeSinceStartupAsDouble;
 
         public double WeaponAttackMultiplier => Config.weapon.AttackMultiplier(Save.weaponLevel);
         public double WeaponHpMultiplier => Config.weapon.HpMultiplier(Save.weaponLevel);
@@ -56,6 +68,9 @@ namespace IdleGacha.Core
 
             Config = GameConfig.LoadOrDefault();
             Save = SaveSystem.Load();
+            GameClock.InitFromSave(Save.lastSaveUtcTicks); // 폰 시계 대신 마지막 저장 시각에서 시작 (시계 조작 방지)
+            GameClock.Synced += OnClockSynced;
+            timeSync = gameObject.AddComponent<TimeSync>(); // 인터넷에서 진짜 시각 받기
             DailyDungeon = new DailyDungeonManager(this);
             WeekendDungeon = new WeekendDungeonManager(this);
             Raid = new RaidManager(this);
@@ -82,8 +97,10 @@ namespace IdleGacha.Core
 
         void Start()
         {
-            GrantOfflineReward();
+            BeginOfflineWindow();
+            ShowPendingOfflineReward(); // 지난번에 못 받은 방치 보상이 있으면 바로 보여 줘요
             StartStage();
+            if (GameClock.IsSynced) OnClockSynced();
         }
 
         void Update()
@@ -94,14 +111,24 @@ namespace IdleGacha.Core
 
         void OnApplicationPause(bool paused)
         {
-            if (paused) SaveNow();
-            else GrantOfflineReward(); // 앱으로 돌아왔을 때도 방치 보상
+            if (paused)
+            {
+                if (offlinePending) offlineActiveSeconds += Realtime - offlineAnchorRealtime;
+                SaveNow();
+                GameClock.MarkUnsynced(); // 내려가 있는 동안 폰 시계가 바뀔 수 있으니 돌아오면 다시 받아요
+            }
+            else
+            {
+                BeginOfflineWindow(); // 앱으로 돌아왔을 때도 방치 보상
+                if (timeSync != null) timeSync.Resync();
+            }
         }
 
         void OnApplicationQuit() => SaveNow();
 
         void OnDestroy()
         {
+            GameClock.Synced -= OnClockSynced;
             if (Instance == this) Time.timeScale = 1f; // 다음 Play 나 다른 씬에 배속이 남지 않도록
         }
 
@@ -183,7 +210,10 @@ namespace IdleGacha.Core
         // ---------- 무기 강화 ----------
 
         public double UpgradeCost => Config.weapon.Cost(Save.weaponLevel);
-        public float UpgradeSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel);
+        /// <summary>이번 강화 시도의 성공 확률 (실패 보정 포함).</summary>
+        public float UpgradeSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel, Save.weaponFailStreak);
+        /// <summary>실패 보정 없는 기본 성공 확률.</summary>
+        public float UpgradeBaseSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel);
         public bool IsWeaponMaxLevel => Save.weaponLevel >= Config.weapon.maxLevel;
 
         public UpgradeResult TryUpgradeWeapon()
@@ -193,11 +223,17 @@ namespace IdleGacha.Core
             if (Save.gold < cost) return UpgradeResult.NotEnoughGold;
 
             Save.gold -= cost;
-            bool success = UnityEngine.Random.value < UpgradeSuccessRate;
+            float rate = UpgradeSuccessRate;
+            bool success = rate >= 1f || UnityEngine.Random.value < rate; // 100% 면 항상 성공
             if (success)
             {
                 Save.weaponLevel++;
+                Save.weaponFailStreak = 0; // 성공하면 실패 보정 초기화
                 Battle.RefreshPartyStats();
+            }
+            else
+            {
+                Save.weaponFailStreak++; // 실패 보정: 다음 시도 성공 확률이 올라가요
             }
             SaveNow();
             Changed?.Invoke();
@@ -237,18 +273,66 @@ namespace IdleGacha.Core
             return avg * Config.stageTable.GoldScale(Save.stage) * Config.offlineKillsPerMinute / 60.0;
         }
 
-        void GrantOfflineReward()
+        /// <summary>앱을 켜거나 돌아왔을 때: 방치 시간 계산을 예약해요 (인터넷 시간을 받으면 계산).</summary>
+        void BeginOfflineWindow()
         {
             if (Save.lastSaveUtcTicks <= 0) return;
-            double seconds = (DateTime.UtcNow - new DateTime(Save.lastSaveUtcTicks, DateTimeKind.Utc)).TotalSeconds;
+            if (!offlinePending)
+            {
+                offlineSinceTicks = Save.lastSaveUtcTicks;
+                offlineActiveSeconds = 0;
+                offlinePending = true;
+            }
+            offlineAnchorRealtime = Realtime;
+        }
+
+        /// <summary>인터넷 시간을 받았을 때: 방치 시간을 진짜 시각으로 계산해서 보상에 더해요.</summary>
+        void OnClockSynced()
+        {
+            if (!offlinePending || Save == null) return;
+            offlinePending = false;
+
+            // 앱을 켠(돌아온) 순간의 진짜 시각
+            DateTime anchorUtc = GameClock.UtcNow.AddSeconds(-(Realtime - offlineAnchorRealtime));
+            double seconds = (anchorUtc - new DateTime(offlineSinceTicks, DateTimeKind.Utc)).TotalSeconds - offlineActiveSeconds;
+            offlineActiveSeconds = 0;
+            AddOfflineTime(seconds);
+        }
+
+        /// <summary>
+        /// 방치 시간만큼 보상을 "받을 보상"에 쌓고 바로 저장해요. 보상 창을 띄운 채 앱을 꺼도
+        /// 다음에 켜면 다시 받을 수 있어요. 쌓인 시간은 모두 합쳐 최대 offlineMaxHours 까지.
+        /// </summary>
+        void AddOfflineTime(double seconds)
+        {
             if (seconds < Config.offlineMinSeconds) return;
-            seconds = Math.Min(seconds, Config.offlineMaxHours * 3600.0);
+            double room = Config.offlineMaxHours * 3600.0 - Save.pendingOfflineSeconds;
+            if (room <= 0) return;
+            seconds = Math.Min(seconds, room);
 
             double reward = Math.Floor(IdleGoldPerSecond() * seconds);
-            SaveNow(); // 같은 시간에 대해 두 번 받지 않도록 기준 시각을 지금으로
             if (reward <= 0) return;
 
-            UI.ShowOfflineReward(reward, seconds, () => AddGold(reward));
+            Save.pendingOfflineGold += reward;
+            Save.pendingOfflineSeconds += seconds;
+            SaveNow(); // 받을 보상과 기준 시각을 같이 저장 (같은 시간에 두 번 받지 않고, 꺼도 안 사라져요)
+            ShowPendingOfflineReward();
+        }
+
+        void ShowPendingOfflineReward()
+        {
+            if (Save.pendingOfflineGold <= 0) return;
+            UI.ShowOfflineReward(Save.pendingOfflineGold, Save.pendingOfflineSeconds, ClaimOfflineReward);
+        }
+
+        /// <summary>방치 보상 받기 버튼.</summary>
+        void ClaimOfflineReward()
+        {
+            double gold = Save.pendingOfflineGold;
+            Save.pendingOfflineGold = 0;
+            Save.pendingOfflineSeconds = 0;
+            AddGold(gold);
+            SaveNow();
         }
 
         /// <summary>개발용: 진행 상황 초기화.</summary>
@@ -256,6 +340,7 @@ namespace IdleGacha.Core
         {
             SaveSystem.Delete();
             Save = new SaveData();
+            offlinePending = false;
             Gacha.RecalculateBonus();
             ApplyBattleSpeed();
             Battle.RefreshPartyStats();
