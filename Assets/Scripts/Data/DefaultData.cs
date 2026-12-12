@@ -36,9 +36,22 @@ namespace IdleGacha.Data
             config.equipment = CreateEquipment();
             config.gachaEquipment = CreateEquipmentGacha();
             config.gachaSkill = CreateSkillGacha();
+            config.heroGrowth = CreateHeroGrowth();
             config.quests = CreateQuests();
 
             return config;
+        }
+
+        /// <summary>
+        /// 영웅 성장 기본값 (숫자는 HeroGrowthTable 필드 기본값). docs/GROWTH_BALANCE.md 의 시뮬레이션 기준:
+        /// 레벨 1당 +5%, 별 0개 Lv.50 까지 · 별마다 +10 (별 5개 Lv.100), 별마다 +20%,
+        /// 무기 돌파 1단계마다 무기 최대 강화 +10 · 파티 +15% (최대 20단계, N단계는 무기 +N0 필요).
+        /// </summary>
+        public static HeroGrowthTable CreateHeroGrowth()
+        {
+            var t = ScriptableObject.CreateInstance<HeroGrowthTable>();
+            t.name = "HeroGrowthTable";
+            return t;
         }
 
         /// <summary>요일 던전 5종 (월~금). 기획안의 요일별 보상 표를 따릅니다.</summary>
@@ -87,8 +100,8 @@ namespace IdleGacha.Data
 
         /// <summary>
         /// 주말 던전 2종. 토: 다이아 던전, 일: 골드 던전.
-        /// 다이아는 기획안대로 주당 소환 약 5회분(300 x 5 = 1500)까지만 받도록 한도를 둡니다.
-        /// 1단계 200개 x 3회 = 600, 10단계 약 700개 x 3회 → 한도 1500 에 걸림.
+        /// 다이아는 기획안대로 주당 소환 약 5회분(소환 1회 50 x 5 = 250)까지만 받도록 한도를 둡니다.
+        /// 1단계 50개 x 3회 = 150, 5단계부터 약 87개 x 3회 → 한도 250 에 걸림.
         /// </summary>
         public static WeekendDungeonTable CreateWeekendDungeons()
         {
@@ -97,7 +110,7 @@ namespace IdleGacha.Data
 
             // 토: 수정 보물고 - 다이아
             table.dungeons.Add(WeekendDungeon("diamond_vault", "수정 보물고", DayOfWeek.Saturday, new Color(0.55f, 0.85f, 1f),
-                WeekendRewardType.Diamond, 200, 1.15f,
+                WeekendRewardType.Diamond, 50, 1.15f,
                 Monster("crystal_imp", "수정 임프", new Color(0.60f, 0.90f, 1f), 0.6f, 35, 6, 1.0f, 1.0f, 2.2f, 0),
                 Monster("gem_golem", "보석 골렘", new Color(0.40f, 0.70f, 0.95f), 0.85f, 75, 5, 1.4f, 1.0f, 1.1f, 0),
                 Monster("vault_keeper", "보물고 수호자", new Color(0.70f, 0.95f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));

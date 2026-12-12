@@ -31,6 +31,8 @@ namespace IdleGacha.Data
         public GachaTable gachaEquipment;
         [Tooltip("스킬 소환: 가격·레벨별 확률·천장·스킬 목록 (비어 있으면 코드 기본값을 씁니다)")]
         public GachaTable gachaSkill;
+        [Tooltip("영웅 성장: 레벨업·성급·무기 돌파 (비어 있으면 코드 기본값을 씁니다)")]
+        public HeroGrowthTable heroGrowth;
         [Tooltip("출석 이벤트 + 일일/주간/월간 퀘스트 (비어 있으면 코드 기본값을 씁니다)")]
         public QuestTable quests;
 
@@ -66,6 +68,7 @@ namespace IdleGacha.Data
                 bool needEquipment = config.equipment == null || !config.equipment.IsValid();
                 bool needGachaEquipment = config.gachaEquipment == null || !config.gachaEquipment.IsValid();
                 bool needGachaSkill = config.gachaSkill == null || !config.gachaSkill.IsValid();
+                bool needHeroGrowth = config.heroGrowth == null || !config.heroGrowth.IsValid();
                 bool needQuests = config.quests == null || !config.quests.IsValid();
                 // 2배속 이용권이 생기기 전에 만든 상점 에셋이면 이용권 상품만 덧붙여요
                 bool needSpeedProduct = !needShop && config.shop.UnlockProduct(ShopTable.BattleSpeedUnlockId) == null;
@@ -86,6 +89,18 @@ namespace IdleGacha.Data
                     config = Instantiate(config);
                     config.stageTable = Instantiate(config.stageTable);
                     config.stageTable.chapters = DefaultData.CreateStageChapters();
+                }
+
+                // 예전 기본 몬스터 성장률(체력 x1.15, 공격력 x1.10)이 그대로인 스테이지 에셋이면 새 성장률로 바꿔요.
+                // 직접 바꾼 숫자는 그대로 둬요
+                if (HasOldStageGrowth(config.stageTable))
+                {
+                    config = Instantiate(config);
+                    config.stageTable = Instantiate(config.stageTable);
+                    var fresh = CreateInstance<StageTable>();
+                    config.stageTable.hpGrowth = fresh.hpGrowth;
+                    config.stageTable.attackGrowth = fresh.attackGrowth;
+                    DestroyImmediate(fresh);
                 }
 
                 if (missingSlots.Count > 0)
@@ -137,7 +152,7 @@ namespace IdleGacha.Data
                     ApplyDefaultRates(config.gachaSkill);
                 }
 
-                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill || needQuests)
+                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill || needHeroGrowth || needQuests)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
                     if (needDaily) config.dailyDungeons = DefaultData.CreateDailyDungeons();
@@ -147,6 +162,7 @@ namespace IdleGacha.Data
                     if (needEquipment) config.equipment = DefaultData.CreateEquipment();
                     if (needGachaEquipment) config.gachaEquipment = DefaultData.CreateEquipmentGacha();
                     if (needGachaSkill) config.gachaSkill = DefaultData.CreateSkillGacha();
+                    if (needHeroGrowth) config.heroGrowth = DefaultData.CreateHeroGrowth();
                     if (needQuests) config.quests = DefaultData.CreateQuests();
                     if (needSpeedProduct)
                     {
@@ -157,6 +173,12 @@ namespace IdleGacha.Data
                 return config;
             }
             return DefaultData.Create();
+        }
+
+        /// <summary>밸런스 조정 전 기본 몬스터 성장률 (스테이지마다 체력 x1.15, 공격력 x1.10).</summary>
+        static bool HasOldStageGrowth(StageTable t)
+        {
+            return t != null && Mathf.Abs(t.hpGrowth - 1.15f) < 0.0001f && Mathf.Abs(t.attackGrowth - 1.10f) < 0.0001f;
         }
 
         static bool HasOldRates(GachaTable t)

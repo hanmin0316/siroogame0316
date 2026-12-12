@@ -20,8 +20,8 @@ namespace IdleGacha.Data
         [Min(1)] public int stagesPerTier = 10;
 
         [Header("다이아 주간 한도 (유료 다이아 가치 보호)")]
-        [Tooltip("소환 1회에 드는 다이아 (가챠가 생기면 같은 값으로 맞춰 주세요)")]
-        [Min(1)] public int diamondsPerSummon = 300;
+        [Tooltip("소환 1회에 드는 다이아. 게임에서는 장비 소환 1회 가격을 먼저 써요 (소환 가격이 없을 때만 이 값)")]
+        [Min(1)] public int diamondsPerSummon = 50;
         [Tooltip("주말 던전에서 한 주(월~일)에 받을 수 있는 다이아 = 소환 몇 회분")]
         [Min(0)] public int weeklyDiamondCapSummons = 5;
 

@@ -27,6 +27,8 @@ namespace IdleGacha.Core
         public ShopManager Shop { get; private set; }
         public EquipmentManager Equipment { get; private set; }
         public GachaManager Gacha { get; private set; }
+        /// <summary>영웅 레벨업·성급·무기 돌파.</summary>
+        public HeroGrowthManager Growth { get; private set; }
         /// <summary>출석 이벤트 + 일일/주간/월간 퀘스트.</summary>
         public QuestManager Quests { get; private set; }
         public AudioManager Audio { get; private set; }
@@ -64,8 +66,13 @@ namespace IdleGacha.Core
 
         static double Realtime => Time.realtimeSinceStartupAsDouble;
 
-        public double WeaponAttackMultiplier => Config.weapon.AttackMultiplier(Save.weaponLevel);
-        public double WeaponHpMultiplier => Config.weapon.HpMultiplier(Save.weaponLevel);
+        // 무기 강화 배율 x 무기 돌파 배율 (파티 전체)
+        public double WeaponAttackMultiplier => Config.weapon.AttackMultiplier(Save.weaponLevel) * BreakthroughMultiplier;
+        public double WeaponHpMultiplier => Config.weapon.HpMultiplier(Save.weaponLevel) * BreakthroughMultiplier;
+        double BreakthroughMultiplier => Growth != null ? Growth.BreakthroughMultiplier : 1.0;
+
+        /// <summary>무기 최대 강화 단계 (기본 최대 + 돌파로 늘어난 만큼).</summary>
+        public int WeaponMaxLevel => Config.weapon.maxLevel + (Growth != null ? Growth.ExtraWeaponLevels : 0);
 
         void Awake()
         {
@@ -91,6 +98,7 @@ namespace IdleGacha.Core
             Shop = new ShopManager(this);
             Equipment = new EquipmentManager(this);
             Gacha = new GachaManager(this);
+            Growth = new HeroGrowthManager(this);
             Quests = new QuestManager(this);
             Nicknames = new LocalNicknameService(NicknameRules.Load());
             Notices = new LocalNoticeService();
@@ -278,7 +286,7 @@ namespace IdleGacha.Core
         public float UpgradeSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel, Save.weaponFailStreak);
         /// <summary>실패 보정 없는 기본 성공 확률.</summary>
         public float UpgradeBaseSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel);
-        public bool IsWeaponMaxLevel => Save.weaponLevel >= Config.weapon.maxLevel;
+        public bool IsWeaponMaxLevel => Save.weaponLevel >= WeaponMaxLevel;
 
         public UpgradeResult TryUpgradeWeapon()
         {

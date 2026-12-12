@@ -65,6 +65,7 @@ namespace IdleGacha.Data
                 Step("equip_tab", "BottomPanel/Tab1", "[장비] 를 눌러 보세요!", TutorialAction.Press, resume: true),
                 Step("equip_gear", "EquipmentPopup/Page1", "영웅마다 장비를 끼우고 강화할 수 있어요."),
                 Step("equip_skill", "EquipmentPopup/Page2", "[스킬] 에서는 스킬을 배우고 올려요.\n스킬은 전투에서 자동으로 써요."),
+                Step("equip_growth", "EquipmentPopup/Page3", "[성장] 에서는 요일 던전 재료로\n영웅 레벨업, 별 올리기, 무기 돌파를 해요."),
                 Step("equip_close", "EquipmentPopup/Close", "[닫기] 를 눌러 돌아가요.", TutorialAction.Press),
 
                 // 소환

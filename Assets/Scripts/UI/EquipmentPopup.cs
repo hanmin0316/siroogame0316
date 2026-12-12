@@ -10,12 +10,12 @@ namespace IdleGacha.UI
     /// 장비 창. 사용자가 보내 준 "캐릭터 디자인 시트" 모양을 따라요.
     ///   위: 영웅 고르기 (기사 · 성직자 · 마법사 · 궁수)
     ///   가운데 카드: 리본 제목 + 역할, 왼쪽 무기 2칸, 가운데 캐릭터, 오른쪽 장비 2칸 + 스킬 2개
-    ///   아래: 커스텀 / 장비 / 스킬 탭과 내용
+    ///   아래: 커스텀 / 장비 / 스킬 / 성장 탭과 내용 (성장: 영웅 레벨업 · 성급 · 파티 무기 돌파)
     /// 내용은 모두 EquipmentTable 데이터에서 읽어요.
     /// </summary>
     public class EquipmentPopup : MonoBehaviour
     {
-        enum Page { Custom, Gear, Skill }
+        enum Page { Custom, Gear, Skill, Growth }
 
         GameManager game;
         EquipmentManager eq;
@@ -89,13 +89,14 @@ namespace IdleGacha.UI
                 "", 28, TextAnchor.MiddleCenter, Color.white);
             walletText.supportRichText = true;
 
-            // 커스텀 / 장비 / 스킬 탭
+            // 커스텀 / 장비 / 스킬 / 성장 탭
             var tabRow = Area(box, 0.37f, 0.425f);
-            string[] names = { "커스텀", "장비", "스킬" };
+            string[] names = { "커스텀", "장비", "스킬", "성장" };
+            float tabW = 1f / names.Length;
             for (int i = 0; i < names.Length; i++)
             {
                 var p = (Page)i;
-                var rt = UIFactory.Rect("Page" + i, tabRow, new Vector2(i / 3f, 0), new Vector2((i + 1) / 3f, 1), new Vector2(6, 0), new Vector2(-6, 0));
+                var rt = UIFactory.Rect("Page" + i, tabRow, new Vector2(i * tabW, 0), new Vector2((i + 1) * tabW, 1), new Vector2(6, 0), new Vector2(-6, 0));
                 var button = UIFactory.CreateButton(rt, names[i], 38, Theme.Mint, () => ShowPage(p), out _);
                 pageTabs.Add(button.GetComponent<Image>());
             }
@@ -106,6 +107,7 @@ namespace IdleGacha.UI
             UIFactory.CreateButton(close, "닫기", 44, Locked, () => Destroy(gameObject), out _);
 
             eq.Changed += RebuildAll;
+            game.Growth.Changed += RebuildAll;
             game.Gacha.Changed += OnGachaChanged;
             game.Changed += OnGameChanged;
             SelectHero(0);
@@ -114,6 +116,7 @@ namespace IdleGacha.UI
         void OnDestroy()
         {
             if (eq != null) eq.Changed -= RebuildAll;
+            if (game != null && game.Growth != null) game.Growth.Changed -= RebuildAll;
             if (game != null && game.Gacha != null) game.Gacha.Changed -= OnGachaChanged;
             if (game != null) game.Changed -= OnGameChanged;
         }
@@ -196,9 +199,14 @@ namespace IdleGacha.UI
                              + "\n<size=28><b>파티 전투력 <color=#d2552a>" + NumberFormat.Short(eq.PartyPower())
                              + "</color></b>  (파티 무기 +" + game.Save.weaponLevel + " 포함)</size>";
             walletText.text = "골드 <color=#ffd84a>" + NumberFormat.Short(game.Save.gold) + "</color>"
-                              + "   다이아 <color=#7fd6ff>" + NumberFormat.Short(game.Save.diamonds) + "</color>"
-                              + "   강화석 <color=#ffb27a>" + NumberFormat.Short(game.GetMaterial(EquipmentTable.EnhanceStoneId)) + "</color>"
-                              + "   스킬북 <color=#c9a4ff>" + NumberFormat.Short(game.GetMaterial(EquipmentTable.SkillBookId)) + "</color>";
+                              + "   다이아 <color=#7fd6ff>" + NumberFormat.Short(game.Save.diamonds) + "</color>";
+            if (page == Page.Growth)
+                walletText.text += "   물약 <color=#8fe0ff>" + NumberFormat.Short(game.GetMaterial(HeroGrowthTable.ExpPotionId)) + "</color>"
+                                   + "   성급 <color=#9dff8f>" + NumberFormat.Short(game.GetMaterial(HeroGrowthTable.StarShardId)) + "</color>"
+                                   + "   돌파 <color=#ffa66b>" + NumberFormat.Short(game.GetMaterial(HeroGrowthTable.BreakthroughOreId)) + "</color>";
+            else
+                walletText.text += "   강화석 <color=#ffb27a>" + NumberFormat.Short(game.GetMaterial(EquipmentTable.EnhanceStoneId)) + "</color>"
+                                   + "   스킬북 <color=#c9a4ff>" + NumberFormat.Short(game.GetMaterial(EquipmentTable.SkillBookId)) + "</color>";
         }
 
         // ---------- 디자인 시트 카드 ----------
@@ -212,9 +220,14 @@ namespace IdleGacha.UI
 
             var profile = eq.Table.Profile(h.id);
             Ribbon(UIFactory.Rect("Ribbon", card, new Vector2(0.2f, 0.86f), new Vector2(0.8f, 0.98f), Vector2.zero, Vector2.zero), h.displayName, 44);
-            if (profile != null && !string.IsNullOrEmpty(profile.roleText))
-                UIFactory.TitleLabel(UIFactory.Rect("Role", card, new Vector2(0.2f, 0.78f), new Vector2(0.8f, 0.86f), Vector2.zero, Vector2.zero),
-                    "역할: " + profile.roleText, 30, TextAnchor.MiddleCenter, Ink);
+            // 역할 + 영웅 레벨·별 (누르면 성장 탭)
+            string growth = "Lv." + game.Growth.Level(h) + " " + HeroGrowthManager.StarText(game.Growth.Stars(h), game.Growth.Table.MaxStars);
+            string roleLine = profile != null && !string.IsNullOrEmpty(profile.roleText) ? "역할: " + profile.roleText + "  ·  " + growth : growth;
+            var roleLabel = UIFactory.TitleLabel(UIFactory.Rect("Role", card, new Vector2(0.15f, 0.78f), new Vector2(0.85f, 0.86f), Vector2.zero, Vector2.zero),
+                roleLine, 30, TextAnchor.MiddleCenter, Ink);
+            var roleTap = roleLabel.gameObject.AddComponent<Button>();
+            roleTap.transition = Selectable.Transition.None;
+            roleTap.onClick.AddListener(() => ShowPage(Page.Growth));
 
             // 장비 칸: 종류 순서(무기, 보조, 투구, 갑옷, 장갑, 신발, 장신구)로 왼쪽 4칸 + 오른쪽 위 나머지
             var slots = eq.Table.AllItemsFor(h.id);
@@ -385,6 +398,7 @@ namespace IdleGacha.UI
                 case Page.Custom: BuildCustom(); break;
                 case Page.Gear: BuildGear(); break;
                 case Page.Skill: BuildSkills(); break;
+                case Page.Growth: BuildGrowth(); break;
             }
         }
 
@@ -810,7 +824,92 @@ namespace IdleGacha.UI
             picker = null;
         }
 
+        // 성장: 영웅 레벨업 / 성급 / 파티 무기 돌파 (월·수·목 요일 던전 재료를 써요)
+        void BuildGrowth()
+        {
+            var h = Hero;
+            var growth = game.Growth;
+            var t = growth.Table;
+            var scroll = ScrollList(content, 3, GrowthRowHeight);
+
+            // 1) 영웅 레벨
+            int level = growth.Level(h), cap = growth.LevelCap(h);
+            var row = GrowthRow(scroll, 0, HeroGrowthTable.ExpPotionId, new Color(0.45f, 0.85f, 1f));
+            GrowthTitle(row, "레벨  Lv." + level + " <size=24>/ " + cap + "</size>");
+            GrowthStat(row, "공격력·체력 +" + Pct((t.LevelMultiplier(level) - 1) * 100)
+                            + (level < cap ? "\n<color=#8a7a6a>레벨마다 +" + Pct(t.percentPerLevel) + "</color>"
+                               : level < t.maxLevel ? "\n<color=#b0563a>별을 올리면 Lv." + t.LevelCap(growth.Stars(h) + 1) + " 까지</color>" : ""));
+            if (growth.IsMaxLevel(h)) GrowthButton(row, 0.6f, 1f, "최고 레벨", false, null);
+            else
+            {
+                bool ok = growth.CheckLevelUp(h) == null;
+                GrowthButton(row, 0.47f, 0.8f, "레벨업\n<size=22>물약 " + t.PotionCost(level) + " · " + NumberFormat.Short(t.GoldCost(level)) + " 골드</size>",
+                    ok, () => growth.LevelUp(h, 1));
+                GrowthButton(row, 0.81f, 1f, "x10", ok, () => growth.LevelUp(h, 10));
+            }
+
+            // 2) 성급 (별)
+            int stars = growth.Stars(h);
+            row = GrowthRow(scroll, 1, HeroGrowthTable.StarShardId, new Color(0.55f, 1f, 0.55f));
+            GrowthTitle(row, "성급  <color=#e0a020>" + HeroGrowthManager.StarText(stars, t.MaxStars) + "</color>");
+            GrowthStat(row, "공격력·체력 +" + Pct(stars * t.percentPerStar) + " · 최고 Lv." + cap
+                            + (stars < t.MaxStars ? "\n<color=#8a7a6a>별마다 +" + Pct(t.percentPerStar) + " · 최고 레벨 +" + t.levelCapPerStar + "</color>" : ""));
+            if (growth.IsMaxStars(h)) GrowthButton(row, 0.6f, 1f, "최고 성급", false, null);
+            else GrowthButton(row, 0.6f, 1f, "승급\n<size=22>성급 재료 " + t.StarCost(stars) + "</size>",
+                growth.CheckStarUp(h) == null, () => growth.StarUp(h));
+
+            // 3) 파티 무기 돌파 (모든 영웅 공용)
+            int bt = growth.Breakthrough;
+            row = GrowthRow(scroll, 2, HeroGrowthTable.BreakthroughOreId, new Color(1f, 0.55f, 0.25f));
+            GrowthTitle(row, "무기 돌파  " + bt + "단계 <size=22>(파티 공용)</size>");
+            GrowthStat(row, "파티 공격력·체력 +" + Pct((t.BreakthroughMultiplier(bt) - 1) * 100) + " · 무기 최대 +" + game.WeaponMaxLevel
+                            + (growth.IsMaxBreakthrough ? "" : "\n<color=#8a7a6a>돌파마다 +" + Pct(t.percentPerStep) + " · 최대 강화 +" + t.weaponCapPerStep + "</color>"));
+            if (growth.IsMaxBreakthrough) GrowthButton(row, 0.6f, 1f, "최고 돌파", false, null);
+            else
+            {
+                int next = bt + 1;
+                GrowthButton(row, 0.6f, 1f, "돌파\n<size=22>무기 +" + t.BreakthroughWeaponLevel(next) + " · 돌파 재료 " + t.BreakthroughOreCost(next) + "</size>",
+                    growth.CheckBreakthrough() == null, () => growth.DoBreakthrough());
+            }
+        }
+
+        const float GrowthRowHeight = 128f;
+
+        static RectTransform GrowthRow(RectTransform scroll, int index, string iconId, Color color)
+        {
+            var row = UIFactory.Rect("Growth" + index, scroll, new Vector2(0, 1), new Vector2(1, 1),
+                new Vector2(0, -(index + 1) * GrowthRowHeight + 4), new Vector2(0, -index * GrowthRowHeight - 4));
+            UIFactory.RoundPanel(row, Theme.ParchmentDeep);
+            RowIcon(row, iconId, color);
+            return row;
+        }
+
+        static void GrowthTitle(RectTransform row, string text)
+        {
+            var label = UIFactory.TitleLabel(UIFactory.Rect("Name", row, new Vector2(0, 0.52f), new Vector2(0.47f, 1), new Vector2(110, 0), new Vector2(0, -4)),
+                text, 28, TextAnchor.MiddleLeft, Ink);
+            label.supportRichText = true;
+        }
+
+        static void GrowthStat(RectTransform row, string text)
+        {
+            var stat = UIFactory.Label(UIFactory.Rect("Stat", row, new Vector2(0, 0.04f), new Vector2(0.47f, 0.54f), new Vector2(110, 0), Vector2.zero),
+                text, 20, TextAnchor.MiddleLeft, InkSoft);
+            stat.supportRichText = true;
+        }
+
+        static void GrowthButton(RectTransform row, float xMin, float xMax, string label, bool ready, UnityEngine.Events.UnityAction onClick)
+        {
+            var rt = UIFactory.Rect("Button", row, new Vector2(xMin, 0.08f), new Vector2(xMax, 0.92f), new Vector2(4, 0), new Vector2(-10, 0));
+            var button = UIFactory.CreateButton(rt, label, 30, ready ? Ready : Locked, onClick ?? (() => { }), out var text);
+            text.supportRichText = true;
+            if (onClick == null) button.interactable = false;
+        }
+
+        static string Pct(double v) => v.ToString("0.#") + "%";
+
         const float GearRowHeight = 104f;
+
 
         /// <summary>위아래로 미는 목록. 돌려준 RectTransform 안에 줄을 위에서부터 놓아요.</summary>
         float scrollY;

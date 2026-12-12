@@ -12,8 +12,10 @@ namespace IdleGacha.Data
         [Min(1)] public int monstersPerWave = 3;
 
         [Header("스테이지마다 곱해지는 성장률")]
-        public float hpGrowth = 1.15f;
-        public float attackGrowth = 1.10f;
+        [Tooltip("몬스터 체력. 예전 1.15 는 100스테이지에서 약 100만 배라 중간에 막혔어요 (docs/GROWTH_BALANCE.md)")]
+        public float hpGrowth = 1.09f;
+        [Tooltip("몬스터 공격력")]
+        public float attackGrowth = 1.06f;
         public float goldGrowth = 1.12f;
 
         [Header("보스")]
