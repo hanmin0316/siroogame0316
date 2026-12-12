@@ -315,6 +315,60 @@ namespace IdleGacha.Core
             }
         }
 
+        static Sprite gear;
+
+        /// <summary>톱니바퀴 (설정 버튼). 진한 외곽선 + 흰 안쪽(Image.color 로 색) + 가운데 구멍.</summary>
+        public static Sprite Gear
+        {
+            get
+            {
+                if (gear == null) gear = BuildGear(160, 8, 9f);
+                return gear;
+            }
+        }
+
+        /// <summary>톱니바퀴 모양의 대략적인 거리 (안쪽이면 음수). teeth: 톱니 수.</summary>
+        static float GearDistance(float dx, float dy, float size, int teeth)
+        {
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            float body = size * 0.36f;    // 톱니 뿌리 반지름
+            float tip = size * 0.48f;     // 톱니 끝 반지름
+            float hole = size * 0.15f;    // 가운데 구멍 반지름
+            // 각도를 톱니 하나 단위로 접어서 (0 = 톱니 가운데) 톱니 폭 안이면 끝 반지름까지 올라가요
+            float a = Mathf.Atan2(dy, dx) / (Mathf.PI * 2f) * teeth;
+            float t = Mathf.Abs(a - Mathf.Round(a)) * 2f;         // 0 (톱니 가운데) ~ 1 (톱니 사이)
+            float tooth = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.38f) / 0.22f);
+            float edge = Mathf.Lerp(body, tip, Mathf.Clamp01(tooth));
+            float outer = r - edge;
+            float inner = hole - r;
+            return Mathf.Max(outer, inner);
+        }
+
+        static Sprite BuildGear(int size, int teeth, float outline)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            Color line = Theme.Outline;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x + 0.5f - size / 2f, dy = y + 0.5f - size / 2f;
+                    float d = GearDistance(dx, dy, size, teeth);
+                    float a = Mathf.Clamp01(0.5f - d);
+                    float fill = Mathf.Clamp01(0.5f - (d + outline));
+                    Color c = Color.Lerp(line, Color.white, fill);
+                    c.a = a;
+                    pixels[y * size + x] = c;
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
         /// <summary>둥근 사각형의 부호 있는 거리 (안쪽이면 음수).</summary>
         static float RoundBox(float px, float py, float xMin, float yMin, float xMax, float yMax, float radius)
         {
