@@ -124,6 +124,26 @@ namespace IdleGacha.Core
 
         public int SkillLevel(SkillData skill) => (int)SaveData.Get(Save.skillLevels, skill.id);
 
+        /// <summary>
+        /// 전투에서 쓸 스킬 (스킬 칸 순서). 칸에 뽑은 스킬을 끼웠으면 그 스킬(Lv.1부터 바로),
+        /// 아니면 배운 기본 스킬. 둘 다 없으면 그 칸은 빼요.
+        /// </summary>
+        public List<BattleSkill> BattleSkills(HeroData hero)
+        {
+            var list = new List<BattleSkill>();
+            var skills = Skills(hero);
+            for (int i = 0; i < skills.Count; i++)
+            {
+                var skill = skills[i];
+                var pulled = game.Gacha.Equipped(skill.id);
+                if (pulled != null)
+                    list.Add(BattleSkill.Create(pulled.id, pulled.displayName, hero.id, i, pulled.grade, Math.Max(1, game.Gacha.ItemLevel(pulled)), true));
+                else if (SkillLevel(skill) > 0)
+                    list.Add(BattleSkill.Create(skill.id, skill.displayName, hero.id, i, GachaGrade.Low, SkillLevel(skill), false));
+            }
+            return list;
+        }
+
         public string CheckSkillUpgrade(SkillData skill)
         {
             if (skill == null) return "스킬이 없어요";

@@ -63,6 +63,76 @@ namespace IdleGacha.Core
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
+        static Sprite ring;
+        static Sprite glow;
+        static Sprite beam;
+
+        /// <summary>속이 빈 고리 (스킬 충격파). 크기 1칸.</summary>
+        public static Sprite Ring
+        {
+            get
+            {
+                if (ring == null) ring = BuildRadial(128, d => Mathf.Clamp01(1f - Mathf.Abs(d - 0.86f) / 0.11f));
+                return ring;
+            }
+        }
+
+        /// <summary>가운데가 밝고 가장자리로 부드럽게 사라지는 빛 (스킬 폭발·오라). 크기 1칸.</summary>
+        public static Sprite Glow
+        {
+            get
+            {
+                if (glow == null) glow = BuildRadial(128, d => { float k = Mathf.Clamp01(1f - d); return k * k; });
+                return glow;
+            }
+        }
+
+        /// <summary>가로로 긴 빛줄기 (위아래 가장자리가 부드러워요). 크기 1칸.</summary>
+        public static Sprite Beam
+        {
+            get
+            {
+                if (beam == null)
+                {
+                    const int w = 8, h = 64;
+                    var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                    tex.filterMode = FilterMode.Bilinear;
+                    tex.wrapMode = TextureWrapMode.Clamp;
+                    var px = new Color32[w * h];
+                    for (int y = 0; y < h; y++)
+                    {
+                        float d = Mathf.Abs((y + 0.5f) / h * 2f - 1f);
+                        byte a = (byte)(Mathf.Clamp01(1f - d * d) * 255);
+                        for (int x = 0; x < w; x++) px[y * w + x] = new Color32(255, 255, 255, a);
+                    }
+                    tex.SetPixels32(px);
+                    tex.Apply();
+                    beam = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), h);
+                }
+                return beam;
+            }
+        }
+
+        /// <summary>가운데에서 거리(0~1)에 따라 투명도를 정하는 동그란 스프라이트.</summary>
+        static Sprite BuildRadial(int size, System.Func<float, float> alpha)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            float c = size / 2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = new Vector2(x + 0.5f - c, y + 0.5f - c).magnitude / c;
+                    float a = d >= 1f ? 0f : alpha(d);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255));
+                }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+        }
+
         static Sprite comicPanel;
         static Sprite comicButton;
         static Sprite halftone;

@@ -408,19 +408,26 @@ namespace IdleGacha.Data
         static readonly int[] GachaLevelPulls = { 0, 10, 30, 60, 100, 160, 250, 380, 550, 800 };
 
         // 레벨별 등급 확률 (%): 하급, 중급, 상급, 최상급, 신화 (합 100)
+        // 최상급은 소환 Lv.5 부터, 신화는 Lv.7 부터 나와요 (그 전에는 0%. 신화 천장 300회는 그대로)
         static readonly float[][] GachaLevelRates =
         {
-            new[] { 69.0f, 25.0f,  5.0f, 0.95f, 0.05f }, // Lv.1
-            new[] { 65.0f, 27.0f,  6.5f, 1.40f, 0.10f }, // Lv.2
-            new[] { 61.0f, 29.0f,  8.0f, 1.85f, 0.15f }, // Lv.3
-            new[] { 57.0f, 30.5f, 10.0f, 2.30f, 0.20f }, // Lv.4
-            new[] { 53.0f, 32.0f, 12.0f, 2.70f, 0.30f }, // Lv.5
-            new[] { 49.0f, 33.0f, 14.5f, 3.10f, 0.40f }, // Lv.6
-            new[] { 45.0f, 34.0f, 17.0f, 3.50f, 0.50f }, // Lv.7
-            new[] { 41.0f, 35.0f, 19.5f, 3.90f, 0.60f }, // Lv.8
-            new[] { 37.0f, 35.5f, 22.5f, 4.25f, 0.75f }, // Lv.9
-            new[] { 33.0f, 36.0f, 25.5f, 4.50f, 1.00f }, // Lv.10
+            new[] { 80.00f, 18.0f,  2.0f, 0.0f, 0.00f }, // Lv.1
+            new[] { 77.00f, 20.0f,  3.0f, 0.0f, 0.00f }, // Lv.2
+            new[] { 74.00f, 22.0f,  4.0f, 0.0f, 0.00f }, // Lv.3
+            new[] { 71.00f, 24.0f,  5.0f, 0.0f, 0.00f }, // Lv.4
+            new[] { 67.50f, 26.0f,  6.0f, 0.5f, 0.00f }, // Lv.5  최상급 시작
+            new[] { 64.00f, 28.0f,  7.3f, 0.7f, 0.00f }, // Lv.6
+            new[] { 60.45f, 30.0f,  8.5f, 1.0f, 0.05f }, // Lv.7  신화 시작
+            new[] { 56.90f, 32.0f,  9.7f, 1.3f, 0.10f }, // Lv.8
+            new[] { 53.35f, 34.0f, 10.9f, 1.6f, 0.15f }, // Lv.9
+            new[] { 49.80f, 36.0f, 12.0f, 2.0f, 0.20f }, // Lv.10
         };
+
+        /// <summary>예전 기본 확률 Lv.1 (이 숫자 그대로인 에셋은 새 확률로 바꿔요).</summary>
+        public static readonly float[] OldGachaLv1Rates = { 69.0f, 25.0f, 5.0f, 0.95f, 0.05f };
+
+        /// <summary>지금 기본 확률표 (레벨 순서).</summary>
+        public static float[][] DefaultGachaRates() => GachaLevelRates;
 
         static readonly string[] GradeLabels = { "하급", "중급", "상급", "최상급", "신화" };
         static readonly Color[] GradeColors =

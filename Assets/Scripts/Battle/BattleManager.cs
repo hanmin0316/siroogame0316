@@ -46,6 +46,7 @@ namespace IdleGacha.Battle
         readonly List<Unit> heroes = new List<Unit>();
         readonly List<HeroData> heroData = new List<HeroData>();
         readonly List<Unit> monsters = new List<Unit>();
+        readonly List<SkillCaster> casters = new List<SkillCaster>();
 
         public void Init(GameManager owner)
         {
@@ -67,6 +68,9 @@ namespace IdleGacha.Battle
                 unit.Setup(this, Team.Hero, data.displayName, data.color, data.size, false, game.Equipment.HeroArt(data));
                 unit.homePosition = Slot(i);
                 unit.Died += OnHeroDied;
+                var caster = go.AddComponent<SkillCaster>();
+                caster.Init(unit, this, data.id);
+                casters.Add(caster);
                 heroes.Add(unit);
                 heroData.Add(data);
             }
@@ -99,6 +103,7 @@ namespace IdleGacha.Battle
             for (int i = 0; i < heroes.Count; i++)
             {
                 heroes[i].SetStats(eq.MaxHp(heroData[i]), eq.Attack(heroData[i]));
+                casters[i].SetSkills(eq.BattleSkills(heroData[i])); // 장착·레벨업한 스킬을 바로 전투에
             }
         }
 
@@ -122,6 +127,7 @@ namespace IdleGacha.Battle
             monsters.Clear();
 
             foreach (var h in heroes) h.ResetForBattle(h.homePosition);
+            foreach (var c in casters) c.ResetTimers();
 
             Content = content;
             WaveIndex = 0;
@@ -229,6 +235,30 @@ namespace IdleGacha.Battle
             var content = Content;
             if (victory) content.OnCleared();
             else content.OnFailed();
+        }
+
+        /// <summary>살아 있는 적 (스킬 대상).</summary>
+        public List<Unit> LiveEnemies(Unit self) => Alive(self.team == Team.Hero ? monsters : heroes);
+
+        /// <summary>살아 있는 아군 (자기 포함).</summary>
+        public List<Unit> LiveAllies(Unit self) => Alive(self.team == Team.Hero ? heroes : monsters);
+
+        /// <summary>쓰러진 영웅 (부활 스킬).</summary>
+        public List<Unit> FallenAllies(Unit self)
+        {
+            var list = new List<Unit>();
+            if (self.team != Team.Hero) return list;
+            foreach (var u in heroes) if (u != null && !u.IsAlive) list.Add(u);
+            return list;
+        }
+
+        public bool HasFallenAlly(Unit self) => FallenAllies(self).Count > 0;
+
+        static List<Unit> Alive(List<Unit> source)
+        {
+            var list = new List<Unit>();
+            foreach (var u in source) if (u != null && u.IsAlive) list.Add(u);
+            return list;
         }
 
         public Unit FindNearestEnemy(Unit self)

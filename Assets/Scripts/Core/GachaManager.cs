@@ -480,6 +480,11 @@ namespace IdleGacha.Core
             }
             sb.Append(")\n");
             sb.Append("· 1종당 확률 = 등급 확률 ÷ 그 등급 종류 수\n");
+            for (int g = GachaRules.GradeCount - 1; g >= 1; g--)
+            {
+                int from = FirstLevelWith(r, (GachaGrade)g);
+                if (from > 1) sb.Append("· ").Append(Josa(t.Info((GachaGrade)g).label, "은", "는")).Append(" 소환 Lv.").Append(from).Append("부터 나와요\n");
+            }
             sb.Append("· 소환 1회마다 레벨 경험치 +1. 10회 소환 중 레벨이 오르면 다음 소환부터 새 확률\n");
             if (r.mythPity > 0)
             {
@@ -493,6 +498,13 @@ namespace IdleGacha.Core
             sb.Append("· 같은 ").Append(Josa(t.itemWord, "을", "를")).Append(" 또 얻으면 별 +1 (최대 ★").Append(t.maxStars).Append("), 그 뒤에는 ")
               .Append(Josa(EquipmentManager.MaterialName(t.overflowMaterialId), "으로", "로")).Append(" 바뀌어요");
             return sb.ToString();
+        }
+
+        /// <summary>그 등급이 처음 나오는 소환 레벨 (확률이 0 보다 큰 첫 레벨). 끝까지 없으면 MaxLevel + 1.</summary>
+        public static int FirstLevelWith(GachaRules r, GachaGrade grade)
+        {
+            for (int lv = 1; lv <= r.MaxLevel; lv++) if (r.Rate(lv, grade) > 0f) return lv;
+            return r.MaxLevel + 1;
         }
 
         /// <summary>받침이 있으면 withFinal, 없으면 without 을 붙여요 (예: 스킬은 / 장비는). 'ㄹ' 받침 + 으로 는 '로'.</summary>

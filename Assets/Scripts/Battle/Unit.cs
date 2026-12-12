@@ -60,6 +60,82 @@ namespace IdleGacha.Battle
 
         const float HpBarWidth = 1.0f;
 
+        // ---------- 스킬 버프 ----------
+        float guard, guardTime;      // 받는 피해 줄이기 (0~1)
+        float rally, rallyTime;      // 공격력 +%
+        SkillAura guardAura, rallyAura;
+
+        /// <summary>함성 같은 버프를 반영한 지금 공격력.</summary>
+        public double CurrentAttack => attack * (rallyTime > 0f ? 1.0 + rally : 1.0);
+
+        /// <summary>몸 가운데 (이펙트 위치).</summary>
+        public Vector3 Center => transform.position + Vector3.up * 0.15f * transform.localScale.y;
+
+        /// <summary>마법탄이 나가는 자리.</summary>
+        public Vector3 Muzzle => animator != null ? animator.MuzzlePosition : Center;
+
+        /// <summary>보호막: seconds 동안 받는 피해 x (1 - amount). 더 센 쪽으로 덮어써요.</summary>
+        public void AddGuard(float amount, float seconds, Color color)
+        {
+            if (!IsAlive) return;
+            guard = guardTime > 0f ? Mathf.Max(guard, amount) : amount;
+            guardTime = Mathf.Max(guardTime, seconds);
+            if (guardAura == null) guardAura = SkillAura.Attach(this, color, true);
+            else guardAura.Refresh(color);
+        }
+
+        /// <summary>함성: seconds 동안 공격력 + amount.</summary>
+        public void AddRally(float amount, float seconds, Color color)
+        {
+            if (!IsAlive) return;
+            rally = rallyTime > 0f ? Mathf.Max(rally, amount) : amount;
+            rallyTime = Mathf.Max(rallyTime, seconds);
+            if (rallyAura == null) rallyAura = SkillAura.Attach(this, color, false);
+            else rallyAura.Refresh(color);
+        }
+
+        void TickBuffs()
+        {
+            if (guardTime > 0f && (guardTime -= Time.deltaTime) <= 0f) { guard = 0f; if (guardAura != null) guardAura.End(); guardAura = null; }
+            if (rallyTime > 0f && (rallyTime -= Time.deltaTime) <= 0f) { rally = 0f; if (rallyAura != null) rallyAura.End(); rallyAura = null; }
+        }
+
+        void ClearBuffs()
+        {
+            guard = rally = guardTime = rallyTime = 0f;
+            if (guardAura != null) guardAura.End();
+            if (rallyAura != null) rallyAura.End();
+            guardAura = rallyAura = null;
+        }
+
+        /// <summary>스킬을 쓸 때 몸이 잠깐 빛나요.</summary>
+        public void Glow(float seconds = 0.4f) => chargeTimer = Mathf.Max(chargeTimer, seconds);
+
+        /// <summary>스킬 모션 (평타 모션을 빌려 써요). onHit 은 휘두르는 순간에.</summary>
+        public void PlaySkillMotion(Vector3 at, Action onHit)
+        {
+            if (animator != null) animator.PlayAttack(at, motion == AttackMotion.Auto ? AttackMotion.Magic : motion, onHit, true);
+            else onHit?.Invoke();
+        }
+
+        /// <summary>쓰러진 영웅을 체력 ratio 로 다시 일으켜요 (부활 스킬).</summary>
+        public bool Revive(float ratio)
+        {
+            if (IsAlive || team != Team.Hero || !gameObject.activeInHierarchy) return false;
+            hp = Math.Max(1, maxHp * ratio);
+            body.color = baseColor;
+            transform.localScale = baseScale;
+            if (animator != null)
+            {
+                animator.enabled = true;
+                animator.ResetPose();
+            }
+            AttackEffects.HealSparkle(transform.position);
+            DamagePopup.Show(transform.position + Vector3.up * 0.8f * transform.localScale.y, "부활!", new Color(1f, 0.9f, 0.4f));
+            UpdateHpBar();
+            return true;
+        }
+
         /// <param name="art">캐릭터 그림. null 이면 예전처럼 네모/동그라미로 그려요.</param>
         /// <param name="tintArt">true 면 그림을 color 로 물들여요 (공용 몬스터 그림).</param>
         public void Setup(BattleManager owner, Team unitTeam, string unitName, Color color, float size, bool round,
@@ -148,6 +224,7 @@ namespace IdleGacha.Battle
 
         public void ResetForBattle(Vector2 position)
         {
+            ClearBuffs();
             hp = maxHp;
             cooldown = UnityEngine.Random.Range(0f, attackInterval * 0.5f);
             transform.position = position;
@@ -172,6 +249,7 @@ namespace IdleGacha.Battle
             }
             if (!IsAlive || battle == null) return;
             UpdateVisuals();
+            TickBuffs();
             if (!battle.IsRunning) return;
 
             cooldown -= Time.deltaTime;
@@ -206,7 +284,7 @@ namespace IdleGacha.Battle
         void Act(Unit target)
         {
             bool heal = target.team == team;
-            double amount = heal ? attack : (isHealer ? attack * 0.5 : attack);
+            double amount = heal ? CurrentAttack : (isHealer ? CurrentAttack * 0.5 : CurrentAttack);
             // 치명타는 공격에만 (회복은 그대로)
             bool crit = !heal && critChance > 0f && UnityEngine.Random.value < critChance;
             if (crit) amount *= critMultiplier;
@@ -273,6 +351,7 @@ namespace IdleGacha.Battle
         public void TakeDamage(double amount, bool crit = false)
         {
             if (!IsAlive) return;
+            if (guardTime > 0f) amount *= 1.0 - guard; // 보호막
             if (team == Team.Hero) AudioManager.Sfx("hurt", 0.5f, 0.1f);
             else if (crit) AudioManager.Sfx("crit", 1f, 0.03f);
             else AudioManager.Sfx("hit", isBoss ? 0.9f : 0.6f, 0.1f);
@@ -324,6 +403,7 @@ namespace IdleGacha.Battle
 
         void Die()
         {
+            ClearBuffs();
             Died?.Invoke(this);
             if (team == Team.Monster)
             {
