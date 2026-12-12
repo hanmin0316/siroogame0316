@@ -63,7 +63,7 @@ CHAPTERS = [
                    ("acorn_squirrel", "도토리 다람쥐", "soft", "mushroom", "D9A673", "도토리 투구를 쓴 다람쥐"),
                    ("gray_wolf", "회색 늑대", "brute", "goblin", "A6B3A6", "이끼 낀 회색 늑대"),
                    ("thorn_vine", "가시 덩굴", "caster", "treant", "8CD973", "가시를 쏘는 덩굴 식물")],
-         bosses=[("giant_spider", "거대 거미", False, "bat", "8C7399", "거미줄 골짜기의 털북숭이 거미"),
+         bosses=[("giant_spider", "거대 거미", False, "iron_beetle", "8C7399", "다리가 긴 갈색 털북숭이 거미"),
                  ("alpha_wolf", "우두머리 늑대", False, "goblin", "BFBFCC", "흉터 난 은빛 대장 늑대"),
                  ("swamp_witch", "늪 마녀", True, "apprentice", "99D98C", "솥을 끼고 다니는 늪의 마녀"),
                  ("elder_treant", "천년 고목", False, "forest_guardian", "A6D98C", "얼굴이 새겨진 거대한 고목")]),
@@ -73,35 +73,35 @@ CHAPTERS = [
          stages=["젖은 돌계단", "뾰족돌 길", "메아리 홀", "거울 호수", "빛이끼 뜰", "날개 둥지", "무너진 돌다리", "물방울 제단", "깊은 낭떠러지", "호수 밑 왕좌"],
          monsters=[("glow_slime", "빛 슬라임", "soft", "cave_slime", "B3F2FF", "몸속이 빛나는 하늘색 슬라임"),
                    ("echo_bat", "메아리 박쥐", "fast", "cave_bat", "B3B3FF", "귀가 큰 호숫가 박쥐"),
-                   ("shell_crab", "조개 게", "tank", "iron_beetle", "99E6FF", "커다란 조개껍데기를 쓴 게"),
+                   ("shell_crab", "조개 게", "tank", "iron_beetle", "99E6FF", "소라껍데기를 짊어진 빨간 소라게"),
                    ("rock_mole", "바위 두더지", "brute", "mine_goblin", "C7A68C", "헬멧 쓴 두더지")],
-         bosses=[("lake_troll", "호수 트롤", False, "mine_troll", "A6B3CC", "돌기둥 몽둥이를 든 물빛 트롤"),
+         bosses=[("lake_troll", "호수 트롤", False, "mine_troll", "A6B3CC", "이끼 낀 청록색 트롤, 나무 몽둥이"),
                  ("stone_golem", "바위 골렘", False, "cave_golem", "C7C7D9", "바위 덩어리 골렘"),
-                 ("droplet_queen", "물방울 여왕", True, "crystal_imp", "B3D9FF", "물방울 날개를 단 요정 여왕"),
-                 ("lake_wyrm", "호수 용", False, "gold_dragon", "8CD9FF", "지느러미 달린 푸른 물의 용")]),
+                 ("droplet_queen", "물방울 여왕", True, "wisp", "B3D9FF", "물로 된 몸의 푸른 여인, 물방울이 떠다님"),
+                 ("lake_wyrm", "호수 용", False, "gold_dragon", "8CD9FF", "왕좌를 휘감은 푸른 바다뱀 모양 용")]),
 
     dict(bg="ch04_steam_factory", name="증기 공장", ph_bg="steel_mine", tint="FFFFFF", floor="42332C",
          theme="톱니바퀴와 파이프, 증기가 뿜어져 나오는 낡은 공장. 안쪽엔 거대한 엔진.",
          stages=["녹슨 정문", "컨베이어 통로", "톱니바퀴 창고", "보일러실", "흔들리는 철교", "기름 웅덩이", "폭죽 창고", "고장 난 승강기", "굴뚝 꼭대기", "거대 엔진실"],
          monsters=[("wrench_goblin", "렌치 고블린", "brute", "mine_goblin", "E6C78C", "커다란 렌치를 든 정비공 고블린"),
                    ("rust_beetle", "녹슨 딱정벌레", "tank", "iron_beetle", "E6A673", "녹슨 철 껍질 딱정벌레"),
-                   ("crate_mimic", "상자 미믹", "soft", "coin_mimic", "BFB3A6", "이빨 달린 나무 화물 상자"),
+                   ("crate_mimic", "상자 미믹", "soft", "coin_mimic", "BFB3A6", "이빨 달린 나무 보물상자"),
                    ("lantern_ghost", "랜턴 유령", "caster", "wisp", "FFE68C", "공장 랜턴 속에 사는 불빛 유령")],
-         bosses=[("bomb_goblin", "폭탄 고블린", True, "gold_goblin", "FF9980", "폭탄을 던지는 고블린"),
-                 ("steam_troll", "증기 트롤", False, "mine_troll", "B3A699", "등에 증기 통을 멘 트롤"),
-                 ("drill_mole", "드릴 두더지왕", False, "mine_goblin", "D9B399", "코에 드릴을 단 두더지 왕"),
-                 ("clockwork_giant", "태엽 거인", False, "living_anvil", "B3BFCC", "등에 큰 태엽이 달린 기계 거인")]),
+         bosses=[("bomb_goblin", "폭탄 고블린", True, "gold_goblin", "FF9980", "양손에 불붙은 폭탄을 든 고블린"),
+                 ("steam_troll", "증기 트롤", False, "mine_troll", "B3A699", "초록 피부의 덩치 큰 트롤"),
+                 ("drill_mole", "드릴 두더지왕", False, "iron_beetle", "D9B399", "철갑을 두르고 양손에 드릴을 단 두더지"),
+                 ("clockwork_giant", "태엽 거인", False, "cave_golem", "F2D98C", "황동색 증기 로봇 거인")]),
 
     dict(bg="ch05_desert", name="모래바람 사막", ph_bg="gold_vault", tint="FFE6B3", floor="C79A5B",
          theme="모래 언덕과 오아시스, 반쯤 묻힌 피라미드와 신전.",
          stages=["뜨거운 모래언덕", "야자수 샘터", "선인장 미로", "낙타 장터", "바람 협곡", "묻힌 석상 광장", "전갈 둥지", "계단 피라미드", "붕대 회랑", "왕의 무덤"],
          monsters=[("sand_scorpion", "모래 전갈", "brute", "iron_beetle", "F2D18C", "꼬리 독침 전갈"),
-                   ("cactus_man", "선인장맨", "tank", "treant", "99D973", "꽃 핀 선인장 전사"),
-                   ("dust_devil", "먼지 회오리", "fast", "crystal_imp", "F2C78C", "눈이 달린 작은 모래 회오리"),
+                   ("cactus_man", "선인장맨", "tank", "treant", "99D973", "걸어 다니는 귀여운 선인장"),
+                   ("dust_devil", "먼지 회오리", "fast", "crystal_imp", "F2C78C", "작은 모래 회오리바람"),
                    ("mummy", "미라", "soft", "apprentice", "E6DCC7", "붕대 감은 꼬마 미라")],
          bosses=[("sand_worm", "모래 지렁이", False, "mine_troll", "E6B380", "모래 속에서 튀어나오는 거대 지렁이"),
-                 ("desert_bandit", "사막 도적 두목", False, "goblin", "D99980", "터번에 곡도를 든 도적"),
-                 ("sphinx", "스핑크스", True, "gold_goblin", "FFD98C", "수수께끼 내는 사자 몸 석상"),
+                 ("desert_bandit", "사막 도적 두목", False, "apprentice", "D99980", "빨간 두건과 복면, 곡도를 든 도적"),
+                 ("sphinx", "스핑크스", True, "gold_goblin", "FFD98C", "황금 머리장식을 한 스핑크스"),
                  ("pharaoh", "파라오", True, "archmage", "FFD24D", "금빛 가면을 쓴 왕의 미라")]),
 
     dict(bg="ch06_snowfield", name="눈꽃 설원", ph_bg="exp_cave", tint="CCE6FF", floor="9FB8CC",
@@ -110,59 +110,59 @@ CHAPTERS = [
          monsters=[("snow_slime", "눈 슬라임", "soft", "slime", "E6F2FF", "눈사람처럼 하얀 슬라임"),
                    ("ice_bat", "얼음 박쥐", "fast", "bat", "99CCFF", "얼음 날개 박쥐"),
                    ("frost_wolf", "서리 늑대", "brute", "goblin", "B3D9FF", "털에 서리 낀 흰 늑대"),
-                   ("penguin_soldier", "펭귄 병사", "tank", "mushroom", "8CA6CC", "창 든 펭귄")],
+                   ("penguin_soldier", "펭귄 병사", "tank", "mushroom", "8CA6CC", "창을 든 꼬마 펭귄")],
          bosses=[("yeti", "설인", False, "ogre", "E6F2FF", "털북숭이 하얀 설인"),
                  ("ice_golem", "얼음 골렘", False, "cave_golem", "B3E6FF", "얼음 덩어리 골렘"),
-                 ("frost_knight", "서리 기사", False, "forge_master", "A6C7F2", "얼음 갑옷 기사"),
-                 ("ice_queen", "겨울 여왕", True, "archmage", "BFE6FF", "눈꽃 왕관의 얼음 마녀")]),
+                 ("frost_knight", "서리 기사", False, "forge_master", "A6C7F2", "얼음 갑옷에 큰 검을 든 기사"),
+                 ("ice_queen", "겨울 여왕", True, "archmage", "BFE6FF", "얼음 왕좌에 앉은 눈꽃 왕관의 여왕")]),
 
     dict(bg="ch07_volcano", name="붉은 화산섬", ph_bg="forge_ruins", tint="FFFFFF", floor="5C2D21",
          theme="용암 강과 흑요석 절벽, 화산재가 날리는 화산.",
          stages=["검은 모래 해변", "김 나는 온천", "잿빛 들판", "용암 징검돌", "흑요석 절벽", "도마뱀 둥지", "분화구 가장자리", "불꽃 제단", "마그마 터널", "화산 꼭대기"],
          monsters=[("magma_slime", "마그마 슬라임", "soft", "slime", "FF8C59", "부글부글 끓는 용암 슬라임"),
-                   ("fire_lizard", "불도마뱀", "brute", "goblin", "FF7359", "꼬리에 불 붙은 도마뱀"),
+                   ("fire_lizard", "불도마뱀", "brute", "goblin", "FF7359", "등에 노란 가시가 난 주황 도마뱀"),
                    ("spark_sprite", "불티 요정", "caster", "ember", "FFB366", "불티를 던지는 요정"),
-                   ("obsidian_beetle", "흑요석 딱정벌레", "tank", "iron_beetle", "8C7380", "검은 유리 껍질 딱정벌레")],
+                   ("obsidian_beetle", "흑요석 딱정벌레", "tank", "iron_beetle", "8C7380", "검푸른 껍질의 딱정벌레")],
          bosses=[("lava_golem", "용암 골렘", False, "living_anvil", "FF8059", "용암이 흐르는 바위 골렘"),
-                 ("flame_imp", "불꽃 마귀", True, "crystal_imp", "FF6659", "불꽃 삼지창 마귀"),
-                 ("fire_giant", "불의 거인", False, "forge_master", "FF9959", "불 수염을 휘날리는 거인"),
-                 ("fire_dragon", "화염 드래곤", False, "gold_dragon", "FF6640", "화산의 붉은 드래곤")]),
+                 ("flame_imp", "불꽃 마귀", True, "forge_master", "FF6659", "뿔 달린 붉은 마귀, 몸에 불꽃"),
+                 ("fire_giant", "불의 거인", False, "forge_master", "FF9959", "불타는 머리의 근육질 거인"),
+                 ("fire_dragon", "화염 드래곤", False, "gold_dragon", "FF6640", "화산 위를 나는 붉은 드래곤")]),
 
-    dict(bg="ch08_graveyard", name="보랏빛 묘지", ph_bg="wisdom_tower", tint="B3B3CC", floor="2B2B3A",
+    dict(bg="ch08_graveyard", name="보랏빛 묘지", ph_bg="wisdom_tower", tint="BFA6E6", floor="2B2B3A",
          theme="안개 낀 묘지와 납골당, 저주받은 예배당. 보랏빛 달.",
          stages=["녹슨 묘지 정문", "기울어진 비석길", "까마귀 나무", "촛불 납골당", "무덤지기 집", "뼈다귀 계단", "금 간 예배당", "유령 무도장", "지하 관 방", "리치의 침실"],
          monsters=[("little_ghost", "꼬마 유령", "fast", "wisp", "E6E6FF", "이불 쓴 듯한 꼬마 유령"),
                    ("skeleton", "해골 병사", "brute", "goblin", "F2F2E6", "녹슨 칼을 든 해골"),
                    ("zombie", "좀비", "tank", "mine_goblin", "A6CC99", "느릿느릿 초록 좀비"),
                    ("curse_crow", "저주 까마귀", "caster", "bat", "8C80A6", "보라 눈의 까마귀")],
-         bosses=[("grave_keeper", "무덤지기", False, "mine_troll", "B3A6BF", "삽을 든 거구의 무덤지기"),
-                 ("banshee", "밴시", True, "wisp", "CCB3FF", "울부짖는 여인 유령"),
-                 ("death_knight", "죽음의 기사", False, "forge_master", "9980B3", "해골 말을 탄 검은 기사"),
-                 ("lich", "리치", True, "archmage", "B399FF", "해골 마법사 왕")]),
+         bosses=[("grave_keeper", "무덤지기", False, "apprentice", "B3A6BF", "모자를 쓰고 삽을 든 무덤지기 아저씨"),
+                 ("banshee", "밴시", True, "wisp", "CCB3FF", "하얀 머리칼의 여인 유령"),
+                 ("death_knight", "죽음의 기사", False, "forge_master", "9980B3", "검은 말을 탄 검은 갑옷 기사"),
+                 ("lich", "리치", True, "archmage", "B399FF", "뿔 관을 쓰고 초록 불꽃 지팡이를 든 리치")]),
 
     dict(bg="ch09_cloud_kingdom", name="구름 왕국", ph_bg="diamond_vault", tint="D9F2FF", floor="8CC7E6",
          theme="구름 위에 떠 있는 섬과 무지개 다리, 천공 신전.",
          stages=["구름 나루터", "일곱빛 다리", "바람개비 동산", "공중 정원", "번개 구름길", "그리핀 절벽", "하늘 등불대", "회오리 한가운데", "구름 신전 계단", "구름 왕좌"],
          monsters=[("cloud_puff", "구름 뭉치", "soft", "slime", "F2F7FF", "몽실몽실 구름 생물"),
-                   ("harpy", "하피", "fast", "bat", "E6CCB3", "깃털 날개 새 소녀"),
-                   ("wind_fairy", "바람 요정", "caster", "wisp", "CCFFF2", "바람개비를 든 요정"),
-                   ("sky_turtle", "하늘 거북", "tank", "iron_beetle", "B3E6CC", "등에 구름 낀 거북")],
-         bosses=[("griffin", "그리핀", False, "gold_goblin", "F2D9A6", "독수리 머리 사자"),
-                 ("thunder_golem", "천둥 골렘", False, "cave_golem", "FFF299", "번개를 두른 돌 골렘"),
-                 ("storm_spirit", "폭풍 정령", True, "wisp", "B3CCFF", "소용돌이 몸 정령"),
-                 ("sky_dragon", "하늘 용", False, "gold_dragon", "F2FAFF", "흰 구름 갈기의 용")]),
+                   ("harpy", "하피", "fast", "bat", "E6CCB3", "갈색 깃털 날개의 새 소녀"),
+                   ("wind_fairy", "바람 요정", "caster", "wisp", "CCFFF2", "초록 옷의 날개 요정"),
+                   ("sky_turtle", "하늘 거북", "tank", "iron_beetle", "B3E6CC", "날개 달린 초록 바다거북")],
+         bosses=[("griffin", "그리핀", False, "bat", "F2D9A6", "독수리 머리에 사자 몸"),
+                 ("thunder_golem", "천둥 골렘", False, "cave_golem", "FFF299", "번개를 두른 검은 돌 골렘"),
+                 ("storm_spirit", "폭풍 정령", True, "wisp", "B3CCFF", "회오리바람 몸의 정령"),
+                 ("sky_dragon", "하늘 용", False, "gold_dragon", "F2FAFF", "푸른 비늘에 구름 같은 갈기의 용")]),
 
     dict(bg="ch10_demon_castle", name="그림자 마왕성", ph_bg="abyss_lord", tint="FFFFFF", floor="1F1E2F",
          theme="그림자에 덮인 검은 성과 붉은 달, 지하 감옥과 실험실. 마지막엔 마왕의 옥좌.",
          stages=["검은 철문", "해자 도개교", "가고일 복도", "쇠창살 감옥", "금지된 실험실", "붉은 연회장", "그림자 서고", "거울 미로", "옥좌 앞 계단", "마왕의 붉은 옥좌"],
-         monsters=[("imp", "꼬마 악마", "fast", "crystal_imp", "D98CFF", "꼬리 달린 장난꾸러기 악마"),
-                   ("hell_hound", "지옥견", "brute", "goblin", "E66659", "불꽃 갈기 검은 개"),
-                   ("gargoyle", "가고일", "tank", "cave_golem", "9999A6", "날개 달린 돌 석상"),
-                   ("dark_mage", "흑마법사", "caster", "apprentice", "A680D9", "후드 쓴 마왕군 마법사")],
-         bosses=[("jailer", "감옥 간수", False, "mine_troll", "A69999", "열쇠 꾸러미를 찬 거구 간수"),
-                 ("vampire_count", "흡혈귀 백작", True, "archmage", "E6667F", "망토 두른 흡혈귀"),
-                 ("shadow_knight", "그림자 기사", False, "forge_master", "8073A6", "그림자로 된 기사"),
-                 ("demon_king", "마왕", True, "abyss_lord", "CC66FF", "뿔 왕관의 마왕")]),
+         monsters=[("imp", "꼬마 악마", "fast", "crystal_imp", "F28C80", "뿔 달린 빨간 꼬마 악마"),
+                   ("hell_hound", "지옥견", "brute", "goblin", "E66659", "붉은 갈색의 사나운 개"),
+                   ("gargoyle", "가고일", "tank", "cave_golem", "9999A6", "날개 달린 회색 돌 석상"),
+                   ("dark_mage", "흑마법사", "caster", "apprentice", "A680D9", "검은 후드에 보라 불꽃을 든 마법사")],
+         bosses=[("jailer", "감옥 간수", False, "forge_master", "B3B3BF", "철갑옷에 쇠사슬 철퇴를 든 간수"),
+                 ("vampire_count", "흡혈귀 백작", True, "archmage", "E6667F", "붉은 안감 망토의 흡혈귀 백작"),
+                 ("shadow_knight", "그림자 기사", False, "forge_master", "8073A6", "보라 빛 검을 든 검은 갑옷 기사"),
+                 ("demon_king", "마왕", True, "abyss_lord", "CC66FF", "박쥐 날개에 큰 검, 붉은 옥좌의 마왕")]),
 ]
 
 
@@ -289,7 +289,8 @@ def write_md():
     w("| 종류 | 파일 위치 | 크기 |")
     w("| --- | --- | --- |")
     w("| 몬스터·보스 | `Assets/Resources/Art/Monsters/{영문 id}.png` | 256x256 정사각형, 투명 배경, **왼쪽을 보게** |")
-    w("| 챕터 배경 | `Assets/Resources/Art/Background/{배경 id}.png` | 1024x1024 (가로:세로 21.1:15.2 장면을 늘려 저장) |")
+    w("| 스테이지 배경 | `Assets/Resources/Art/Background/{배경 id}_{01~10}.png` (예: `ch02_moss_valley_03.png` = 2-3) | 1024x1024 (가로:세로 21.1:15.2 **가로로 긴** 장면을 늘려 저장), **몬스터·글자 없이** 배경만 |")
+    w("| 챕터 공용 배경 | `Assets/Resources/Art/Background/{배경 id}.png` | 스테이지 배경이 없을 때 써요 |")
     w("")
     w("파일 이름만 맞춰서 넣으면 코드 수정 없이 바로 바뀌어요. 그림 보내 주시면 제가 크기 맞춰서 넣어 드릴게요.")
     w("")
@@ -308,12 +309,13 @@ def write_md():
         have_bg = os.path.exists(os.path.join(ROOT, "Assets/Resources/Art/Background", ch["bg"] + ".png"))
         w("- 배경: `%s.png` %s" % (ch["bg"], "(그림 있음)" if have_bg else "(그려 주세요, 지금은 `%s` 배경으로 대신)" % ch["ph_bg"]))
         w("- 분위기: %s" % ch["theme"])
+        w("- 보내 주신 챕터 그림: [chapter%02d.png](../Art_Source/Stages/concepts/chapter%02d.png)" % (n, n))
         w("")
-        w("| 스테이지 | 개발자용 이름 | 나오는 몬스터 | 보스 |")
-        w("| --- | --- | --- | --- |")
+        w("| 스테이지 | 개발자용 이름 | 배경 파일 | 나오는 몬스터 | 보스 |")
+        w("| --- | --- | --- | --- | --- |")
         for i, sname in enumerate(ch["stages"]):
             boss, ms = STAGE_PATTERN[i]
-            w("| %d-%d | %s | %s | %s |" % (n, i + 1, sname, ", ".join(ch["monsters"][x][1] for x in ms), ch["bosses"][boss][1]))
+            w("| %d-%d | %s | `%s_%02d.png` | %s | %s |" % (n, i + 1, sname, ch["bg"], i + 1, ", ".join(ch["monsters"][x][1] for x in ms), ch["bosses"][boss][1]))
         w("")
         w("| 구분 | 이름 | 파일 이름 | 특징 | 그림 설명 |")
         w("| --- | --- | --- | --- | --- |")

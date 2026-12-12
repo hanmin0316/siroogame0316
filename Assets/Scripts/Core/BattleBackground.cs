@@ -6,7 +6,8 @@ namespace IdleGacha.Core
 {
     /// <summary>
     /// 전투 배경. 지금 하는 컨텐츠(사냥, 요일 던전, 주말 던전, 레이드)에 맞춰 배경 그림을 바꿔요.
-    ///   사냥:      Resources/Art/Background/{챕터 배경 id}.png  (1챕터 field.png, 2챕터 ch02_forest.png ...)
+    ///   사냥:      Resources/Art/Background/{챕터 배경 id}_{01~10}.png  (스테이지 전용, 예: ch02_moss_valley_03.png)
+    ///              없으면 Resources/Art/Background/{챕터 배경 id}.png  (챕터 공용, 1챕터 field.png, 2챕터 ch02_moss_valley.png ...)
     ///              챕터 배경 그림이 아직 없으면 챕터에 적어 둔 대신 쓸 배경을 물들여 써요.
     ///   요일·주말 던전: Resources/Art/Background/{던전 id}.png  (예: exp_cave.png, gold_vault.png)
     ///   레이드:    Resources/Art/Background/{레이드 id}.png    (예: abyss_lord.png)
@@ -68,6 +69,25 @@ namespace IdleGacha.Core
             { "diamond_vault", new MoteStyle(new Color(0.6f, 0.95f, 1f), new Color(1f, 0.65f, 0.95f), 24, new Vector2(0f, 0.12f), 0.2f, 0.08f, 0.22f, 3.5f, 0.03f) },
             // 황금 금고: 금빛 반짝임
             { "gold_vault", new MoteStyle(new Color(1f, 0.9f, 0.45f), new Color(1f, 0.75f, 0.25f), 24, new Vector2(0f, 0.15f), 0.2f, 0.08f, 0.2f, 3f, 0.05f) },
+            // ---- 사냥 챕터 (보내 주신 챕터 그림 분위기에 맞춤) ----
+            // 2 이끼 골짜기: 노란 반딧불이가 느릿느릿
+            { "ch02_moss_valley", new MoteStyle(new Color(0.95f, 1f, 0.55f), new Color(0.7f, 1f, 0.5f), 22, new Vector2(0f, 0.08f), 0.9f, 0.08f, 0.18f, 1.8f, 0.02f) },
+            // 3 푸른 지하호수: 물방울·하늘색 빛이 천천히 떠오름
+            { "ch03_underground_lake", new MoteStyle(new Color(0.55f, 0.95f, 1f), new Color(0.4f, 0.7f, 1f), 22, new Vector2(0f, 0.2f), 0.3f, 0.08f, 0.2f, 2f, 0.03f) },
+            // 4 증기 공장: 랜턴 빛 먼지와 수증기
+            { "ch04_steam_factory", new MoteStyle(new Color(1f, 0.85f, 0.5f), new Color(0.9f, 0.9f, 0.9f), 20, new Vector2(0.05f, 0.3f), 0.4f, 0.08f, 0.24f, 0.6f, 0.05f) },
+            // 5 모래바람 사막: 모래알이 옆으로 빠르게 날림
+            { "ch05_desert", new MoteStyle(new Color(1f, 0.9f, 0.65f), new Color(0.95f, 0.8f, 0.5f), 30, new Vector2(1.6f, 0.05f), 0.5f, 0.04f, 0.1f, 0f, 0.02f) },
+            // 6 눈꽃 설원: 눈이 펑펑 내림
+            { "ch06_snowfield", new MoteStyle(new Color(1f, 1f, 1f), new Color(0.85f, 0.93f, 1f), 34, new Vector2(0.15f, -0.7f), 0.6f, 0.06f, 0.16f, 0f, 0f) },
+            // 7 붉은 화산섬: 불씨가 빠르게 솟고 용암 빛이 일렁
+            { "ch07_volcano", new MoteStyle(new Color(1f, 0.7f, 0.25f), new Color(1f, 0.35f, 0.1f), 28, new Vector2(0.1f, 1f), 0.45f, 0.06f, 0.14f, 3f, 0.09f) },
+            // 8 보랏빛 묘지: 보라·하늘색 영혼 불빛이 떠다님
+            { "ch08_graveyard", new MoteStyle(new Color(0.75f, 0.6f, 1f), new Color(0.6f, 0.9f, 1f), 18, new Vector2(0f, 0.15f), 0.7f, 0.1f, 0.22f, 1.2f, 0.05f) },
+            // 9 구름 왕국: 하얀 구름 조각이 바람에 흘러감
+            { "ch09_cloud_kingdom", new MoteStyle(new Color(1f, 1f, 1f), new Color(0.9f, 0.97f, 1f), 14, new Vector2(0.5f, 0.02f), 0.3f, 0.2f, 0.4f, 0f, 0f) },
+            // 10 그림자 마왕성: 붉은 불티와 보랏빛 기운
+            { "ch10_demon_castle", new MoteStyle(new Color(1f, 0.35f, 0.3f), new Color(0.7f, 0.35f, 1f), 24, new Vector2(0f, 0.5f), 0.5f, 0.08f, 0.2f, 1.5f, 0.07f) },
             // 레이드 심연의 군주: 보랏빛 기운이 피어오르고 어둡게 맥동
             { "abyss_lord", new MoteStyle(new Color(0.75f, 0.4f, 1f), new Color(0.45f, 0.25f, 0.9f), 24, new Vector2(0f, 0.45f), 0.5f, 0.1f, 0.26f, 1.2f, 0.07f) },
         };
@@ -235,10 +255,16 @@ namespace IdleGacha.Core
             if (content is DailyDungeonContent daily && daily.Dungeon != null) { Show(daily.Dungeon.id, null, Color.white, null); return; }
             if (content is WeekendDungeonContent weekend && weekend.Dungeon != null) { Show(weekend.Dungeon.id, null, Color.white, null); return; }
             if (content is RaidContent && game.Config.raid != null) { Show(game.Config.raid.id, null, Color.white, null); return; }
-            var chapter = (content as StageContent)?.Chapter;
+            var stage = content as StageContent;
+            var chapter = stage?.Chapter;
             if (chapter != null && !string.IsNullOrEmpty(chapter.backgroundId))
             {
-                Show(chapter.backgroundId, chapter.placeholderBackgroundId, chapter.placeholderTint, chapter.floorColor);
+                // 스테이지 전용 배경 ({챕터 배경 id}_01 ~ _10.png) 이 있으면 그걸, 없으면 챕터 배경을 써요
+                string stageBg = chapter.backgroundId + "_" + (game.Config.stageTable.IndexInChapter(stage.Stage) + 1).ToString("00");
+                if (ArtLibrary.Background(stageBg) != null)
+                    Show(stageBg, null, Color.white, chapter.floorColor, chapter.backgroundId);
+                else
+                    Show(chapter.backgroundId, chapter.placeholderBackgroundId, chapter.placeholderTint, chapter.floorColor);
                 return;
             }
             Show(FieldId, null, Color.white, null);
@@ -248,7 +274,7 @@ namespace IdleGacha.Core
         /// 배경 id 의 그림을 보여 줘요. 그림이 없으면 placeholderId 그림을 placeholderTint 로 물들여서,
         /// 그것도 없으면 사냥 기본 배경(field)을 써요. 빛 알갱이·바닥 색은 그림 id 에 맞춘 값이 없으면 대신 쓴 배경 것을 써요.
         /// </summary>
-        void Show(string id, string placeholderId, Color placeholderTint, Color? floorOverride)
+        void Show(string id, string placeholderId, Color placeholderTint, Color? floorOverride, string styleId = null)
         {
             string key = id + "|" + placeholderId + "|" + placeholderTint;
             if (key == shownKey) return;
@@ -274,7 +300,10 @@ namespace IdleGacha.Core
             else if (floorOverride.HasValue) floor.color = floorOverride.Value;
             else floor.color = FloorColors.TryGetValue(artId, out c) ? c : FloorColors[FieldId];
 
-            ResetMotes(MoteStyles.ContainsKey(id) ? id : artId);
+            if (MoteStyles.ContainsKey(id)) ResetMotes(id);
+            else if (styleId != null && MoteStyles.ContainsKey(styleId)) ResetMotes(styleId);
+            else if (styleId != null && placeholderId == null) ResetMotes(FieldId);
+            else ResetMotes(artId);
         }
     }
 }

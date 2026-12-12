@@ -30,7 +30,7 @@ namespace IdleGacha.Data
             c.monsters.Add(StageMonster("acorn_squirrel", "도토리 다람쥐", "mushroom", new Color(0.85f, 0.65f, 0.45f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("gray_wolf", "회색 늑대", "goblin", new Color(0.65f, 0.70f, 0.65f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("thorn_vine", "가시 덩굴", "treant", new Color(0.55f, 0.85f, 0.45f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
-            c.bosses.Add(StageMonster("giant_spider", "거대 거미", "bat", new Color(0.55f, 0.45f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("giant_spider", "거대 거미", "iron_beetle", new Color(0.55f, 0.45f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("alpha_wolf", "우두머리 늑대", "goblin", new Color(0.75f, 0.75f, 0.80f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("swamp_witch", "늪 마녀", "apprentice", new Color(0.60f, 0.85f, 0.55f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("elder_treant", "천년 고목", "forest_guardian", new Color(0.65f, 0.85f, 0.55f), 0.95f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
@@ -45,7 +45,7 @@ namespace IdleGacha.Data
             c.monsters.Add(StageMonster("rock_mole", "바위 두더지", "mine_goblin", new Color(0.78f, 0.65f, 0.55f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.bosses.Add(StageMonster("lake_troll", "호수 트롤", "mine_troll", new Color(0.65f, 0.70f, 0.80f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("stone_golem", "바위 골렘", "cave_golem", new Color(0.78f, 0.78f, 0.85f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
-            c.bosses.Add(StageMonster("droplet_queen", "물방울 여왕", "crystal_imp", new Color(0.70f, 0.85f, 1.00f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
+            c.bosses.Add(StageMonster("droplet_queen", "물방울 여왕", "wisp", new Color(0.70f, 0.85f, 1.00f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("lake_wyrm", "호수 용", "gold_dragon", new Color(0.55f, 0.85f, 1.00f), 0.95f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             AddStages(c, "젖은 돌계단", "뾰족돌 길", "메아리 홀", "거울 호수", "빛이끼 뜰", "날개 둥지", "무너진 돌다리", "물방울 제단", "깊은 낭떠러지", "호수 밑 왕좌");
             list.Add(c);
@@ -58,8 +58,8 @@ namespace IdleGacha.Data
             c.monsters.Add(StageMonster("lantern_ghost", "랜턴 유령", "wisp", new Color(1.00f, 0.90f, 0.55f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
             c.bosses.Add(StageMonster("bomb_goblin", "폭탄 고블린", "gold_goblin", new Color(1.00f, 0.60f, 0.50f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("steam_troll", "증기 트롤", "mine_troll", new Color(0.70f, 0.65f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
-            c.bosses.Add(StageMonster("drill_mole", "드릴 두더지왕", "mine_goblin", new Color(0.85f, 0.70f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
-            c.bosses.Add(StageMonster("clockwork_giant", "태엽 거인", "living_anvil", new Color(0.70f, 0.75f, 0.80f), 0.95f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("drill_mole", "드릴 두더지왕", "iron_beetle", new Color(0.85f, 0.70f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("clockwork_giant", "태엽 거인", "cave_golem", new Color(0.95f, 0.85f, 0.55f), 0.95f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             AddStages(c, "녹슨 정문", "컨베이어 통로", "톱니바퀴 창고", "보일러실", "흔들리는 철교", "기름 웅덩이", "폭죽 창고", "고장 난 승강기", "굴뚝 꼭대기", "거대 엔진실");
             list.Add(c);
 
@@ -70,7 +70,7 @@ namespace IdleGacha.Data
             c.monsters.Add(StageMonster("dust_devil", "먼지 회오리", "crystal_imp", new Color(0.95f, 0.78f, 0.55f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("mummy", "미라", "apprentice", new Color(0.90f, 0.86f, 0.78f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.bosses.Add(StageMonster("sand_worm", "모래 지렁이", "mine_troll", new Color(0.90f, 0.70f, 0.50f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
-            c.bosses.Add(StageMonster("desert_bandit", "사막 도적 두목", "goblin", new Color(0.85f, 0.60f, 0.50f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("desert_bandit", "사막 도적 두목", "apprentice", new Color(0.85f, 0.60f, 0.50f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("sphinx", "스핑크스", "gold_goblin", new Color(1.00f, 0.85f, 0.55f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("pharaoh", "파라오", "archmage", new Color(1.00f, 0.82f, 0.30f), 0.95f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             AddStages(c, "뜨거운 모래언덕", "야자수 샘터", "선인장 미로", "낙타 장터", "바람 협곡", "묻힌 석상 광장", "전갈 둥지", "계단 피라미드", "붕대 회랑", "왕의 무덤");
@@ -96,19 +96,19 @@ namespace IdleGacha.Data
             c.monsters.Add(StageMonster("spark_sprite", "불티 요정", "ember", new Color(1.00f, 0.70f, 0.40f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
             c.monsters.Add(StageMonster("obsidian_beetle", "흑요석 딱정벌레", "iron_beetle", new Color(0.55f, 0.45f, 0.50f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
             c.bosses.Add(StageMonster("lava_golem", "용암 골렘", "living_anvil", new Color(1.00f, 0.50f, 0.35f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
-            c.bosses.Add(StageMonster("flame_imp", "불꽃 마귀", "crystal_imp", new Color(1.00f, 0.40f, 0.35f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
+            c.bosses.Add(StageMonster("flame_imp", "불꽃 마귀", "forge_master", new Color(1.00f, 0.40f, 0.35f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("fire_giant", "불의 거인", "forge_master", new Color(1.00f, 0.60f, 0.35f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("fire_dragon", "화염 드래곤", "gold_dragon", new Color(1.00f, 0.40f, 0.25f), 0.95f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             AddStages(c, "검은 모래 해변", "김 나는 온천", "잿빛 들판", "용암 징검돌", "흑요석 절벽", "도마뱀 둥지", "분화구 가장자리", "불꽃 제단", "마그마 터널", "화산 꼭대기");
             list.Add(c);
 
             // 8챕터: 보랏빛 묘지
-            c = Chapter("보랏빛 묘지", "ch08_graveyard", "wisdom_tower", new Color(0.70f, 0.70f, 0.80f), new Color(0.17f, 0.17f, 0.23f));
+            c = Chapter("보랏빛 묘지", "ch08_graveyard", "wisdom_tower", new Color(0.75f, 0.65f, 0.90f), new Color(0.17f, 0.17f, 0.23f));
             c.monsters.Add(StageMonster("little_ghost", "꼬마 유령", "wisp", new Color(0.90f, 0.90f, 1.00f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("skeleton", "해골 병사", "goblin", new Color(0.95f, 0.95f, 0.90f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("zombie", "좀비", "mine_goblin", new Color(0.65f, 0.80f, 0.60f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
             c.monsters.Add(StageMonster("curse_crow", "저주 까마귀", "bat", new Color(0.55f, 0.50f, 0.65f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
-            c.bosses.Add(StageMonster("grave_keeper", "무덤지기", "mine_troll", new Color(0.70f, 0.65f, 0.75f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("grave_keeper", "무덤지기", "apprentice", new Color(0.70f, 0.65f, 0.75f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("banshee", "밴시", "wisp", new Color(0.80f, 0.70f, 1.00f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("death_knight", "죽음의 기사", "forge_master", new Color(0.60f, 0.50f, 0.70f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("lich", "리치", "archmage", new Color(0.70f, 0.60f, 1.00f), 0.95f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
@@ -121,7 +121,7 @@ namespace IdleGacha.Data
             c.monsters.Add(StageMonster("harpy", "하피", "bat", new Color(0.90f, 0.80f, 0.70f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("wind_fairy", "바람 요정", "wisp", new Color(0.80f, 1.00f, 0.95f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
             c.monsters.Add(StageMonster("sky_turtle", "하늘 거북", "iron_beetle", new Color(0.70f, 0.90f, 0.80f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
-            c.bosses.Add(StageMonster("griffin", "그리핀", "gold_goblin", new Color(0.95f, 0.85f, 0.65f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("griffin", "그리핀", "bat", new Color(0.95f, 0.85f, 0.65f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("thunder_golem", "천둥 골렘", "cave_golem", new Color(1.00f, 0.95f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("storm_spirit", "폭풍 정령", "wisp", new Color(0.70f, 0.80f, 1.00f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("sky_dragon", "하늘 용", "gold_dragon", new Color(0.95f, 0.98f, 1.00f), 0.95f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
@@ -130,11 +130,11 @@ namespace IdleGacha.Data
 
             // 10챕터: 그림자 마왕성
             c = Chapter("그림자 마왕성", "ch10_demon_castle", "abyss_lord", new Color(1.00f, 1.00f, 1.00f), new Color(0.12f, 0.12f, 0.18f));
-            c.monsters.Add(StageMonster("imp", "꼬마 악마", "crystal_imp", new Color(0.85f, 0.55f, 1.00f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
+            c.monsters.Add(StageMonster("imp", "꼬마 악마", "crystal_imp", new Color(0.95f, 0.55f, 0.50f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("hell_hound", "지옥견", "goblin", new Color(0.90f, 0.40f, 0.35f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("gargoyle", "가고일", "cave_golem", new Color(0.60f, 0.60f, 0.65f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
             c.monsters.Add(StageMonster("dark_mage", "흑마법사", "apprentice", new Color(0.65f, 0.50f, 0.85f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
-            c.bosses.Add(StageMonster("jailer", "감옥 간수", "mine_troll", new Color(0.65f, 0.60f, 0.60f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
+            c.bosses.Add(StageMonster("jailer", "감옥 간수", "forge_master", new Color(0.70f, 0.70f, 0.75f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("vampire_count", "흡혈귀 백작", "archmage", new Color(0.90f, 0.40f, 0.50f), 0.8f, 60, 7, 1.5f, 2.6f, 1.2f, 6));
             c.bosses.Add(StageMonster("shadow_knight", "그림자 기사", "forge_master", new Color(0.50f, 0.45f, 0.65f), 0.8f, 60, 7, 1.5f, 1.2f, 1.2f, 6));
             c.bosses.Add(StageMonster("demon_king", "마왕", "abyss_lord", new Color(0.80f, 0.40f, 1.00f), 0.95f, 60, 7, 1.5f, 2.6f, 1.2f, 6));

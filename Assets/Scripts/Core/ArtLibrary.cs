@@ -9,7 +9,8 @@ namespace IdleGacha.Core
     ///   영웅:   Resources/Art/Heroes/{영웅 id}.png      (예: knight.png)  가로:세로 = 1:2 권장
     ///   몬스터: Resources/Art/Monsters/{몬스터 id}.png   (예: goblin.png)  정사각형 권장
     ///           그림이 없는 몬스터는 _generic.png 를 몬스터 색으로 물들여 써요.
-    ///   배경:   Resources/Art/Background/{챕터 배경 id}.png  (사냥, 예: field.png, ch02_forest.png)
+    ///   배경:   Resources/Art/Background/{챕터 배경 id}_{01~10}.png  (사냥 스테이지 전용, 예: ch02_moss_valley_03.png)
+    ///           Resources/Art/Background/{챕터 배경 id}.png  (사냥 챕터 공용, 예: field.png, ch02_moss_valley.png)
     ///           Resources/Art/Background/{던전·레이드 id}.png  (예: exp_cave.png, abyss_lord.png)
     ///   의상:   Resources/Art/Costumes/{영웅 id}/{의상 id}.png  (영웅 그림과 같은 256x512 캔버스)
     ///   아이콘: Resources/Art/Icons/{장비·스킬 id}.png        (정사각형, 128x128 권장)
