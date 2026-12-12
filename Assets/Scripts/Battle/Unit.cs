@@ -35,6 +35,8 @@ namespace IdleGacha.Battle
 
         BattleManager battle;
         SpriteRenderer body;
+        SpriteRenderer shadow;   // 발밑 그림자 (배경 위에 떠 보이지 않게)
+        static Sprite shadowSprite;
         SpriteRenderer hpBg;
         SpriteRenderer hpFillRenderer;
         MeshRenderer labelRenderer;
@@ -174,6 +176,17 @@ namespace IdleGacha.Battle
                 bottom = art.bounds.min.y * 0.85f;
             }
 
+            // 발밑 그림자: 부드러운 타원. 모든 캐릭터·몬스터보다 뒤, 배경보다 앞에 그려요
+            if (shadowSprite == null) shadowSprite = BuildShadowSprite(64);
+            shadow = new GameObject("Shadow").AddComponent<SpriteRenderer>();
+            shadow.sprite = shadowSprite;
+            shadow.color = new Color(0f, 0f, 0f, 0.42f);
+            shadow.sortingOrder = 50;
+            shadow.transform.SetParent(transform, false);
+            shadow.transform.localPosition = new Vector3(0f, bottom + 0.04f, 0f);
+            float shadowWidth = art != null ? Mathf.Min(art.bounds.size.x * 0.55f, 1.3f) : 0.9f;
+            shadow.transform.localScale = new Vector3(shadowWidth, shadowWidth * 0.28f, 1f);
+
             // 체력바 (부모 크기에 영향받지 않게 크기를 나눠서 보정)
             float inv = 1f / size;
             var outline = new GameObject("HpOutline").AddComponent<SpriteRenderer>();
@@ -242,6 +255,7 @@ namespace IdleGacha.Battle
         void Update()
         {
             UpdateSorting();
+            if (shadow != null) shadow.enabled = IsAlive;
             if (animator != null)
             {
                 animator.Moving = movedLastFrame;
@@ -440,6 +454,26 @@ namespace IdleGacha.Battle
             float r = Mathf.Clamp01(HpRatio);
             hpFill.localScale = new Vector3(r, 1f, 1f);
             hpFill.localPosition = new Vector3(-(1f - r) * 0.5f, 0f, 0f);
+        }
+
+        /// <summary>가운데가 진하고 가장자리로 부드럽게 사라지는 동그란 그림자 (크기 1칸). 늘려서 타원으로 써요.</summary>
+        static Sprite BuildShadowSprite(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[size * size];
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r)) / r;
+                float a = Mathf.Clamp01(1f - d);
+                a = a * a * (3f - 2f * a); // 부드럽게
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(255 * a));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
         }
 
         void UpdateVisuals()
