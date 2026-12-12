@@ -7,7 +7,7 @@ namespace IdleGacha.Core
     /// <summary>
     /// 전투 배경. 지금 하는 컨텐츠(사냥, 요일 던전, 주말 던전, 레이드)에 맞춰 배경 그림을 바꿔요.
     ///   사냥:      Resources/Art/Background/{챕터 배경 id}_{01~10}.png  (스테이지 전용, 예: ch02_moss_valley_03.png)
-    ///              없으면 Resources/Art/Background/{챕터 배경 id}.png  (챕터 공용, 1챕터 field.png, 2챕터 ch02_moss_valley.png ...)
+    ///              없으면 Resources/Art/Background/{챕터 배경 id}.png  (챕터 공용, 1챕터 field.jpg, 2챕터 ch02_moss_valley.jpg ...)
     ///              챕터 배경 그림이 아직 없으면 챕터에 적어 둔 대신 쓸 배경을 물들여 써요.
     ///   요일·주말 던전: Resources/Art/Background/{던전 id}.png  (예: exp_cave.png, gold_vault.png)
     ///   레이드:    Resources/Art/Background/{레이드 id}.png    (예: abyss_lord.png)
@@ -113,7 +113,6 @@ namespace IdleGacha.Core
         Color tint = Color.white;
         SpriteRenderer bg;
         SpriteRenderer floor;
-        SpriteRenderer ground, groundRim; // 사냥 챕터 배경 위에 까는 바닥 (캐릭터가 공중에 떠 보이지 않게)
         IBattleContent shownContent;
         string shownKey;
 
@@ -139,7 +138,6 @@ namespace IdleGacha.Core
             floor.transform.position = new Vector3(0f, -9.5f, 0f);
             floor.transform.localScale = new Vector3(25f, 4f, 1f);
 
-            BuildGround();
             Show(FieldId, null, Color.white, null);
             return true;
         }
@@ -230,56 +228,6 @@ namespace IdleGacha.Core
             }
         }
 
-        // 바닥: 캐릭터가 서는 곳(y 0.4 ~ -2.5) 바로 위 GroundEdge 에서 시작해 화면 아래까지 덮어요
-        const float GroundEdge = 1.0f, GroundBottom = -9.6f, GroundTop = 1.5f;
-
-        /// <summary>사냥 챕터 배경용 바닥 (세로 그라데이션 한 장 + 윗가장자리 밝은 테두리).</summary>
-        void BuildGround()
-        {
-            const int h = 256;
-            var tex = new Texture2D(2, h, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            var px = new Color32[2 * h];
-            for (int y = 0; y < h; y++)
-            {
-                float wy = Mathf.Lerp(GroundBottom, GroundTop, (y + 0.5f) / h);
-                float t = Mathf.Clamp01((GroundEdge + 0.15f - wy) / 0.35f);
-                float a = 0.88f * t * t * (3f - 2f * t);                    // 윗가장자리에서 부드럽게 진해짐
-                float shade = Mathf.Clamp(1f - (GroundEdge - wy) / 9f, 0.6f, 1f); // 아래로 갈수록 조금 어둡게
-                byte v = (byte)(255 * shade);
-                px[y * 2] = px[y * 2 + 1] = new Color32(v, v, v, (byte)(255 * a));
-            }
-            tex.SetPixels32(px);
-            tex.Apply();
-            ground = new GameObject("Ground").AddComponent<SpriteRenderer>();
-            ground.sprite = Sprite.Create(tex, new Rect(0, 0, 2, h), new Vector2(0.5f, 0f), h, 0, SpriteMeshType.FullRect);
-            ground.sortingOrder = -999;
-            ground.transform.SetParent(transform, false);
-            ground.transform.position = new Vector3(0f, GroundBottom, 0f);
-            ground.transform.localScale = new Vector3(25f * h / 2f, GroundTop - GroundBottom, 1f);
-
-            var rimTex = new Texture2D(2, 32, TextureFormat.RGBA32, false);
-            rimTex.wrapMode = TextureWrapMode.Clamp;
-            var rp = new Color32[64];
-            for (int y = 0; y < 32; y++)
-            {
-                float d = Mathf.Abs((y + 0.5f) / 32f - 0.5f) * 2f;
-                byte a = (byte)(255 * Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d));
-                rp[y * 2] = rp[y * 2 + 1] = new Color32(255, 255, 255, a);
-            }
-            rimTex.SetPixels32(rp);
-            rimTex.Apply();
-            groundRim = new GameObject("GroundRim").AddComponent<SpriteRenderer>();
-            groundRim.sprite = Sprite.Create(rimTex, new Rect(0, 0, 2, 32), new Vector2(0.5f, 0.5f), 32, 0, SpriteMeshType.FullRect);
-            groundRim.sortingOrder = -998;
-            groundRim.transform.SetParent(transform, false);
-            groundRim.transform.position = new Vector3(0f, GroundEdge - 0.05f, 0f);
-            groundRim.transform.localScale = new Vector3(25f * 16f, 0.24f, 1f);
-
-            ground.gameObject.SetActive(false);
-            groundRim.gameObject.SetActive(false);
-        }
-
         /// <summary>가운데가 밝고 가장자리로 부드럽게 사라지는 동그란 빛 (크기 1칸).</summary>
         static Sprite BuildGlow(int size)
         {
@@ -311,7 +259,8 @@ namespace IdleGacha.Core
             var chapter = stage?.Chapter;
             if (chapter != null && !string.IsNullOrEmpty(chapter.backgroundId))
             {
-                // 스테이지 전용 배경 ({챕터 배경 id}_01 ~ _10.png) 이 있으면 그걸, 없으면 챕터 배경을 써요
+                // 스테이지 전용 배경 ({챕터 배경 id}_01 ~ _10) 이 있으면 그걸, 없으면 챕터 배경을 써요.
+                // 챕터 배경은 그림의 바닥이 캐릭터 발밑(y 1.2 ~ -2.5)에 오도록 맞춰 만들어요 (Art_Source/Stages/backgrounds/compose.py)
                 string stageBg = chapter.backgroundId + "_" + (game.Config.stageTable.IndexInChapter(stage.Stage) + 1).ToString("00");
                 if (ArtLibrary.Background(stageBg) != null)
                     Show(stageBg, null, Color.white, chapter.floorColor, chapter.backgroundId);
@@ -347,18 +296,6 @@ namespace IdleGacha.Core
             }
             bg.sprite = art;
             tint = useTint;
-
-            // 챕터 그림에서 오려 만든 사냥 배경은 바닥이 화면 아래 끝에 있어서, 캐릭터 발밑에 바닥을 깔아 줘요.
-            // (사냥 기본 배경 field 와 던전·레이드 배경은 처음부터 바닥 높이에 맞춰 그려서 안 깔아요)
-            bool groundOn = floorOverride.HasValue && artId != FieldId;
-            ground.gameObject.SetActive(groundOn);
-            groundRim.gameObject.SetActive(groundOn);
-            if (groundOn)
-            {
-                var g = floorOverride.Value;
-                ground.color = new Color(g.r, g.g, g.b, 1f);
-                groundRim.color = new Color(Mathf.Lerp(g.r, 1f, 0.65f), Mathf.Lerp(g.g, 1f, 0.65f), Mathf.Lerp(g.b, 1f, 0.65f), 0.45f);
-            }
 
             if (FloorColors.TryGetValue(id, out var c)) floor.color = c;
             else if (floorOverride.HasValue) floor.color = floorOverride.Value;
