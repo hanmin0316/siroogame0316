@@ -63,7 +63,7 @@ namespace IdleGacha.Core
         void ResetIfNewWeek()
         {
             string week = GameClock.WeekKey();
-            if (Save.raidWeek == week) return;
+            if (!GameClock.IsAfter(week, Save.raidWeek)) return; // 주가 앞으로 갈 때만 (시계 되돌리기 방지)
 
             // 지난 시즌 보상을 아직 안 받았으면 보관해 둬요
             if (!string.IsNullOrEmpty(Save.raidWeek) && Save.raidSeasonScore > 0 && Save.raidRankClaimedWeek != Save.raidWeek)
@@ -146,7 +146,21 @@ namespace IdleGacha.Core
         public List<RaidRankEntry> CurrentBoard()
         {
             ResetIfNewWeek();
-            return ranking.GetBoard(Save.raidWeek, Save.raidSeasonScore, Save.raidSeasonBaseline, SeasonProgress);
+            return WithMyName(ranking.GetBoard(Save.raidWeek, Save.raidSeasonScore, Save.raidSeasonBaseline, SeasonProgress));
+        }
+
+        /// <summary>랭킹의 내 줄에 "나" 대신 내 닉네임을 써요.</summary>
+        List<RaidRankEntry> WithMyName(List<RaidRankEntry> board)
+        {
+            if (board == null || string.IsNullOrEmpty(Save.nickname)) return board;
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (!board[i].isMe) continue;
+                var e = board[i];
+                e.name = Save.nickname;
+                board[i] = e;
+            }
+            return board;
         }
 
         public static int MyRank(List<RaidRankEntry> board)
@@ -177,8 +191,8 @@ namespace IdleGacha.Core
         {
             string season = ClaimableSeason;
             if (season == null) return null;
-            if (season == Save.raidWeek) return ranking.GetBoard(season, Save.raidSeasonScore, Save.raidSeasonBaseline, 1f);
-            return ranking.GetBoard(season, Save.raidPrevScore, Save.raidPrevBaseline, 1f);
+            if (season == Save.raidWeek) return WithMyName(ranking.GetBoard(season, Save.raidSeasonScore, Save.raidSeasonBaseline, 1f));
+            return WithMyName(ranking.GetBoard(season, Save.raidPrevScore, Save.raidPrevBaseline, 1f));
         }
 
         public bool ClaimRankReward()

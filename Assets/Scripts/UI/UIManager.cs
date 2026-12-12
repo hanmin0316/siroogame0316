@@ -16,6 +16,12 @@ namespace IdleGacha.UI
         GameManager game;
 
         Text goldText, diamondText, stageText, waveText;
+        // 왼쪽 위 프로필 칸
+        Text nicknameText, levelText, expText, powerText;
+        RectTransform expFill;
+        Image avatarImage;
+        Sprite avatarSprite;
+        NicknamePopup nicknamePopup;
         Text weaponTitle, weaponStats, upgradeLabel, idleText;
         Button upgradeButton;
         Image upgradeImage;
@@ -126,28 +132,137 @@ namespace IdleGacha.UI
             }
         }
 
+        const float TopBarHeight = 260f;
+
+        /// <summary>
+        /// 위쪽 바. 왼쪽: 프로필 칸 (프로필 그림 + 레벨, 닉네임, 경험치 바, 전투력).
+        /// 오른쪽: 골드, 다이아. 바 아래: 스테이지, 웨이브.
+        /// </summary>
         void BuildTopBar()
         {
-            var bar = UIFactory.Rect("TopBar", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -220), Vector2.zero);
+            var bar = UIFactory.Rect("TopBar", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -TopBarHeight), Vector2.zero);
             UIFactory.Panel(bar, Theme.Mint);
             UIFactory.Halftone(bar, 0.1f);
             UIFactory.Panel(UIFactory.Rect("Line", bar, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 8)), Theme.Outline);
 
-            goldText = CurrencyPill(bar, "Gold", new Vector2(0f, 0.5f), new Vector2(0.5f, 1f), Theme.Gold, false);
-            diamondText = CurrencyPill(bar, "Diamond", new Vector2(0.5f, 0.5f), new Vector2(1f, 1f), Theme.Diamond, true);
-            stageText = UIFactory.TitleLabel(UIFactory.Rect("Stage", bar, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(40, 14), new Vector2(-40, 0)),
-                "", 44, TextAnchor.MiddleCenter, Theme.Outline);
+            BuildProfile(bar);
+            goldText = CurrencyPill(bar, "Gold", new Vector2(0.57f, 0.5f), new Vector2(1f, 1f), new Vector2(6, 6), new Vector2(-24, -18), Theme.Gold, false);
+            diamondText = CurrencyPill(bar, "Diamond", new Vector2(0.57f, 0f), new Vector2(1f, 0.5f), new Vector2(6, 24), new Vector2(-24, -6), Theme.Diamond, true);
 
-            waveText = UIFactory.TitleLabel(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -320), new Vector2(0, -230)),
+            stageText = UIFactory.TitleLabel(UIFactory.Rect("Stage", canvasRoot, new Vector2(0, 1), new Vector2(1, 1),
+                    new Vector2(30, -TopBarHeight - 62), new Vector2(-30, -TopBarHeight - 6)),
+                "", 38, TextAnchor.MiddleCenter, Color.white);
+            waveText = UIFactory.TitleLabel(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1),
+                    new Vector2(0, -TopBarHeight - 140), new Vector2(0, -TopBarHeight - 62)),
                 "", 46, TextAnchor.MiddleCenter, Color.white);
         }
 
-        /// <summary>재화 표시: 크림색 둥근 알약 + 왼쪽 아이콘 + 숫자.</summary>
-        Text CurrencyPill(RectTransform bar, string name, Vector2 anchorMin, Vector2 anchorMax, Color iconColor, bool gem)
+        /// <summary>왼쪽 위 프로필 칸. 누르면 자세한 숫자가 나와요.</summary>
+        void BuildProfile(RectTransform bar)
         {
-            var pill = UIFactory.Rect(name, bar, anchorMin, anchorMax, new Vector2(30, 0), new Vector2(-30, -22));
+            var card = UIFactory.Rect("Profile", bar, Vector2.zero, new Vector2(0.57f, 1f), new Vector2(20, 22), new Vector2(-8, -16));
+            var cardImage = UIFactory.RoundPanel(card, Theme.Cream);
+            var button = card.gameObject.AddComponent<Button>();
+            button.targetGraphic = cardImage;
+            button.onClick.AddListener(OnProfileClicked);
+
+            // 프로필 그림: 동그란 틀 안에 주인공 (고른 의상이 바로 보여요)
+            var frame = UIFactory.Rect("Avatar", card, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, -96), new Vector2(206, 96));
+            var frameImage = UIFactory.Panel(frame, Theme.Sky);
+            frameImage.sprite = SpriteFactory.OutlinedCircle;
+            frameImage.preserveAspect = true;
+            frameImage.raycastTarget = false;
+            var mask = UIFactory.Rect("Mask", frame, Vector2.zero, Vector2.one, new Vector2(8, 8), new Vector2(-8, -8));
+            var maskImage = UIFactory.Panel(mask, Color.white);
+            maskImage.sprite = SpriteFactory.Circle;
+            maskImage.raycastTarget = false;
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            maskImage.color = Theme.MintLight;
+            // 머리와 윗몸이 동그라미 안에 크게 보이도록 그림을 키우고 아래로 내려요
+            var art = UIFactory.Rect("Art", mask, new Vector2(-0.3f, -0.55f), new Vector2(1.3f, 1.08f), Vector2.zero, Vector2.zero);
+            avatarImage = art.gameObject.AddComponent<Image>();
+            avatarImage.preserveAspect = true;
+            avatarImage.raycastTarget = false;
+
+            // 레벨 배지 (그림 아래)
+            var badge = UIFactory.Rect("Level", frame, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-78, -16), new Vector2(78, 38));
+            var badgeImage = UIFactory.Panel(badge, Theme.ComicRed);
+            badgeImage.sprite = SpriteFactory.ComicButton;
+            badgeImage.type = Image.Type.Sliced;
+            badgeImage.raycastTarget = false;
+            levelText = UIFactory.TitleLabel(UIFactory.Rect("Text", badge, Vector2.zero, Vector2.one, new Vector2(4, 4), new Vector2(-6, 0)),
+                "", 30, TextAnchor.MiddleCenter, Color.white);
+
+            // 오른쪽: 닉네임 / 경험치 바 / 전투력
+            const float left = 222f;
+            nicknameText = UIFactory.TitleLabel(UIFactory.Rect("Nickname", card, new Vector2(0, 0.64f), new Vector2(1, 1), new Vector2(left, 0), new Vector2(-16, -8)),
+                "", 42, TextAnchor.MiddleLeft, Theme.Outline);
+            nicknameText.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            var expBar = UIFactory.Rect("Exp", card, new Vector2(0, 0.38f), new Vector2(1, 0.62f), new Vector2(left, 0), new Vector2(-22, 0));
+            var expBg = UIFactory.Panel(expBar, Theme.Outline);
+            expBg.sprite = SpriteFactory.RoundedPanel;
+            expBg.type = Image.Type.Sliced;
+            expBg.raycastTarget = false;
+            expFill = UIFactory.Rect("Fill", expBar, Vector2.zero, new Vector2(0f, 1f), new Vector2(5, 5), new Vector2(-5, -5));
+            var fillImage = UIFactory.Panel(expFill, Theme.StarYellow);
+            fillImage.sprite = SpriteFactory.RoundedPanel;
+            fillImage.type = Image.Type.Sliced;
+            fillImage.raycastTarget = false;
+            expText = UIFactory.Label(UIFactory.Rect("Text", expBar, Vector2.zero, Vector2.one, new Vector2(8, 0), new Vector2(-8, 0)),
+                "", 24, TextAnchor.MiddleCenter, Color.white);
+
+            powerText = UIFactory.TitleLabel(UIFactory.Rect("Power", card, Vector2.zero, new Vector2(1, 0.36f), new Vector2(left, 8), new Vector2(-16, 0)),
+                "", 34, TextAnchor.MiddleLeft, Theme.ComicRed);
+            powerText.supportRichText = true;
+        }
+
+        void RefreshProfile()
+        {
+            var save = game.Save;
+            nicknameText.text = string.IsNullOrEmpty(save.nickname) ? "닉네임 없음" : save.nickname;
+            levelText.text = "Lv." + save.accountLevel;
+
+            bool max = save.accountLevel >= AccountLevel.MaxLevel;
+            double need = game.AccountExpToNext;
+            float ratio = max ? 1f : Mathf.Clamp01((float)(save.accountExp / need));
+            expFill.anchorMax = new Vector2(ratio, 1f);
+            expFill.gameObject.SetActive(ratio > 0.001f);
+            expText.text = max ? "MAX" : "EXP " + (ratio * 100f).ToString("0.0") + "%";
+
+            powerText.text = "<color=#2b1d2e>전투력</color> " + NumberFormat.Short(game.Equipment.PartyPower());
+
+            // 프로필 그림: 파티 첫 번째 영웅 (주인공). 의상을 바꾸면 같이 바뀌어요
+            if (game.Config.party.Count > 0)
+            {
+                var hero = game.Config.party[0];
+                var portrait = ArtLibrary.Portrait(hero.id);
+                var sprite = portrait != null ? portrait : ArtLibrary.Thumbnail(game.Equipment.HeroArt(hero));
+                if (sprite != avatarSprite)
+                {
+                    avatarSprite = sprite;
+                    avatarImage.sprite = sprite;
+                }
+                avatarImage.color = sprite == null ? Color.clear : portrait != null ? Color.white : game.Equipment.HeroTint(hero);
+            }
+        }
+
+        void OnProfileClicked()
+        {
+            var save = game.Save;
+            string exp = save.accountLevel >= AccountLevel.MaxLevel
+                ? "최고 레벨"
+                : "경험치 " + NumberFormat.Short(save.accountExp) + " / " + NumberFormat.Short(game.AccountExpToNext);
+            Toast((string.IsNullOrEmpty(save.nickname) ? "" : save.nickname + "  ") + "Lv." + save.accountLevel + "  ·  " + exp
+                  + "\n파티 전투력 " + game.Equipment.PartyPower().ToString("N0"), Color.white);
+        }
+
+        /// <summary>재화 표시: 크림색 둥근 알약 + 왼쪽 아이콘 + 숫자.</summary>
+        Text CurrencyPill(RectTransform bar, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color iconColor, bool gem)
+        {
+            var pill = UIFactory.Rect(name, bar, anchorMin, anchorMax, offsetMin, offsetMax);
             UIFactory.RoundPanel(pill, Theme.Cream);
-            var icon = UIFactory.Rect("Icon", pill, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -32), new Vector2(76, 32));
+            var icon = UIFactory.Rect("Icon", pill, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -30), new Vector2(72, 30));
             if (gem)
             {
                 // 다이아: 둥근 네모를 45도 돌려 보석 모양으로
@@ -160,8 +275,12 @@ namespace IdleGacha.UI
             {
                 UIFactory.Icon(icon, iconColor);
             }
-            return UIFactory.TitleLabel(UIFactory.Rect("Text", pill, Vector2.zero, Vector2.one, new Vector2(92, 4), new Vector2(-20, 0)),
-                "", 46, TextAnchor.MiddleLeft, Theme.Outline);
+            var text = UIFactory.TitleLabel(UIFactory.Rect("Text", pill, Vector2.zero, Vector2.one, new Vector2(84, 4), new Vector2(-14, 0)),
+                "", 40, TextAnchor.MiddleLeft, Theme.Outline);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 24;
+            text.resizeTextMaxSize = 40;
+            return text;
         }
 
         void BuildBottomPanel()
@@ -184,6 +303,9 @@ namespace IdleGacha.UI
                 "", 36, TextAnchor.MiddleLeft, Color.white);
             idleText = UIFactory.Label(UIFactory.Rect("Idle", card, new Vector2(0, 0.06f), new Vector2(1, 0.33f), new Vector2(34, 6), new Vector2(-40, 0)),
                 "", 32, TextAnchor.MiddleLeft, Theme.CreamDeep);
+            // 강화 확률 공개 버튼 (강화형 확률 아이템 공개 의무)
+            UIFactory.CreateButton(UIFactory.Rect("RateInfo", card, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-200, -96), new Vector2(-24, -16)),
+                "확률", 36, Theme.ComicRed, ShowUpgradeRates, out _);
             upgradeButton = UIFactory.CreateButton(UIFactory.Rect("Upgrade", weapon, new Vector2(0, 0), new Vector2(1, 0.45f), Vector2.zero, new Vector2(0, -6)),
                 "", 46, UpgradeReady, OnUpgradeClicked, out upgradeLabel);
             upgradeImage = upgradeButton.GetComponent<Image>();
@@ -253,7 +375,7 @@ namespace IdleGacha.UI
         /// <summary>전투 화면 오른쪽 위의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
         void BuildSpeedButton()
         {
-            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -420), new Vector2(-30, -330));
+            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -500), new Vector2(-30, -410));
             var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnSpeedClicked, out speedLabel);
             speedImage = button.GetComponent<Image>();
         }
@@ -261,11 +383,11 @@ namespace IdleGacha.UI
         /// <summary>배속 버튼 바로 아래의 배경음악 켜기/끄기 버튼.</summary>
         void BuildMusicButton()
         {
-            var rt = UIFactory.Rect("Music", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -525), new Vector2(-30, -435));
+            var rt = UIFactory.Rect("Music", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -605), new Vector2(-30, -515));
             var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnMusicClicked, out musicLabel);
             musicImage = button.GetComponent<Image>();
 
-            var sfxRect = UIFactory.Rect("Sfx", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -630), new Vector2(-30, -540));
+            var sfxRect = UIFactory.Rect("Sfx", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -710), new Vector2(-30, -620));
             var sfxButton = UIFactory.CreateButton(sfxRect, "", 30, Theme.Mint, OnSfxClicked, out sfxLabel);
             sfxImage = sfxButton.GetComponent<Image>();
         }
@@ -287,6 +409,7 @@ namespace IdleGacha.UI
             diamondText.text = "다이아 " + NumberFormat.Short(save.diamonds);
             stageText.text = "스테이지 " + config.stageTable.StageLabel(save.stage)
                              + "   (최고 " + config.stageTable.StageLabel(save.bestStage) + ")";
+            RefreshProfile();
 
             float fast = Mathf.Max(1f, config.fastBattleSpeed);
             if (!game.HasBattleSpeed)
@@ -323,8 +446,10 @@ namespace IdleGacha.UI
             else
             {
                 double cost = game.UpgradeCost;
-                upgradeLabel.text = "무기 강화\n" + NumberFormat.Short(cost) + " 골드  ·  성공 " +
-                                    Mathf.RoundToInt(game.UpgradeSuccessRate * 100) + "%";
+                float rate = game.UpgradeSuccessRate;
+                float bonus = rate - game.UpgradeBaseSuccessRate;
+                string rateText = "성공 " + Percent(rate) + (bonus > 0.0001f ? " (보정 +" + Percent(bonus) + ")" : "");
+                upgradeLabel.text = "무기 강화\n" + NumberFormat.Short(cost) + " 골드  ·  " + rateText;
                 upgradeImage.color = save.gold >= cost ? UpgradeReady : UpgradeLocked;
                 upgradeButton.interactable = true;
             }
@@ -355,7 +480,7 @@ namespace IdleGacha.UI
                     Toast("강화 성공! +" + game.Save.weaponLevel, new Color(1f, 0.85f, 0.3f));
                     break;
                 case UpgradeResult.Fail:
-                    Toast("강화 실패... 골드만 사라졌어요", new Color(0.7f, 0.7f, 0.8f));
+                    Toast("강화 실패... 다음 성공 확률 " + Percent(game.UpgradeSuccessRate) + " 로 올라가요", new Color(0.7f, 0.7f, 0.8f));
                     break;
                 case UpgradeResult.NotEnoughGold:
                     Toast("골드가 부족해요", new Color(1f, 0.5f, 0.5f));
@@ -441,6 +566,106 @@ namespace IdleGacha.UI
             if (shopPopup != null) Destroy(shopPopup.gameObject);
             if (equipmentPopup != null) Destroy(equipmentPopup.gameObject);
             if (gachaPopup != null) Destroy(gachaPopup.gameObject);
+            if (upgradeRatePopup != null) Destroy(upgradeRatePopup.gameObject);
+        }
+
+        // ---------- 닉네임 ----------
+
+        /// <summary>닉네임 정하기 창 (처음 시작할 때). 닉네임을 정하기 전에는 닫을 수 없어요.</summary>
+        public void ShowNicknameSetup()
+        {
+            if (nicknamePopup != null) return;
+            ClosePopups();
+            nicknamePopup = NicknamePopup.Open(game, canvasRoot);
+        }
+
+        // ---------- 무기 강화 확률 공개 ----------
+
+        RectTransform upgradeRatePopup;
+
+        static string Percent(float rate) => (rate * 100f).ToString("0.##") + "%";
+
+        /// <summary>
+        /// 무기 강화 확률표. WeaponData 숫자에서 바로 그려서 데이터와 공개 확률이 항상 같아요.
+        /// (한국 '강화형 확률 아이템' 공개 의무: 단계별 성공 확률 + 실패 보정 규칙)
+        /// </summary>
+        void ShowUpgradeRates()
+        {
+            if (upgradeRatePopup != null) Destroy(upgradeRatePopup.gameObject);
+            var w = game.Config.weapon;
+            int level = game.Save.weaponLevel;
+
+            var dim = UIFactory.Stretch("UpgradeRatePopup", canvasRoot);
+            upgradeRatePopup = dim;
+            UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
+
+            var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-500, -820), new Vector2(500, 820));
+            UIFactory.RoundPanel(box, Theme.PopupBox);
+
+            UIFactory.TitleLabel(UIFactory.Rect("Title", box, new Vector2(0, 1), Vector2.one, new Vector2(30, -130), new Vector2(-30, -20)),
+                "무기 강화 확률", 56, TextAnchor.MiddleCenter, Color.white);
+
+            // 규칙 (독립 시행이 아닌 실패 보정 규칙도 공개해야 해요)
+            var rules = new System.Text.StringBuilder();
+            rules.Append("· 강화 1회마다 골드를 쓰고, 아래 확률로 +1 단계가 올라요.\n");
+            rules.Append("· 실패하면 단계는 그대로이고 쓴 골드만 사라져요.\n");
+            if (w.failBonusPerFail > 0f)
+            {
+                rules.Append("· <color=#ffd84d>실패 보정</color>: 실패할 때마다 다음 시도 성공 확률이 <color=#ffd84d>+")
+                     .Append(Percent(w.failBonusPerFail)).Append("</color> 올라가요 (최대 100%). 성공하면 처음 확률로 돌아가요.\n");
+            }
+            float now = game.UpgradeSuccessRate, baseNow = game.UpgradeBaseSuccessRate;
+            if (game.IsWeaponMaxLevel) rules.Append("· 지금: 최대 강화 (+").Append(level).Append(")");
+            else
+            {
+                rules.Append("· 지금: +").Append(level).Append(" → +").Append(level + 1)
+                     .Append("  기본 ").Append(Percent(baseNow));
+                if (now - baseNow > 0.0001f) rules.Append("  보정 +").Append(Percent(now - baseNow));
+                rules.Append("  <color=#ffd84d>이번 시도 ").Append(Percent(now)).Append("</color>");
+            }
+            var rulesText = UIFactory.Label(UIFactory.Rect("Rules", box, new Vector2(0, 1), Vector2.one, new Vector2(40, -470), new Vector2(-40, -140)),
+                rules.ToString(), 32, TextAnchor.UpperLeft, Color.white);
+            rulesText.supportRichText = true;
+
+            // 단계별 기본 성공 확률 표: 확률이 같은 단계는 한 줄로 묶어요
+            var rows = new System.Collections.Generic.List<string>();
+            int start = 0;
+            for (int lv = 1; lv <= w.maxLevel; lv++)
+            {
+                bool end = lv == w.maxLevel || Mathf.Abs(w.SuccessRate(lv) - w.SuccessRate(start)) > 0.00001f;
+                if (!end) continue;
+                int from = start, to = lv - 1; // 강화 전 단계 from~to
+                string range = from == to ? "+" + from + "→+" + (from + 1) : "+" + from + "~+" + to;
+                int fails = w.MaxFailsBeforeGuarantee(from);
+                string row = range + "  " + Percent(w.SuccessRate(from));
+                if (fails > 0) row += " <size=24>(" + (fails + 1) + "회째 확정)</size>";
+                bool current = !game.IsWeaponMaxLevel && level >= from && level <= to;
+                rows.Add(current ? "<color=#ffd84d>" + row + "</color>" : row);
+                start = lv;
+            }
+
+            const int columns = 2;
+            int perColumn = Mathf.CeilToInt(rows.Count / (float)columns);
+            for (int c = 0; c < columns; c++)
+            {
+                var col = new System.Text.StringBuilder();
+                for (int r = c * perColumn; r < Mathf.Min(rows.Count, (c + 1) * perColumn); r++) col.Append(rows[r]).Append('\n');
+                float x0 = c / (float)columns, x1 = (c + 1) / (float)columns;
+                var t = UIFactory.Label(UIFactory.Rect("Col" + c, box, new Vector2(x0, 0), new Vector2(x1, 1), new Vector2(40, 170), new Vector2(-10, -490)),
+                    col.ToString(), 28, TextAnchor.UpperLeft, Color.white);
+                t.supportRichText = true;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 16;
+                t.resizeTextMaxSize = 28;
+            }
+
+            UIFactory.Label(UIFactory.Rect("Note", box, Vector2.zero, new Vector2(1, 0), new Vector2(40, 130), new Vector2(-40, 170)),
+                "표의 확률은 실패 보정 전 기본 확률이에요. (n회째 확정) = 실패 보정으로 늦어도 그 시도에는 반드시 성공해요.",
+                24, TextAnchor.MiddleLeft, Theme.CreamDeep);
+
+            UIFactory.CreateButton(UIFactory.Rect("Close", box, new Vector2(0.3f, 0), new Vector2(0.7f, 0), new Vector2(0, 24), new Vector2(0, 124)),
+                "닫기", 44, UpgradeReady, () => Destroy(dim.gameObject), out _);
         }
 
         // ---------- 공용 ----------
@@ -454,9 +679,14 @@ namespace IdleGacha.UI
             toastTimer = 1.8f;
         }
 
+        RectTransform offlinePopup;
+
+        /// <summary>방치 보상 창. 이미 떠 있으면 새 숫자로 바꿔서 하나만 보여 줘요.</summary>
         public void ShowOfflineReward(double gold, double seconds, Action onClaim)
         {
+            if (offlinePopup != null) Destroy(offlinePopup.gameObject);
             var dim = UIFactory.Stretch("OfflinePopup", canvasRoot);
+            offlinePopup = dim;
             UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-420, -300), new Vector2(420, 300));
