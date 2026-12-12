@@ -10,7 +10,7 @@ namespace IdleGacha.Core
     ///   요일·주말 던전   → Audio/BGM/dungeon
     ///   레이드(심연의 군주) → Audio/BGM/raid
     /// 곡 파일은 Assets/Resources/Audio/BGM 에 있고, Art_Source/Audio/make_bgm.py 로 다시 만들 수 있어요.
-    /// 음악 켜기/끄기는 저장돼서 껐다 켜도 유지돼요.
+    /// 배경음·효과음 크기는 설정 화면에서 따로 조절하고, 저장돼서 껐다 켜도 유지돼요 (0 = 꺼짐).
     ///
     /// 효과음도 여기서 틀어요: AudioManager.Sfx("hit"). 파일은 Assets/Resources/Audio/SFX 에 있고
     /// Art_Source/Audio/make_sfx.py 로 다시 만들 수 있어요. 스킬 효과음은 스킬 id 와 같은 이름이에요 (예: knight_skill1).
@@ -23,7 +23,7 @@ namespace IdleGacha.Core
         const string RaidTrack = "raid";
         const float FadeTime = 1.2f;
 
-        /// <summary>음악 기본 크기 (0~1). 효과음이 생기면 그보다 조금 작게 두면 좋아요.</summary>
+        /// <summary>음악 기본 크기 (0~1). 설정 화면의 배경음 크기(0~1)가 여기에 곱해져요.</summary>
         public float musicVolume = 0.55f;
 
         GameManager game;
@@ -32,7 +32,7 @@ namespace IdleGacha.Core
         float fade = 1f; // 0 → 1 로 가며 이전 곡에서 새 곡으로 넘어가요
         string current;
 
-        /// <summary>효과음 기본 크기 (0~1).</summary>
+        /// <summary>효과음 기본 크기 (0~1). 설정 화면의 효과음 크기(0~1)가 여기에 곱해져요.</summary>
         public float sfxVolume = 0.8f;
         const int SfxVoices = 10;          // 동시에 날 수 있는 효과음 수
         const float SameSfxGap = 0.05f;    // 같은 효과음 사이 최소 간격 (초)
@@ -44,8 +44,12 @@ namespace IdleGacha.Core
 
         static AudioManager instance;
 
-        public bool IsMusicOn => game == null || !game.Save.musicMuted;
-        public bool IsSfxOn => game == null || !game.Save.sfxMuted;
+        /// <summary>설정 화면의 배경음 크기 (0~1).</summary>
+        public float MusicLevel => game == null ? 1f : game.Save.bgmVolume;
+        /// <summary>설정 화면의 효과음 크기 (0~1).</summary>
+        public float SfxLevel => game == null ? 1f : game.Save.sfxVolume;
+        public bool IsMusicOn => MusicLevel > 0.001f;
+        public bool IsSfxOn => SfxLevel > 0.001f;
 
         public void Init(GameManager owner)
         {
@@ -121,20 +125,20 @@ namespace IdleGacha.Core
             fade = 0f;
         }
 
-        /// <summary>음악 켜기/끄기 (저장돼요).</summary>
-        public void SetMusicOn(bool on)
+        /// <summary>
+        /// 배경음 크기 (0~1). 슬라이더를 끄는 동안은 저장하지 않고, 손을 뗄 때(설정 창을 닫을 때) save 로 저장해요.
+        /// </summary>
+        public void SetMusicLevel(float level, bool save = false)
         {
-            game.Save.musicMuted = !on;
-            game.SaveNow();
-            game.NotifyChanged();
+            game.Save.bgmVolume = Mathf.Clamp01(level);
+            if (save) game.SaveNow();
         }
 
-        /// <summary>효과음 켜기/끄기 (저장돼요).</summary>
-        public void SetSfxOn(bool on)
+        /// <summary>효과음 크기 (0~1).</summary>
+        public void SetSfxLevel(float level, bool save = false)
         {
-            game.Save.sfxMuted = !on;
-            game.SaveNow();
-            game.NotifyChanged();
+            game.Save.sfxVolume = Mathf.Clamp01(level);
+            if (save) game.SaveNow();
         }
 
         /// <summary>
@@ -173,7 +177,7 @@ namespace IdleGacha.Core
 
             src.Stop();
             src.clip = clip;
-            src.volume = sfxVolume * Mathf.Clamp01(volume);
+            src.volume = sfxVolume * SfxLevel * Mathf.Clamp01(volume);
             src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
             src.Play();
         }
@@ -184,7 +188,7 @@ namespace IdleGacha.Core
             // 배속(Time.timeScale)과 상관없이 실제 시간으로 넘어가요
             if (fade < 1f) fade = Mathf.Min(1f, fade + Time.unscaledDeltaTime / FadeTime);
 
-            float master = IsMusicOn ? musicVolume : 0f;
+            float master = musicVolume * MusicLevel;
             var next = sources[active];
             var prev = sources[1 - active];
             next.volume = master * fade;

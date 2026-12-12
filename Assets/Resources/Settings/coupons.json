@@ -1,0 +1,5 @@
+{
+  "coupons": [
+    { "code": "WELCOME2026", "gold": 10000, "diamonds": 100, "start": "", "end": "2027-12-31" }
+  ]
+}

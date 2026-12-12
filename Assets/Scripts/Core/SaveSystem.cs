@@ -54,10 +54,17 @@ namespace IdleGacha.Core
         // 전투 배속 (1 = 보통, 2 = 2배속). 껐다 켜도 유지돼요.
         public int battleSpeed = 1;
 
-        // 배경음악 끄기 (기본은 켜짐)
+        // 예전 버전의 음악/효과음 끄기 버튼 값 (지금은 아래 크기 값으로 옮겨서 써요. 옛 저장을 읽으려고 남겨 둬요)
         public bool musicMuted;
-        // 효과음 끄기 (기본은 켜짐)
         public bool sfxMuted;
+
+        // 설정 화면
+        public int settingsVersion;        // 0 = 설정 화면 생기기 전 저장 (읽을 때 옛 값을 옮겨요). 저장할 때 1 로 써요
+        public float bgmVolume = 1f;       // 배경음 크기 0~1 (0 = 꺼짐)
+        public float sfxVolume = 1f;       // 효과음 크기 0~1 (0 = 꺼짐)
+        public bool pushEnabled = true;    // 푸시 알림 받기
+        public string language = "ko";     // 언어 (Loc.Languages 의 code)
+        public List<string> redeemedCoupons = new List<string>(); // 이미 등록한 쿠폰 번호
 
         // 상점 (하루 구매 제한, 자정 초기화)
         public string shopDate = "";              // 구매 횟수를 센 날짜 (yyyy-MM-dd)
@@ -165,6 +172,7 @@ namespace IdleGacha.Core
                 if (data.gachaItems == null) data.gachaItems = new List<ItemCount>();
                 if (data.gachaEquipped == null) data.gachaEquipped = new List<StringPair>();
                 if (data.gachaLevels == null) data.gachaLevels = new List<ItemCount>();
+                MigrateSettings(data);
                 return data;
             }
             catch (Exception e)
@@ -174,8 +182,27 @@ namespace IdleGacha.Core
             }
         }
 
+        /// <summary>설정 값 정리. 설정 화면이 생기기 전 저장이면 예전 켜기/끄기를 크기로 옮겨요.</summary>
+        static void MigrateSettings(SaveData data)
+        {
+            if (data.settingsVersion < 1)
+            {
+                data.bgmVolume = data.musicMuted ? 0f : 1f;
+                data.sfxVolume = data.sfxMuted ? 0f : 1f;
+                data.pushEnabled = true;
+                data.settingsVersion = 1;
+            }
+            data.musicMuted = false;
+            data.sfxMuted = false;
+            data.bgmVolume = float.IsNaN(data.bgmVolume) ? 1f : Mathf.Clamp01(data.bgmVolume);
+            data.sfxVolume = float.IsNaN(data.sfxVolume) ? 1f : Mathf.Clamp01(data.sfxVolume);
+            if (string.IsNullOrEmpty(data.language)) data.language = "ko";
+            if (data.redeemedCoupons == null) data.redeemedCoupons = new List<string>();
+        }
+
         public static void Save(SaveData data)
         {
+            data.settingsVersion = 1; // 이 버전으로 저장했다는 표시 (다음에 읽을 때 옛 값 옮기기를 건너뛰어요)
             data.lastSaveUtcTicks = GameClock.UtcNow.Ticks; // 폰 시계가 아니라 게임 시각 (시계 조작 방지)
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
             PlayerPrefs.Save();

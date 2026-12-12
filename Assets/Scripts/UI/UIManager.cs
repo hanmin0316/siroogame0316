@@ -38,10 +38,7 @@ namespace IdleGacha.UI
         GachaPopup gachaPopup;
         Text speedLabel;
         Image speedImage;
-        Text musicLabel;
-        Image musicImage;
-        Text sfxLabel;
-        Image sfxImage;
+        SettingsPopup settingsPopup;
         bool raidHudActive;
 
         static readonly Color Gold = Theme.Gold;
@@ -54,8 +51,8 @@ namespace IdleGacha.UI
             BuildCanvas();
             BuildTopBar();
             BuildBottomPanel();
+            BuildSettingsButton();
             BuildSpeedButton();
-            BuildMusicButton();
             BuildToast();
 
             game.Changed += Refresh;
@@ -381,24 +378,25 @@ namespace IdleGacha.UI
             collapseLabel.text = weaponOpen ? "강화 닫기" : "강화 열기";
         }
 
-        /// <summary>전투 화면 오른쪽 위의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
+        /// <summary>전투 화면 오른쪽 위의 설정 버튼. 소리 크기, 푸시 알림, 공지사항, 쿠폰 등록 등이 여기 있어요.</summary>
+        void BuildSettingsButton()
+        {
+            var rt = UIFactory.Rect("Settings", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -500), new Vector2(-30, -410));
+            UIFactory.CreateButton(rt, Loc.T("settings.button"), 38, Theme.Blue, OpenSettings, out _);
+        }
+
+        /// <summary>설정 버튼 바로 아래의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
         void BuildSpeedButton()
         {
-            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -500), new Vector2(-30, -410));
+            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -605), new Vector2(-30, -515));
             var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnSpeedClicked, out speedLabel);
             speedImage = button.GetComponent<Image>();
         }
 
-        /// <summary>배속 버튼 바로 아래의 배경음악 켜기/끄기 버튼.</summary>
-        void BuildMusicButton()
+        public void OpenSettings()
         {
-            var rt = UIFactory.Rect("Music", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -605), new Vector2(-30, -515));
-            var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnMusicClicked, out musicLabel);
-            musicImage = button.GetComponent<Image>();
-
-            var sfxRect = UIFactory.Rect("Sfx", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -710), new Vector2(-30, -620));
-            var sfxButton = UIFactory.CreateButton(sfxRect, "", 30, Theme.Mint, OnSfxClicked, out sfxLabel);
-            sfxImage = sfxButton.GetComponent<Image>();
+            ClosePopups();
+            settingsPopup = SettingsPopup.Open(game, canvasRoot);
         }
 
         void BuildToast()
@@ -432,13 +430,6 @@ namespace IdleGacha.UI
                 speedLabel.text = game.IsFastSpeed ? fast.ToString("0.#") + "배속" : "1배속";
                 speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
             }
-
-            bool musicOn = !save.musicMuted;
-            musicLabel.text = musicOn ? "음악 켜짐" : "음악 꺼짐";
-            musicImage.color = musicOn ? Theme.Mint : Theme.Locked;
-            bool sfxOn = !save.sfxMuted;
-            sfxLabel.text = sfxOn ? "효과음 켜짐" : "효과음 꺼짐";
-            sfxImage.color = sfxOn ? Theme.Mint : Theme.Locked;
 
             weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
@@ -521,22 +512,6 @@ namespace IdleGacha.UI
             Toast(game.IsFastSpeed ? "전투 " + speedLabel.text + " 켜짐" : "보통 속도로 돌아왔어요", Color.white);
         }
 
-        void OnMusicClicked()
-        {
-            if (game.Audio == null) return;
-            bool on = !game.Audio.IsMusicOn;
-            game.Audio.SetMusicOn(on);
-            Toast(on ? "배경음악을 켰어요" : "배경음악을 껐어요", Color.white);
-        }
-
-        void OnSfxClicked()
-        {
-            if (game.Audio == null) return;
-            bool on = !game.Audio.IsSfxOn;
-            game.Audio.SetSfxOn(on);
-            Toast(on ? "효과음을 켰어요" : "효과음을 껐어요", Color.white);
-        }
-
         void OnTabClicked(int index)
         {
             switch (index)
@@ -584,6 +559,7 @@ namespace IdleGacha.UI
             if (equipmentPopup != null) Destroy(equipmentPopup.gameObject);
             if (gachaPopup != null) Destroy(gachaPopup.gameObject);
             if (upgradeRatePopup != null) Destroy(upgradeRatePopup.gameObject);
+            if (settingsPopup != null) settingsPopup.Close();
         }
 
         // ---------- 닉네임 ----------
