@@ -204,6 +204,8 @@ namespace IdleGacha.Battle
             monsters.Remove(monster);
             game.AddGold(monster.goldReward);
             game.AddAccountExp(AccountLevel.MonsterExp(game.Save.bestStage, monster.isBoss));
+            game.Quests.Report(QuestEvent.MonsterKill);
+            if (monster.isBoss) game.Quests.Report(QuestEvent.BossKill);
             if (!IsRunning || monsters.Count > 0) return;
 
             WaveIndex++;
