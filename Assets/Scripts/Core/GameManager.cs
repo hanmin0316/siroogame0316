@@ -30,6 +30,12 @@ namespace IdleGacha.Core
         public AudioManager Audio { get; private set; }
         /// <summary>닉네임 중복확인·등록. 지금은 서버가 없어서 기기 안에서만 확인해요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
         public INicknameService Nicknames { get; private set; }
+        /// <summary>공지사항. 지금은 게임 안 파일에서 읽어요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
+        public INoticeService Notices { get; private set; }
+        /// <summary>쿠폰 등록. 지금은 게임 안 목록과 비교하는 시험용이에요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
+        public ICouponService Coupons { get; private set; }
+        /// <summary>푸시 알림. 지금은 켜기/끄기만 저장해요.</summary>
+        public IPushNotificationService Push { get; private set; }
 
         /// <summary>닉네임을 아직 안 정했는지 (처음 시작).</summary>
         public bool NeedsNickname => string.IsNullOrEmpty(Save.nickname);
@@ -83,6 +89,11 @@ namespace IdleGacha.Core
             Equipment = new EquipmentManager(this);
             Gacha = new GachaManager(this);
             Nicknames = new LocalNicknameService(NicknameRules.Load());
+            Notices = new LocalNoticeService();
+            Coupons = new LocalCouponService(this);
+            Push = new LocalPushNotificationService();
+            if (!Loc.SetLanguage(Save.language)) Save.language = Loc.DefaultLanguage;
+            Push.Apply(Save.pushEnabled);
             ApplyBattleSpeed();
 
             SetupCamera();
@@ -375,6 +386,24 @@ namespace IdleGacha.Core
             Save.pendingOfflineSeconds = 0;
             AddGold(gold);
             SaveNow();
+        }
+
+        /// <summary>푸시 알림 켜기/끄기 (저장돼요).</summary>
+        public void SetPushEnabled(bool on)
+        {
+            Save.pushEnabled = on;
+            Push.Apply(on);
+            SaveNow();
+        }
+
+        /// <summary>언어 바꾸기 (저장돼요). 아직 고를 수 없는 언어면 false.</summary>
+        public bool SetLanguage(string code)
+        {
+            if (!Loc.SetLanguage(code)) return false;
+            Save.language = code;
+            SaveNow();
+            NotifyChanged();
+            return true;
         }
 
         /// <summary>개발용: 진행 상황 초기화.</summary>
