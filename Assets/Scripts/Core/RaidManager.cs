@@ -146,7 +146,21 @@ namespace IdleGacha.Core
         public List<RaidRankEntry> CurrentBoard()
         {
             ResetIfNewWeek();
-            return ranking.GetBoard(Save.raidWeek, Save.raidSeasonScore, Save.raidSeasonBaseline, SeasonProgress);
+            return WithMyName(ranking.GetBoard(Save.raidWeek, Save.raidSeasonScore, Save.raidSeasonBaseline, SeasonProgress));
+        }
+
+        /// <summary>랭킹의 내 줄에 "나" 대신 내 닉네임을 써요.</summary>
+        List<RaidRankEntry> WithMyName(List<RaidRankEntry> board)
+        {
+            if (board == null || string.IsNullOrEmpty(Save.nickname)) return board;
+            for (int i = 0; i < board.Count; i++)
+            {
+                if (!board[i].isMe) continue;
+                var e = board[i];
+                e.name = Save.nickname;
+                board[i] = e;
+            }
+            return board;
         }
 
         public static int MyRank(List<RaidRankEntry> board)
@@ -177,8 +191,8 @@ namespace IdleGacha.Core
         {
             string season = ClaimableSeason;
             if (season == null) return null;
-            if (season == Save.raidWeek) return ranking.GetBoard(season, Save.raidSeasonScore, Save.raidSeasonBaseline, 1f);
-            return ranking.GetBoard(season, Save.raidPrevScore, Save.raidPrevBaseline, 1f);
+            if (season == Save.raidWeek) return WithMyName(ranking.GetBoard(season, Save.raidSeasonScore, Save.raidSeasonBaseline, 1f));
+            return WithMyName(ranking.GetBoard(season, Save.raidPrevScore, Save.raidPrevBaseline, 1f));
         }
 
         public bool ClaimRankReward()
