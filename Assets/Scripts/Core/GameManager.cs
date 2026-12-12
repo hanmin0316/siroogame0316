@@ -268,8 +268,9 @@ namespace IdleGacha.Core
         public double IdleGoldPerSecond()
         {
             double avg = 0;
-            foreach (var m in Config.monsters) avg += m.goldReward;
-            avg /= Mathf.Max(1, Config.monsters.Count);
+            var pool = Config.stageTable.MonstersFor(Save.stage) ?? Config.monsters;
+            foreach (var m in pool) avg += m.goldReward;
+            avg /= Mathf.Max(1, pool.Count);
             return avg * Config.stageTable.GoldScale(Save.stage) * Config.offlineKillsPerMinute / 60.0;
         }
 

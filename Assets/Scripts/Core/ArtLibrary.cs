@@ -9,7 +9,7 @@ namespace IdleGacha.Core
     ///   영웅:   Resources/Art/Heroes/{영웅 id}.png      (예: knight.png)  가로:세로 = 1:2 권장
     ///   몬스터: Resources/Art/Monsters/{몬스터 id}.png   (예: goblin.png)  정사각형 권장
     ///           그림이 없는 몬스터는 _generic.png 를 몬스터 색으로 물들여 써요.
-    ///   배경:   Resources/Art/Background/field.png  (사냥)
+    ///   배경:   Resources/Art/Background/{챕터 배경 id}.png  (사냥, 예: field.png, ch02_forest.png)
     ///           Resources/Art/Background/{던전·레이드 id}.png  (예: exp_cave.png, abyss_lord.png)
     ///   의상:   Resources/Art/Costumes/{영웅 id}/{의상 id}.png  (영웅 그림과 같은 256x512 캔버스)
     ///   아이콘: Resources/Art/Icons/{장비·스킬 id}.png        (정사각형, 128x128 권장)
@@ -33,9 +33,27 @@ namespace IdleGacha.Core
         /// <summary>몬스터 그림. 전용 그림이 없으면 공용 그림을 주고 tinted = true (몬스터 색으로 물들이기).</summary>
         public static Sprite Monster(string id, out bool tinted)
         {
+            return Monster(id, null, out tinted);
+        }
+
+        /// <summary>
+        /// 몬스터 그림. 전용 그림이 없으면 placeholderId 그림(비슷한 몬스터)을, 그것도 없으면 공용 그림을 주고
+        /// tinted = true (몬스터 색으로 물들이기).
+        /// </summary>
+        public static Sprite Monster(string id, string placeholderId, out bool tinted)
+        {
             tinted = false;
             var sprite = Load("Art/Monsters/" + id, MonsterCanvasHeight);
             if (sprite != null) return sprite;
+            if (!string.IsNullOrEmpty(placeholderId))
+            {
+                sprite = Load("Art/Monsters/" + placeholderId, MonsterCanvasHeight);
+                if (sprite != null)
+                {
+                    tinted = true;
+                    return sprite;
+                }
+            }
             sprite = Load("Art/Monsters/_generic", MonsterCanvasHeight);
             tinted = sprite != null;
             return sprite;

@@ -77,6 +77,14 @@ namespace IdleGacha.Data
                         if (!found) missingSlots.Add(item);
                     }
                 }
+                // 챕터가 생기기 전에 만든 스테이지 에셋이면 챕터(배경·몬스터·보스·개발자용 이름)만 기본값으로 채워요
+                if (config.stageTable.chapters == null || config.stageTable.chapters.Count == 0)
+                {
+                    config = Instantiate(config);
+                    config.stageTable = Instantiate(config.stageTable);
+                    config.stageTable.chapters = DefaultData.CreateStageChapters();
+                }
+
                 if (missingSlots.Count > 0)
                 {
                     config = Instantiate(config);

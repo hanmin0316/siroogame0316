@@ -189,7 +189,7 @@ namespace IdleGacha.Battle
             unit.motion = unit.attackRange >= 2f ? AttackMotion.Magic : AttackMotion.Melee;
             unit.goldReward = spawn.gold;
             string label = spawn.isBoss ? "[보스] " + data.displayName : data.displayName;
-            var art = ArtLibrary.Monster(data.id, out bool tintArt);
+            var art = ArtLibrary.Monster(data.id, data.placeholderArtId, out bool tintArt);
             unit.Setup(this, Team.Monster, label, data.color, data.size * spawn.sizeScale, true, art, tintArt);
             unit.maxHp = data.maxHp * spawn.hpScale;
             unit.attack = data.attack * spawn.attackScale;
