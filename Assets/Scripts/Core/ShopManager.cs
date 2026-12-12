@@ -142,6 +142,7 @@ namespace IdleGacha.Core
             else Save.diamonds -= (long)price;
 
             SaveData.Set(Save.shopPurchases, product.id, PurchasedToday(product) + 1);
+            game.Quests.Report(QuestEvent.ShopBuy); // 골드·다이아 상품만 (현금 결제는 세지 않아요)
             GrantReward(product, reward);
             game.SaveNow();
             game.UI.Toast("구매 완료!  " + RewardText(product), product.iconColor);

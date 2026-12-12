@@ -119,6 +119,7 @@ namespace IdleGacha.Core
 
             var results = new List<GachaPull>();
             foreach (var grade in grades) results.Add(Grant(t, grade));
+            game.Quests.Report(QuestEvent.Summon, count);
 
             RecalculateBonus();
             game.Battle.RefreshPartyStats();
@@ -253,6 +254,7 @@ namespace IdleGacha.Core
             Save.gold -= LevelUpGold(item);
             SaveData.Set(Save.materials, t.levelMaterialId, game.GetMaterial(t.levelMaterialId) - LevelUpBooks(item));
             SaveData.Set(Save.gachaLevels, item.id, level + 1);
+            game.Quests.Report(QuestEvent.Enhance);
             AudioManager.Sfx("heal_cast", 0.8f, 0f);
             game.UI.Toast(item.displayName + " Lv." + (level + 1), Theme.Gold);
 

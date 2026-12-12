@@ -39,6 +39,9 @@ namespace IdleGacha.UI
         Text speedLabel;
         Image speedImage;
         SettingsPopup settingsPopup;
+        QuestPopup questPopup;
+        GameObject attendanceDot, questDot;
+        float questDotTimer;
         bool raidHudActive;
 
         static readonly Color Gold = Theme.Gold;
@@ -53,6 +56,7 @@ namespace IdleGacha.UI
             BuildBottomPanel();
             BuildSettingsButton();
             BuildSpeedButton();
+            BuildQuestButtons();
             BuildToast();
 
             game.Changed += Refresh;
@@ -75,6 +79,7 @@ namespace IdleGacha.UI
         void Update()
         {
             UpdateRaidHud();
+            UpdateQuestDots();
             if (toastTimer > 0f)
             {
                 toastTimer -= Time.unscaledDeltaTime;
@@ -393,6 +398,51 @@ namespace IdleGacha.UI
             speedImage = button.GetComponent<Image>();
         }
 
+        /// <summary>
+        /// 전투 화면 왼쪽 위의 출석·퀘스트 버튼 (오른쪽 위 설정·배속 버튼과 마주 보게).
+        /// 받을 보상이 있으면 버튼 모서리에 빨간 점이 떠요.
+        /// </summary>
+        void BuildQuestButtons()
+        {
+            var a = UIFactory.Rect("Attendance", canvasRoot, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -500), new Vector2(250, -410));
+            UIFactory.CreateButton(a, "출석", 38, Theme.Pink, () => OpenQuests(QuestPopup.Tab.Attendance), out _);
+            attendanceDot = RedDot(a);
+
+            var q = UIFactory.Rect("Quest", canvasRoot, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, -605), new Vector2(250, -515));
+            UIFactory.CreateButton(q, "퀘스트", 38, Theme.Purple, () => OpenQuests(QuestPopup.Tab.Daily), out _);
+            questDot = RedDot(q);
+        }
+
+        static GameObject RedDot(RectTransform parent)
+        {
+            var rt = UIFactory.Rect("Dot", parent, Vector2.one, Vector2.one, new Vector2(-34, -30), new Vector2(10, 14));
+            var img = UIFactory.Panel(rt, Theme.ComicRed);
+            img.sprite = SpriteFactory.OutlinedCircle;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            UIFactory.TitleLabel(UIFactory.Rect("Mark", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero), "!", 28, TextAnchor.MiddleCenter, Color.white);
+            rt.gameObject.SetActive(false);
+            return rt.gameObject;
+        }
+
+        /// <summary>빨간 점은 0.5초에 한 번만 확인해요 (몬스터를 잡을 때마다 계산하지 않도록).</summary>
+        void UpdateQuestDots()
+        {
+            if (game == null || game.Quests == null || attendanceDot == null) return;
+            questDotTimer -= Time.unscaledDeltaTime;
+            if (questDotTimer > 0f) return;
+            questDotTimer = 0.5f;
+            attendanceDot.SetActive(game.Quests.CanClaimAttendance);
+            questDot.SetActive(game.Quests.HasAnyClaimable);
+        }
+
+        /// <summary>출석·퀘스트 창 열기. 출석 버튼이어도 오늘 출석을 이미 받았으면 그대로 출석부를 보여 줘요.</summary>
+        public void OpenQuests(QuestPopup.Tab tab)
+        {
+            ClosePopups();
+            questPopup = QuestPopup.Open(game, canvasRoot, tab);
+        }
+
         public void OpenSettings()
         {
             ClosePopups();
@@ -560,6 +610,7 @@ namespace IdleGacha.UI
             if (gachaPopup != null) Destroy(gachaPopup.gameObject);
             if (upgradeRatePopup != null) Destroy(upgradeRatePopup.gameObject);
             if (settingsPopup != null) settingsPopup.Close();
+            if (questPopup != null) Destroy(questPopup.gameObject);
         }
 
         // ---------- 닉네임 ----------

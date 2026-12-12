@@ -65,6 +65,7 @@ namespace IdleGacha.Core
         {
             ResetIfNewDay();
             Save.dailyDungeonEntriesUsed++;
+            game.Quests.Report(QuestEvent.Dungeon); // 클리어·소탕할 때만 (지면 안 세요)
         }
 
         // ---------- 단계 ----------
