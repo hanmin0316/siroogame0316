@@ -57,6 +57,7 @@ namespace IdleGacha.UI
             BuildSpeedButton();
             BuildQuestButtons();
             BuildToast();
+            TutorialGuide.Attach(game, canvasRoot); // 첫 플레이 튜토리얼 (닉네임을 정한 뒤 한 번만)
 
             game.Changed += Refresh;
             game.Battle.WaveStarted += OnWaveStarted;

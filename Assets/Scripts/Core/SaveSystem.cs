@@ -13,6 +13,10 @@ namespace IdleGacha.Core
         public int accountLevel = 1;  // 계정 레벨 (몬스터를 잡으면 경험치가 쌓여요)
         public double accountExp;     // 지금 레벨에서 모은 경험치
 
+        // 첫 플레이 튜토리얼 (TutorialGuide). 끝내거나 건너뛰면 다시 안 나와요
+        public bool tutorialDone;
+        public string tutorialStep = ""; // 이어서 할 단계 id (TutorialSteps)
+
         public double gold;
         public long diamonds;
         public int stage = 1;
@@ -156,6 +160,7 @@ namespace IdleGacha.Core
                 if (data == null) return new SaveData();
                 if (data.stage < 1) data.stage = 1;
                 if (data.nickname == null) data.nickname = "";
+                if (data.tutorialStep == null) data.tutorialStep = "";
                 if (data.accountLevel < 1) data.accountLevel = 1;
                 if (double.IsNaN(data.accountExp) || data.accountExp < 0) data.accountExp = 0;
                 if (data.bestStage < data.stage) data.bestStage = data.stage;
