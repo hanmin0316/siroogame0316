@@ -83,7 +83,6 @@ namespace IdleGacha.Battle
             Color gradeColor = GradeColor(skill.grade);
             bool big = skill.grade >= GachaGrade.Top;
             SkillFx.Banner(unit, skill.displayName, skill.fromGacha ? gradeColor : Color.Lerp(spec.color, Color.white, 0.3f), big);
-            SkillFx.CastFlash(unit, spec.color);
             unit.Glow(0.5f);
             AudioManager.Sfx(heroId + "_skill" + (skill.slot + 1), 0.9f, 0.05f);
             Vector3 aim = nearest.Center;
@@ -91,123 +90,135 @@ namespace IdleGacha.Battle
             return true;
         }
 
+        /// <summary>
+        /// 스킬 발동: 보내 준 64종 이펙트(SkillEffects64)를 그리고, 이펙트가 맞는 순간 실제 효과를 넣어요.
+        /// 이펙트가 없는 스킬이면 바로 효과만 넣어요.
+        /// </summary>
         void Fire(BattleSkill skill, Unit first)
         {
             if (unit == null || !unit.IsAlive) return;
+            var spec = skill.spec;
+            var enemies = battle.LiveEnemies(unit);
+            Unit target = first != null && first.IsAlive ? first : Nearest(enemies, unit.transform.position);
+
+            // 이펙트 자리: 넓게 터지는 스킬은 적 무리 가운데, 아니면 가장 가까운 적
+            Vector3 anchor = target != null ? target.Center : unit.Center + Vector3.right * 4f;
+            if ((spec.allEnemies || spec.kind == SkillKind.Rain) && enemies.Count > 0) anchor = Middle(enemies);
+
+            Vector2 c = FxSystem.ToPx(unit.Center), t = FxSystem.ToPx(anchor);
+            var fx = new FxSkillContext
+            {
+                cx = c.x, cy = c.y, tx = t.x, ty = t.y,
+                fieldCx = (c.x + t.x) * 0.5f, fieldCy = (c.y + t.y) * 0.5f + 30f,
+                caster = unit,
+                onImpact = () => Apply(skill, target)
+            };
+            if (!SkillEffects64.Play(skill.id, fx)) fx.Fire();
+            else FxSystem.I.After(2.5f, fx.Fire); // 혹시 이펙트가 맞는 순간을 못 부르면 그래도 효과는 들어가게
+        }
+
+        /// <summary>실제 효과: 피해·회복·보호막·함성. (그림은 SkillEffects64 가 그려요)</summary>
+        void Apply(BattleSkill skill, Unit first)
+        {
+            if (unit == null || battle == null) return;
             var spec = skill.spec;
             double atk = unit.CurrentAttack;
             double total = atk * skill.power;
             bool crit = skill.grade >= GachaGrade.Top; // 최상급·신화 스킬 숫자는 치명타처럼 크게
             var enemies = battle.LiveEnemies(unit);
             Unit target = first != null && first.IsAlive ? first : Nearest(enemies, unit.transform.position);
-            Color c = spec.color;
 
             switch (spec.kind)
             {
                 case SkillKind.Strike:
                     if (target == null) return;
-                    SkillFx.Run(SkillFx.Strike(unit, target, c, spec.hits, i => Hit(target, total / spec.hits, crit && i == spec.hits - 1)));
+                    for (int i = 0; i < spec.hits; i++)
+                    {
+                        int n = i;
+                        FxSystem.I.After(n * 0.09f, () => Hit(target, total / spec.hits, crit && n == spec.hits - 1));
+                    }
                     break;
 
                 case SkillKind.Missile:
                 {
-                    bool arrow = heroId == "archer";
                     var targets = ByDistance(enemies, unit.transform.position);
+                    if (targets.Count == 0) return;
                     double each = total / spec.hits;
-                    SkillFx.Run(SkillFx.Missiles(unit, targets, c, spec.hits, arrow, t => Hit(t, each, crit)));
+                    for (int i = 0; i < spec.hits; i++)
+                    {
+                        var e = targets[i % targets.Count];
+                        FxSystem.I.After(i * 0.08f, () => Hit(e, each, crit));
+                    }
                     break;
                 }
 
                 case SkillKind.Blast:
-                {
                     if (target == null) return;
-                    if (spec.allEnemies)
-                    {
-                        // 초신성: 적 한가운데서 화면을 덮는 폭발
-                        Vector3 mid = Middle(enemies);
-                        SkillFx.Run(SkillFx.Blast(mid, c, spec.radius, () =>
-                        {
-                            CritFx.Play();
-                            foreach (var e in battle.LiveEnemies(unit)) Hit(e, total, crit);
-                        }));
-                    }
-                    else
-                    {
-                        Vector3 at = target.Center;
-                        SkillFx.Run(SkillFx.Blast(at, c, spec.radius, () => HitArea(at, spec.radius, total, crit)));
-                    }
+                    if (spec.allEnemies) foreach (var e in enemies) Hit(e, total, crit);
+                    else HitArea(target.Center, spec.radius, total, crit);
                     break;
-                }
 
                 case SkillKind.Meteor:
-                {
                     if (target == null) return;
-                    double each = total / spec.hits;
-                    SkillFx.Run(SkillFx.Meteor(target.Center, c, spec.radius, spec.hits, at => HitArea(at, spec.radius, each, true)));
+                    HitArea(target.Center, spec.radius, total, true);
                     break;
-                }
 
                 case SkillKind.Bolt:
                 {
                     var targets = ByDistance(enemies, unit.transform.position);
                     int n = Mathf.Min(spec.hits, targets.Count);
-                    // 한 마리만 맞으면 그 한 마리에게 다 (연쇄 번개는 나눠서)
                     double each = spec.hits > 1 ? total * 0.75 : total;
-                    SkillFx.Run(Chain(targets, n, c, each, crit));
+                    for (int i = 0; i < n; i++)
+                    {
+                        var e = targets[i];
+                        FxSystem.I.After(i * 0.08f, () => Hit(e, each, crit));
+                    }
                     break;
                 }
 
                 case SkillKind.Rain:
-                {
-                    if (target == null) return;
-                    bool arrow = heroId == "archer";
-                    Vector3 center = Middle(enemies);
-                    double each = total * 1.4 / spec.hits;
-                    SkillFx.Run(SkillFx.Rain(center, c, spec.radius, spec.hits, arrow, at => HitArea(at, 0.9f, each, false)));
+                    // 넓은 범위에 여러 번 나눠서
+                    for (int i = 0; i < 4; i++)
+                        FxSystem.I.After(i * 0.18f, () => { foreach (var e in battle.LiveEnemies(unit)) Hit(e, total * 0.35, false); });
                     break;
-                }
 
                 case SkillKind.Beam:
                 {
                     if (target == null) return;
                     float y = target.Center.y;
                     float width = spec.radius >= 1.4f ? 1.2f : 0.7f;
-                    SkillFx.Run(SkillFx.BeamLine(unit, y, width, c, () =>
-                    {
-                        foreach (var e in battle.LiveEnemies(unit))
-                            if (Mathf.Abs(e.Center.y - y) <= width + 0.4f && e.transform.position.x >= unit.transform.position.x - 0.5f)
-                                Hit(e, total, crit);
-                    }));
+                    foreach (var e in enemies)
+                        if (Mathf.Abs(e.Center.y - y) <= width + 0.4f && e.transform.position.x >= unit.transform.position.x - 0.5f)
+                            Hit(e, total, crit);
                     break;
                 }
 
                 case SkillKind.Pillar:
-                {
-                    var list = spec.allEnemies ? enemies : new List<Unit> { target };
-                    double each = spec.allEnemies ? total * 0.8 : total;
-                    for (int i = 0; i < list.Count; i++)
-                    {
-                        var e = list[i];
-                        if (e == null) continue;
-                        SkillFx.Run(Delayed(i * 0.08f, SkillFx.Pillar(e.Center, c, spec.radius, () => Hit(e, each, crit))));
-                    }
-                    if (skill.grade == GachaGrade.Myth) CritFx.Play();
+                    if (spec.allEnemies) foreach (var e in enemies) Hit(e, total * 0.8, crit);
+                    else if (target != null) HitArea(target.Center, spec.radius * 0.6f, total, crit);
                     break;
-                }
 
                 case SkillKind.Vortex:
                 {
                     if (target == null) return;
                     Vector3 at = target.Center;
                     double each = total / spec.hits;
-                    SkillFx.Run(SkillFx.Vortex(at, c, spec.radius, spec.hits, i => HitArea(at, spec.radius, each, crit && i == spec.hits - 1)));
+                    for (int i = 0; i < spec.hits; i++)
+                    {
+                        int n = i;
+                        FxSystem.I.After(n * 0.22f, () => HitArea(at, spec.radius, each, crit && n == spec.hits - 1));
+                    }
                     break;
                 }
 
                 case SkillKind.Whirl:
                 {
                     double each = total / spec.hits;
-                    SkillFx.Run(SkillFx.Whirl(unit, c, spec.radius, spec.hits, i => HitArea(unit.Center, spec.radius, each, crit && i == spec.hits - 1)));
+                    for (int i = 0; i < spec.hits; i++)
+                    {
+                        int n = i;
+                        FxSystem.I.After(n * 0.18f, () => { if (unit != null) HitArea(unit.Center, spec.radius, each, crit && n == spec.hits - 1); });
+                    }
                     break;
                 }
 
@@ -217,30 +228,27 @@ namespace IdleGacha.Battle
                     foreach (var e in list)
                     {
                         if (e == null) continue;
-                        Projectile.Spawn(unit.Muzzle, e, c, 13f, null, ProjectileStyle.Arrow, false);
-                        SkillFx.PoisonCloud(e.Center, c, spec.radius * 0.6f + 0.6f, 3f);
-                        SkillFx.Run(PoisonTicks(e, total * 0.25, 5, c));
+                        Hit(e, total * 0.25, false);
+                        StartCoroutine(PoisonTicks(e, total * 0.25, 4));
                     }
                     break;
                 }
 
                 case SkillKind.Heal:
                 {
-                    // 힐러 공격력 = 회복량. 파티면 모두, 아니면 가장 다친 한 명에게 두 배
                     double amount = atk * skill.power * (spec.party ? 0.5 : 1.0);
-                    var allies = battle.LiveAllies(unit);
                     if (spec.revive)
-                        foreach (var fallen in battle.FallenAllies(unit))
-                            if (fallen.Revive(0.3f + 0.05f * skill.level)) SkillFx.HealGlow(fallen, c);
+                        foreach (var fallen in battle.FallenAllies(unit)) fallen.Revive(0.3f + 0.05f * skill.level);
+                    var allies = battle.LiveAllies(unit);
                     if (spec.party)
                     {
-                        foreach (var a in battle.LiveAllies(unit)) { a.Heal(amount); SkillFx.HealGlow(a, c); }
+                        foreach (var a in allies) a.Heal(amount);
                     }
                     else
                     {
                         Unit low = null;
                         foreach (var a in allies) if (low == null || a.HpRatio < low.HpRatio) low = a;
-                        if (low != null) { low.Heal(amount); SkillFx.HealGlow(low, c); }
+                        if (low != null) low.Heal(amount);
                     }
                     break;
                 }
@@ -252,20 +260,12 @@ namespace IdleGacha.Battle
                     var list = spec.party ? battle.LiveAllies(unit) : new List<Unit> { unit };
                     foreach (var a in list)
                     {
-                        if (shield) a.AddGuard(skill.buff, skill.buffSeconds, c);
-                        else a.AddRally(skill.buff, skill.buffSeconds, c);
-                        SkillFx.BuffFlash(a, c, shield);
+                        if (shield) a.AddGuard(skill.buff, skill.buffSeconds, spec.color);
+                        else a.AddRally(skill.buff, skill.buffSeconds, spec.color);
                     }
+                    // 수호신 강림: 하늘에서 내려온 대검이 적 모두에게 피해까지
                     if (skill.grade == GachaGrade.Myth && !shield)
-                    {
-                        // 수호신 강림: 하늘에서 빛이 내려와 적 모두에게 피해까지
-                        foreach (var e in enemies)
-                        {
-                            var t = e;
-                            SkillFx.Run(SkillFx.Pillar(t.Center, c, 1.8f, () => Hit(t, total * 0.6, true)));
-                        }
-                        CritFx.Play();
-                    }
+                        foreach (var e in enemies) Hit(e, total * 0.6, true);
                     break;
                 }
             }
@@ -296,33 +296,14 @@ namespace IdleGacha.Battle
             return list;
         }
 
-        System.Collections.IEnumerator Chain(List<Unit> targets, int n, Color c, double each, bool crit)
-        {
-            for (int i = 0; i < n; i++)
-            {
-                var t = targets[i];
-                if (t == null || !t.IsAlive) continue;
-                SkillFx.Lightning(t.Center, c);
-                Hit(t, each, crit);
-                yield return new WaitForSeconds(0.1f);
-            }
-        }
-
-        System.Collections.IEnumerator PoisonTicks(Unit target, double perTick, int ticks, Color c)
+        System.Collections.IEnumerator PoisonTicks(Unit target, double perTick, int ticks)
         {
             for (int i = 0; i < ticks; i++)
             {
                 yield return new WaitForSeconds(0.6f);
                 if (target == null || !target.IsAlive) yield break;
-                FxPiece.Spawn(SpriteFactory.Glow, target.Center, new Color(c.r, c.g, c.b, 0.6f), 0.3f, 0.5f, 1.2f);
                 Hit(target, perTick, false);
             }
-        }
-
-        static System.Collections.IEnumerator Delayed(float seconds, System.Collections.IEnumerator then)
-        {
-            if (seconds > 0f) yield return new WaitForSeconds(seconds);
-            yield return then;
         }
 
         // ---------- 도움 ----------

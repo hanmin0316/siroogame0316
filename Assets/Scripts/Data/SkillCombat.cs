@@ -125,7 +125,7 @@ namespace IdleGacha.Data
                     ["priest_sk_21"] = new SkillCombat(SkillKind.Pillar, Holy, 1, 2.0f),                // 빛의 기둥
                     ["priest_sk_22"] = new SkillCombat(SkillKind.Shield, Sky).Party(),                  // 수호의 가호
                     ["priest_sk_30"] = new SkillCombat(SkillKind.Pillar, Gold, 1, 2.0f).All(),          // 천상의 문
-                    ["priest_sk_31"] = new SkillCombat(SkillKind.Heal, Wind).Party(),                   // 정화의 바람
+                    ["priest_sk_31"] = new SkillCombat(SkillKind.Vortex, Wind, 3, 2.2f),               // 정화의 바람 (이펙트에 맞춰 적에게 회오리)
                     ["priest_sk_32"] = new SkillCombat(SkillKind.Rally, Holy).Party(),                  // 천사의 날개
                     ["priest_sk_40"] = new SkillCombat(SkillKind.Pillar, Star, 1, 2.6f).All(),          // 천상의 눈
                     ["priest_sk_41"] = new SkillCombat(SkillKind.Shield, Holy).Party(),                 // 성역

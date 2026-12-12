@@ -13,6 +13,7 @@ namespace IdleGacha.Battle
         const float StopScale = 0.05f;    // 멈출 때 게임 속도
         const float ShakeSeconds = 0.25f;
         const float ShakeStrength = 0.18f; // 월드 칸
+        float strength = ShakeStrength;
 
         static CritFx instance;
         float shakeTime;
@@ -30,6 +31,27 @@ namespace IdleGacha.Battle
             instance.Trigger();
         }
 
+        /// <summary>멈춤 없이 화면만 흔들어요 (스킬 이펙트). worldStrength: 흔들리는 폭 (월드 칸).</summary>
+        public static void Shake(float worldStrength)
+        {
+            if (worldStrength <= 0f) return;
+            if (instance == null) instance = new GameObject("CritFx").AddComponent<CritFx>();
+            instance.StartShake(Mathf.Min(worldStrength, 0.45f));
+        }
+
+        void StartShake(float s)
+        {
+            var main = Camera.main;
+            if (main != null && cam != main.transform)
+            {
+                cam = main.transform;
+                cameraBase = cam.position;
+            }
+            if (shakeTime <= 0f && cam != null) cameraBase = cam.position;
+            strength = shakeTime > 0f ? Mathf.Max(strength, s) : s;
+            shakeTime = ShakeSeconds;
+        }
+
         void Trigger()
         {
             var main = Camera.main;
@@ -40,6 +62,7 @@ namespace IdleGacha.Battle
             }
             if (shakeTime <= 0f && cam != null) cameraBase = cam.position;
             shakeTime = ShakeSeconds;
+            strength = Mathf.Max(ShakeStrength, shakeTime > 0f ? strength : 0f);
             if (!stopping) StartCoroutine(HitStop());
         }
 
@@ -74,7 +97,7 @@ namespace IdleGacha.Battle
                 return;
             }
             float k = shakeTime / ShakeSeconds;
-            Vector2 r = Random.insideUnitCircle * ShakeStrength * k;
+            Vector2 r = Random.insideUnitCircle * strength * k;
             cam.position = cameraBase + new Vector3(r.x, r.y, 0f);
         }
 
