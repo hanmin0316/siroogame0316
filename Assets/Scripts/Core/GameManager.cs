@@ -28,6 +28,11 @@ namespace IdleGacha.Core
         public EquipmentManager Equipment { get; private set; }
         public GachaManager Gacha { get; private set; }
         public AudioManager Audio { get; private set; }
+        /// <summary>닉네임 중복확인·등록. 지금은 서버가 없어서 기기 안에서만 확인해요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
+        public INicknameService Nicknames { get; private set; }
+
+        /// <summary>닉네임을 아직 안 정했는지 (처음 시작).</summary>
+        public bool NeedsNickname => string.IsNullOrEmpty(Save.nickname);
 
         /// <summary>지금 기본 사냥이 아닌 던전(요일/주말/레이드)을 도는 중인지.</summary>
         public bool IsInDungeon => Battle != null && Battle.Content != null && !(Battle.Content is StageContent);
@@ -77,6 +82,7 @@ namespace IdleGacha.Core
             Shop = new ShopManager(this);
             Equipment = new EquipmentManager(this);
             Gacha = new GachaManager(this);
+            Nicknames = new LocalNicknameService(NicknameRules.Load());
             ApplyBattleSpeed();
 
             SetupCamera();
@@ -101,6 +107,7 @@ namespace IdleGacha.Core
             ShowPendingOfflineReward(); // 지난번에 못 받은 방치 보상이 있으면 바로 보여 줘요
             StartStage();
             if (GameClock.IsSynced) OnClockSynced();
+            if (NeedsNickname) UI.ShowNicknameSetup(); // 처음 시작: 닉네임부터 정해요
         }
 
         void Update()
@@ -195,6 +202,40 @@ namespace IdleGacha.Core
         {
             if (amount <= 0 || string.IsNullOrEmpty(id)) return;
             SaveData.Set(Save.materials, id, GetMaterial(id) + amount);
+            Changed?.Invoke();
+        }
+
+        // ---------- 계정 (닉네임, 레벨) ----------
+
+        /// <summary>닉네임을 정해요. 이름 검사·중복확인은 <see cref="Nicknames"/> 에서 먼저 해야 해요.</summary>
+        public void SetNickname(string nickname)
+        {
+            Save.nickname = nickname ?? "";
+            SaveNow();
+            Changed?.Invoke();
+        }
+
+        /// <summary>다음 레벨까지 필요한 경험치.</summary>
+        public double AccountExpToNext => AccountLevel.ExpToNext(Save.accountLevel);
+
+        /// <summary>계정 경험치를 더하고, 다 차면 레벨이 올라요.</summary>
+        public void AddAccountExp(double amount)
+        {
+            if (amount <= 0 || double.IsNaN(amount)) return;
+            if (Save.accountLevel >= AccountLevel.MaxLevel) return;
+            Save.accountExp += amount;
+            int before = Save.accountLevel;
+            while (Save.accountLevel < AccountLevel.MaxLevel && Save.accountExp >= AccountExpToNext)
+            {
+                Save.accountExp -= AccountExpToNext;
+                Save.accountLevel++;
+            }
+            if (Save.accountLevel >= AccountLevel.MaxLevel) Save.accountExp = 0;
+            if (Save.accountLevel > before)
+            {
+                UI.Toast("레벨 업! Lv." + Save.accountLevel, Theme.StarYellow);
+                SaveNow();
+            }
             Changed?.Invoke();
         }
 
@@ -339,6 +380,7 @@ namespace IdleGacha.Core
         /// <summary>개발용: 진행 상황 초기화.</summary>
         public void ResetProgress()
         {
+            if (Nicknames is LocalNicknameService local) local.Release(Save.nickname);
             SaveSystem.Delete();
             Save = new SaveData();
             offlinePending = false;
@@ -348,6 +390,7 @@ namespace IdleGacha.Core
             Battle.RefreshAppearance();
             SaveNow();
             StartStage();
+            UI.ShowNicknameSetup(); // 새로 시작하니 닉네임도 다시 정해요
         }
 
         // ---------- 화면 ----------

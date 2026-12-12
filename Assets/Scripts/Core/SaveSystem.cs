@@ -8,6 +8,11 @@ namespace IdleGacha.Core
     [Serializable]
     public class SaveData
     {
+        // 계정 (처음 시작할 때 닉네임을 정해요. 비어 있으면 닉네임 정하기 창이 떠요)
+        public string nickname = "";
+        public int accountLevel = 1;  // 계정 레벨 (몬스터를 잡으면 경험치가 쌓여요)
+        public double accountExp;     // 지금 레벨에서 모은 경험치
+
         public double gold;
         public long diamonds;
         public int stage = 1;
@@ -132,6 +137,9 @@ namespace IdleGacha.Core
                 var data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(Key));
                 if (data == null) return new SaveData();
                 if (data.stage < 1) data.stage = 1;
+                if (data.nickname == null) data.nickname = "";
+                if (data.accountLevel < 1) data.accountLevel = 1;
+                if (double.IsNaN(data.accountExp) || data.accountExp < 0) data.accountExp = 0;
                 if (data.bestStage < data.stage) data.bestStage = data.stage;
                 if (data.materials == null) data.materials = new List<ItemCount>();
                 if (data.dailyDungeonBestTier == null) data.dailyDungeonBestTier = new List<ItemCount>();
