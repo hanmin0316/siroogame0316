@@ -19,6 +19,11 @@ namespace IdleGacha.Core
         public int bestStage = 1;
         public int weaponLevel;
         public int weaponFailStreak; // 무기 강화 연속 실패 횟수 (실패 보정용, 성공하면 0)
+        public int weaponBreakthrough; // 무기 돌파 단계 (목요일 돌파 재료). 단계마다 최대 강화가 늘고 파티 능력치가 올라요
+
+        // 영웅 성장 (영웅 id 별로 저장해서 영웅이 늘어나도 그대로 써요)
+        public List<ItemCount> heroLevels = new List<ItemCount>(); // 영웅 id 별 레벨 (없으면 Lv.1)
+        public List<ItemCount> heroStars = new List<ItemCount>();  // 영웅 id 별 별 개수 (없으면 0)
         public long lastSaveUtcTicks; // 오프라인 보상 계산용 (믿을 수 있는 게임 시각 GameClock.UtcNow 기준)
 
         // 아직 안 받은 방치 보상. 보상 창을 띄운 채 앱을 꺼도 다음에 켜면 다시 받을 수 있어요.
@@ -149,6 +154,9 @@ namespace IdleGacha.Core
                 if (double.IsNaN(data.accountExp) || data.accountExp < 0) data.accountExp = 0;
                 if (data.bestStage < data.stage) data.bestStage = data.stage;
                 if (data.materials == null) data.materials = new List<ItemCount>();
+                if (data.heroLevels == null) data.heroLevels = new List<ItemCount>();
+                if (data.heroStars == null) data.heroStars = new List<ItemCount>();
+                if (data.weaponBreakthrough < 0) data.weaponBreakthrough = 0;
                 if (data.dailyDungeonBestTier == null) data.dailyDungeonBestTier = new List<ItemCount>();
                 if (data.dailyDungeonDate == null) data.dailyDungeonDate = "";
                 if (data.weekendDungeonBestTier == null) data.weekendDungeonBestTier = new List<ItemCount>();

@@ -73,7 +73,19 @@ namespace IdleGacha.Core
             Save.weekendDiamondsThisWeek = 0;
         }
 
-        public long WeeklyDiamondCap => Table.WeeklyDiamondCap;
+        /// <summary>
+        /// 한 주 다이아 한도 = 소환 1회 가격 x 한도 횟수. 소환 가격(장비 소환 1회)을 바로 따라가서
+        /// 가격을 바꿔도 "주당 소환 약 5회분" 이 유지돼요. (예전에는 300 으로 잘못 잡혀 약 30회분이 나왔어요)
+        /// </summary>
+        public long WeeklyDiamondCap
+        {
+            get
+            {
+                var gacha = game.Config.gachaEquipment;
+                long perSummon = gacha != null && gacha.singleCost > 0 ? gacha.singleCost : Table.diamondsPerSummon;
+                return perSummon * Table.weeklyDiamondCapSummons;
+            }
+        }
 
         public long DiamondsEarnedThisWeek
         {

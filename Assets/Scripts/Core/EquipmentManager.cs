@@ -200,8 +200,11 @@ namespace IdleGacha.Core
         }
 
         // 소환 장비·스킬의 보유·장착 효과(GachaManager)도 그 영웅에게 곱해요
-        public double AttackMultiplier(HeroData hero) => game.WeaponAttackMultiplier * (1.0 + BonusAttackPercent(hero) / 100.0) * GachaAttackMultiplier(hero);
-        public double HpMultiplier(HeroData hero) => game.WeaponHpMultiplier * (1.0 + BonusHpPercent(hero) / 100.0) * GachaHpMultiplier(hero);
+        public double AttackMultiplier(HeroData hero) => game.WeaponAttackMultiplier * (1.0 + BonusAttackPercent(hero) / 100.0) * GachaAttackMultiplier(hero) * GrowthMultiplier(hero);
+        public double HpMultiplier(HeroData hero) => game.WeaponHpMultiplier * (1.0 + BonusHpPercent(hero) / 100.0) * GachaHpMultiplier(hero) * GrowthMultiplier(hero);
+
+        // 영웅 레벨·성급 (HeroGrowthManager)도 그 영웅에게 곱해요
+        double GrowthMultiplier(HeroData hero) => game.Growth != null ? game.Growth.HeroMultiplier(hero) : 1.0;
 
         double GachaAttackMultiplier(HeroData hero) => game.Gacha != null ? game.Gacha.AttackMultiplier(hero.id) : 1.0;
         double GachaHpMultiplier(HeroData hero) => game.Gacha != null ? game.Gacha.HpMultiplier(hero.id) : 1.0;
@@ -251,6 +254,9 @@ namespace IdleGacha.Core
             Save.unlockedLooks.Clear();
             Save.gearLevels.Clear();
             Save.skillLevels.Clear();
+            Save.heroLevels.Clear();
+            Save.heroStars.Clear();
+            Save.weaponBreakthrough = 0;
             Apply();
         }
 
@@ -259,6 +265,7 @@ namespace IdleGacha.Core
         {
             game.AddMaterial(EquipmentTable.EnhanceStoneId, amount);
             game.AddMaterial(EquipmentTable.SkillBookId, amount);
+            if (game.Growth != null) game.Growth.AddMaterialsForTesting(amount);
             Changed?.Invoke();
         }
     }

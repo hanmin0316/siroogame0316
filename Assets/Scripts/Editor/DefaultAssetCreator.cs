@@ -17,6 +17,7 @@ namespace IdleGacha.EditorTools
         const string ShopFolder = "Assets/Resources/Data/Shop";
         const string EquipmentFolder = "Assets/Resources/Data/Equipment";
         const string GachaFolder = "Assets/Resources/Data/Gacha";
+        const string GrowthFolder = "Assets/Resources/Data/Growth";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -83,6 +84,10 @@ namespace IdleGacha.EditorTools
             EnsureFolder(DataFolder, "Gacha");
             Write(config.gachaEquipment, GachaFolder);
             Write(config.gachaSkill, GachaFolder);
+
+            // 영웅 성장 (레벨업·성급·무기 돌파): Data/Growth 폴더에 저장
+            EnsureFolder(DataFolder, "Growth");
+            Write(config.heroGrowth, GrowthFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -247,12 +252,12 @@ namespace IdleGacha.EditorTools
 
         const string EquipMenu = "IdleGacha/테스트 장비/";
 
-        [MenuItem(EquipMenu + "무기 강화석·스킬북 +100", false, 0)]
+        [MenuItem(EquipMenu + "성장 재료 전부 +100 (강화석·스킬북·물약·성급·돌파)", false, 0)]
         static void EquipAddMaterials()
         {
             if (!PlayingGame(out var game)) return;
             game.Equipment.AddMaterialsForTesting(100);
-            game.UI.Toast("테스트: 무기 강화석·스킬북 +100", Color.white);
+            game.UI.Toast("테스트: 성장 재료 전부 +100", Color.white);
         }
 
         [MenuItem(EquipMenu + "꾸미기·장비·스킬 초기화", false, 20)]

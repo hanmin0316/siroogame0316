@@ -431,7 +431,8 @@ namespace IdleGacha.UI
                 speedImage.color = game.IsFastSpeed ? Theme.Orange : Theme.Mint;
             }
 
-            weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel;
+            weaponTitle.text = config.weapon.displayName + "  +" + save.weaponLevel
+                               + (save.weaponBreakthrough > 0 ? "  <size=26>(" + save.weaponBreakthrough + "돌파)</size>" : "");
             weaponStats.text = "파티 공격력 x" + game.WeaponAttackMultiplier.ToString("0.00")
                                + "   체력 x" + game.WeaponHpMultiplier.ToString("0.00");
             idleText.text = "방치 수익: 초당 약 " + NumberFormat.Short(game.IdleGoldPerSecond()) + " 골드 (최대 "
@@ -623,9 +624,10 @@ namespace IdleGacha.UI
             // 단계별 기본 성공 확률 표: 확률이 같은 단계는 한 줄로 묶어요
             var rows = new System.Collections.Generic.List<string>();
             int start = 0;
-            for (int lv = 1; lv <= w.maxLevel; lv++)
+            int maxLevel = game.WeaponMaxLevel; // 무기 돌파로 늘어난 단계까지
+            for (int lv = 1; lv <= maxLevel; lv++)
             {
-                bool end = lv == w.maxLevel || Mathf.Abs(w.SuccessRate(lv) - w.SuccessRate(start)) > 0.00001f;
+                bool end = lv == maxLevel || Mathf.Abs(w.SuccessRate(lv) - w.SuccessRate(start)) > 0.00001f;
                 if (!end) continue;
                 int from = start, to = lv - 1; // 강화 전 단계 from~to
                 string range = from == to ? "+" + from + "→+" + (from + 1) : "+" + from + "~+" + to;
