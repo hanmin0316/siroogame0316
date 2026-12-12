@@ -63,7 +63,7 @@ namespace IdleGacha.Core
             { "forge_ruins", new MoteStyle(new Color(1f, 0.75f, 0.25f), new Color(1f, 0.4f, 0.12f), 26, new Vector2(0.1f, 0.9f), 0.45f, 0.06f, 0.14f, 3f, 0.08f) },
             // 지혜의 탑: 보라·파랑 마법 가루가 천천히 떠오름
             { "wisdom_tower", new MoteStyle(new Color(0.7f, 0.75f, 1f), new Color(0.9f, 0.6f, 1f), 20, new Vector2(0f, 0.25f), 0.4f, 0.08f, 0.18f, 2f, 0.03f) },
-            // 수정 보물고: 여러 빛깔 보석 반짝임
+            // 다이아 보석궁: 여러 빛깔 보석 반짝임
             { "diamond_vault", new MoteStyle(new Color(0.6f, 0.95f, 1f), new Color(1f, 0.65f, 0.95f), 24, new Vector2(0f, 0.12f), 0.2f, 0.08f, 0.22f, 3.5f, 0.03f) },
             // 황금 금고: 금빛 반짝임
             { "gold_vault", new MoteStyle(new Color(1f, 0.9f, 0.45f), new Color(1f, 0.75f, 0.25f), 24, new Vector2(0f, 0.15f), 0.2f, 0.08f, 0.2f, 3f, 0.05f) },

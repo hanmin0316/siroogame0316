@@ -51,7 +51,7 @@ namespace IdleGacha.Data
                 "exp_potion", "영웅 경험치 물약", 10,
                 Monster("cave_slime", "동굴 슬라임", new Color(0.35f, 0.75f, 0.95f), 0.75f, 45, 4, 1.2f, 1.0f, 1.4f, 0),
                 Monster("cave_bat", "동굴 박쥐", new Color(0.40f, 0.45f, 0.80f), 0.6f, 30, 5, 0.9f, 1.0f, 2.4f, 0),
-                Monster("cave_golem", "수정 골렘", new Color(0.55f, 0.90f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+                Monster("cave_golem", "동굴 골렘", new Color(0.55f, 0.90f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
 
             // 화: 강철 광산 - 무기 강화석
             table.dungeons.Add(Dungeon("steel_mine", "강철 광산", DayOfWeek.Tuesday, new Color(0.80f, 0.82f, 0.90f),
@@ -95,17 +95,17 @@ namespace IdleGacha.Data
             table.name = "WeekendDungeonTable";
 
             // 토: 수정 보물고 - 다이아
-            table.dungeons.Add(WeekendDungeon("diamond_vault", "수정 보물고", DayOfWeek.Saturday, new Color(0.55f, 0.85f, 1f),
+            table.dungeons.Add(WeekendDungeon("diamond_vault", "다이아 보석궁", DayOfWeek.Saturday, new Color(0.55f, 0.85f, 1f),
                 WeekendRewardType.Diamond, 200, 1.15f,
-                Monster("crystal_imp", "수정 임프", new Color(0.60f, 0.90f, 1f), 0.6f, 35, 6, 1.0f, 1.0f, 2.2f, 0),
-                Monster("gem_golem", "보석 골렘", new Color(0.40f, 0.70f, 0.95f), 0.85f, 75, 5, 1.4f, 1.0f, 1.1f, 0),
-                Monster("vault_keeper", "보물고 수호자", new Color(0.70f, 0.95f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
+                Monster("crystal_imp", "보석 임프", new Color(0.60f, 0.90f, 1f), 0.6f, 35, 6, 1.0f, 1.0f, 2.2f, 0),
+                Monster("gem_golem", "보석 거상", new Color(0.40f, 0.70f, 0.95f), 0.85f, 75, 5, 1.4f, 1.0f, 1.1f, 0),
+                Monster("vault_keeper", "보석궁 수호자", new Color(0.70f, 0.95f, 1f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
 
             // 일: 황금 금고 - 골드
             table.dungeons.Add(WeekendDungeon("gold_vault", "황금 금고", DayOfWeek.Sunday, new Color(1f, 0.84f, 0.3f),
                 WeekendRewardType.Gold, 1500, 1.1f,
                 Monster("coin_mimic", "동전 미믹", new Color(1f, 0.80f, 0.25f), 0.7f, 55, 6, 1.1f, 1.0f, 1.6f, 0),
-                Monster("gold_goblin", "황금 고블린", new Color(0.95f, 0.70f, 0.20f), 0.75f, 50, 6, 1.0f, 1.0f, 2.0f, 0),
+                Monster("gold_goblin", "황금 도둑", new Color(0.95f, 0.70f, 0.20f), 0.75f, 50, 6, 1.0f, 1.0f, 2.0f, 0),
                 Monster("gold_dragon", "황금 드래곤", new Color(1f, 0.75f, 0.15f), 0.9f, 60, 7, 1.5f, 1.2f, 1.1f, 0)));
 
             return table;
