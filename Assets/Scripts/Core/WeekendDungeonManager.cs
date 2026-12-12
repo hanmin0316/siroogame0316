@@ -61,6 +61,7 @@ namespace IdleGacha.Core
         {
             ResetIfNewDay();
             Save.weekendDungeonEntriesUsed++;
+            game.Quests.Report(QuestEvent.Dungeon); // 클리어·소탕할 때만 (지면 안 세요)
         }
 
         // ---------- 다이아 주간 한도 ----------

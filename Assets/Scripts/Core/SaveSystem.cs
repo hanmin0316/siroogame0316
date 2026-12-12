@@ -13,6 +13,10 @@ namespace IdleGacha.Core
         public int accountLevel = 1;  // 계정 레벨 (몬스터를 잡으면 경험치가 쌓여요)
         public double accountExp;     // 지금 레벨에서 모은 경험치
 
+        // 첫 플레이 튜토리얼 (TutorialGuide). 끝내거나 건너뛰면 다시 안 나와요
+        public bool tutorialDone;
+        public string tutorialStep = ""; // 이어서 할 단계 id (TutorialSteps)
+
         public double gold;
         public long diamonds;
         public int stage = 1;
@@ -89,6 +93,17 @@ namespace IdleGacha.Core
         public List<StringPair> gachaEquipped = new List<StringPair>(); // 장비 창 칸 id(knight_weapon1 …) → 장착한 소환 아이템 id
         public List<ItemCount> gachaLevels = new List<ItemCount>();      // 소환 스킬 id 별 레벨 (없으면 Lv.1)
 
+        // 퀘스트 (일일·주간·월간). 키가 앞으로 넘어가면 그 기간 진행을 지워요 (한국 0시 기준)
+        public string questDayKey = "";    // 일일 퀘스트를 센 날 (yyyy-MM-dd)
+        public string questWeekKey = "";   // 주간 퀘스트를 센 주 (그 주 월요일 날짜)
+        public string questMonthKey = "";  // 월간 퀘스트를 센 달 (yyyy-MM)
+        public List<ItemCount> questProgress = new List<ItemCount>(); // 퀘스트 id 별 진행 횟수
+        public List<string> questClaimed = new List<string>();        // 이번 기간에 보상을 받은 퀘스트 id
+
+        // 출석 이벤트
+        public int attendanceDay;             // 이번 출석부에서 받은 칸 수 (마지막 칸까지 받으면 다음 날 1칸부터)
+        public string attendanceDate = "";    // 마지막으로 출석 보상을 받은 날 (yyyy-MM-dd)
+
         public static string GetString(List<StringPair> list, string key)
         {
             foreach (var e in list) if (e.key == key) return e.value;
@@ -150,6 +165,7 @@ namespace IdleGacha.Core
                 if (data == null) return new SaveData();
                 if (data.stage < 1) data.stage = 1;
                 if (data.nickname == null) data.nickname = "";
+                if (data.tutorialStep == null) data.tutorialStep = "";
                 if (data.accountLevel < 1) data.accountLevel = 1;
                 if (double.IsNaN(data.accountExp) || data.accountExp < 0) data.accountExp = 0;
                 if (data.bestStage < data.stage) data.bestStage = data.stage;
@@ -180,6 +196,13 @@ namespace IdleGacha.Core
                 if (data.gachaItems == null) data.gachaItems = new List<ItemCount>();
                 if (data.gachaEquipped == null) data.gachaEquipped = new List<StringPair>();
                 if (data.gachaLevels == null) data.gachaLevels = new List<ItemCount>();
+                if (data.questDayKey == null) data.questDayKey = "";
+                if (data.questWeekKey == null) data.questWeekKey = "";
+                if (data.questMonthKey == null) data.questMonthKey = "";
+                if (data.questProgress == null) data.questProgress = new List<ItemCount>();
+                if (data.questClaimed == null) data.questClaimed = new List<string>();
+                if (data.attendanceDate == null) data.attendanceDate = "";
+                if (data.attendanceDay < 0) data.attendanceDay = 0;
                 MigrateSettings(data);
                 return data;
             }

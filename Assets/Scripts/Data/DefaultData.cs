@@ -37,6 +37,7 @@ namespace IdleGacha.Data
             config.gachaEquipment = CreateEquipmentGacha();
             config.gachaSkill = CreateSkillGacha();
             config.heroGrowth = CreateHeroGrowth();
+            config.quests = CreateQuests();
 
             return config;
         }

@@ -18,6 +18,7 @@ namespace IdleGacha.EditorTools
         const string EquipmentFolder = "Assets/Resources/Data/Equipment";
         const string GachaFolder = "Assets/Resources/Data/Gacha";
         const string GrowthFolder = "Assets/Resources/Data/Growth";
+        const string QuestFolder = "Assets/Resources/Data/Quests";
 
         [MenuItem("IdleGacha/기본 데이터 에셋 만들기")]
         static void CreateDefaultAssets()
@@ -88,6 +89,9 @@ namespace IdleGacha.EditorTools
             // 영웅 성장 (레벨업·성급·무기 돌파): Data/Growth 폴더에 저장
             EnsureFolder(DataFolder, "Growth");
             Write(config.heroGrowth, GrowthFolder);
+            // 출석·퀘스트: Data/Quests 폴더에 출석부와 퀘스트 목록을 저장
+            EnsureFolder(DataFolder, "Quests");
+            Write(config.quests, QuestFolder);
 
             AssetDatabase.DeleteAsset(configPath);
             AssetDatabase.CreateAsset(config, configPath);
@@ -237,6 +241,34 @@ namespace IdleGacha.EditorTools
             game.Shop.ResetForTesting();
             game.SaveNow();
             game.UI.Toast("상점 오늘 구매 횟수를 되돌렸어요", Color.white);
+        }
+
+        // ---------- 테스트 퀘스트 (플레이 중에만) ----------
+
+        const string QuestMenu = "IdleGacha/테스트 퀘스트/";
+
+        [MenuItem(QuestMenu + "출석 한 번 더 받게 하기 (다음 칸)", false, 0)]
+        static void QuestAttendanceAgain()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Quests.AllowAttendanceAgainForTesting();
+            game.UI.Toast("테스트: 오늘 출석을 다시 받을 수 있어요", Color.white);
+        }
+
+        [MenuItem(QuestMenu + "지금 퀘스트 모두 완료 상태로", false, 1)]
+        static void QuestCompleteAll()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Quests.CompleteAllForTesting();
+            game.UI.Toast("테스트: 퀘스트를 모두 완료 상태로 바꿨어요", Color.white);
+        }
+
+        [MenuItem(QuestMenu + "퀘스트·출석 처음으로", false, 20)]
+        static void QuestReset()
+        {
+            if (!PlayingGame(out var game)) return;
+            game.Quests.ResetForTesting();
+            game.UI.Toast("테스트: 퀘스트와 출석을 처음으로 되돌렸어요", Color.white);
         }
 
         [MenuItem(ShopMenu + "2배속 이용권 지우기 (다시 잠그기)", false, 21)]
