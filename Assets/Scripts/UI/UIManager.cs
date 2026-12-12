@@ -16,7 +16,7 @@ namespace IdleGacha.UI
     {
         GameManager game;
 
-        Text goldText, diamondText, stageText, waveText;
+        Text goldText, diamondText, waveText;
         Text devNameText; // 개발용 빌드에서만: 개발자용 챕터·스테이지 이름
         // 왼쪽 위 프로필 칸
         Text nicknameText, levelText, expText, powerText;
@@ -130,110 +130,121 @@ namespace IdleGacha.UI
             }
         }
 
-        const float TopBarHeight = 260f;
+        const float TopBarHeight = 260f; // 위쪽 HUD 높이 (웨이브 글자는 이 아래에 나와요)
 
         /// <summary>
-        /// 위쪽 바. 왼쪽: 프로필 칸 (프로필 그림 + 레벨, 닉네임, 경험치 바, 전투력).
-        /// 오른쪽: 골드, 다이아. 바 아래: 스테이지, 웨이브.
+        /// 위쪽 HUD. 판 없이 전투 배경 위에 바로 떠 있고, 뒤쪽만 위에서 아래로 살짝 어둡게 깔아요.
+        ///   왼쪽: 프로필 (금테 프로필 그림 + 레벨, 닉네임, 경험치 바, 전투력)
+        ///   오른쪽 윗줄: 골드 · 다이아 금테 칸, 맨 끝 톱니바퀴 설정
+        ///   오른쪽 아랫줄: 현재 필드 (스테이지 번호 + 이름 + 보스 얼굴)
+        /// 그림은 HudSprites 가 코드로 그려요.
         /// </summary>
         void BuildTopBar()
         {
+            // 위쪽을 어둡게 깔고 아래로 갈수록 투명하게 (밝은 배경에서도 글자가 잘 보이게). 화면 높이의 16% 만큼.
+            // 전투 배경 그림의 위쪽 끝(화면 높이의 약 10%)이 이 진한 부분에 가려져서 경계선이 안 보여요.
+            var shade = UIFactory.Rect("TopShade", canvasRoot, new Vector2(0, 0.84f), Vector2.one, Vector2.zero, Vector2.zero);
+            var shadeImage = UIFactory.Panel(shade, new Color(0.10f, 0.07f, 0.16f, 0.9f));
+            shadeImage.sprite = HudSprites.Fade;
+            shadeImage.raycastTarget = false;
+
             var bar = UIFactory.Rect("TopBar", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -TopBarHeight), Vector2.zero);
-            UIFactory.Panel(bar, Theme.Mint);
-            UIFactory.Halftone(bar, 0.1f);
-            UIFactory.Panel(UIFactory.Rect("Line", bar, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 8)), Theme.Outline);
 
             BuildProfile(bar);
-            // 골드 칸 오른쪽에 톱니바퀴 설정 버튼이 들어가서 그만큼 골드 칸을 줄여요
-            goldText = CurrencyPill(bar, "Gold", new Vector2(0.57f, 0.5f), new Vector2(1f, 1f), new Vector2(6, 6), new Vector2(-24 - SettingsButtonSize - 10, -18), Theme.Gold, false);
+            goldText = CurrencyPill(bar, "Gold", "골드", 500f, 735f, false);
+            diamondText = CurrencyPill(bar, "Diamond", "다이아", 800f, 952f, true);
             BuildSettingsButton(bar);
-            diamondText = CurrencyPill(bar, "Diamond", new Vector2(0.57f, 0f), new Vector2(1f, 0.5f), new Vector2(6, 24), new Vector2(-24, -6), Theme.Diamond, true);
+            BuildFieldPill(bar);
 
-            stageText = UIFactory.TitleLabel(UIFactory.Rect("Stage", canvasRoot, new Vector2(0, 1), new Vector2(1, 1),
-                    new Vector2(30, -TopBarHeight - 62), new Vector2(-30, -TopBarHeight - 6)),
-                "", 38, TextAnchor.MiddleCenter, Color.white);
             waveText = UIFactory.TitleLabel(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1),
-                    new Vector2(0, -TopBarHeight - 140), new Vector2(0, -TopBarHeight - 62)),
-                "", 46, TextAnchor.MiddleCenter, Color.white);
+                    new Vector2(0, -TopBarHeight - 76), new Vector2(0, -TopBarHeight - 6)),
+                "", 44, TextAnchor.MiddleCenter, Color.white);
 
             // 개발자용 챕터·스테이지 이름 (정식 빌드에서는 만들지 않아요)
             if (Debug.isDebugBuild)
             {
-                devNameText = UIFactory.Label(UIFactory.Rect("DevStageName", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -TopBarHeight - 188), new Vector2(0, -TopBarHeight - 140)),
+                devNameText = UIFactory.Label(UIFactory.Rect("DevStageName", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -TopBarHeight - 124), new Vector2(0, -TopBarHeight - 76)),
                     "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.92f, 0.55f));
             }
         }
 
-        const float SettingsButtonSize = 106f; // 위쪽 바 오른쪽 끝 톱니바퀴 버튼 크기 (골드 칸 높이와 같아요)
+        // HUD 줄 위치 (위에서부터, 기준 해상도 1080x1920)
+        const float Row1Top = -24f, Row1Bottom = -122f;  // 골드 · 다이아 · 설정
+        const float Row2Top = -138f, Row2Bottom = -236f; // 현재 필드
+        const float SettingsButtonSize = 92f;            // 톱니바퀴 버튼 크기
+
+        /// <summary>왼쪽 위부터 x0~x1, 위에서 top~bottom 칸.</summary>
+        static RectTransform TopLeftRect(string name, Transform parent, float x0, float x1, float top, float bottom)
+        {
+            return UIFactory.Rect(name, parent, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x0, bottom), new Vector2(x1, top));
+        }
 
         /// <summary>
-        /// 위쪽 바 맨 오른쪽 위 (골드 칸 옆)의 톱니바퀴 설정 버튼.
+        /// 위쪽 HUD 맨 오른쪽 위의 톱니바퀴 설정 버튼.
         /// 소리 크기, 푸시 알림, 공지사항, 쿠폰 등록 등이 여기 있어요.
         /// </summary>
         void BuildSettingsButton(RectTransform bar)
         {
-            var rt = UIFactory.Rect("Settings", bar, new Vector2(1, 0.5f), new Vector2(1, 1),
-                new Vector2(-24 - SettingsButtonSize, 6), new Vector2(-24, -18));
-            var bg = UIFactory.RoundPanel(rt, Theme.Cream);
+            float mid = (Row1Top + Row1Bottom) * 0.5f;
+            var rt = UIFactory.Rect("Settings", bar, Vector2.one, Vector2.one,
+                new Vector2(-22 - SettingsButtonSize, mid - SettingsButtonSize * 0.5f), new Vector2(-22, mid + SettingsButtonSize * 0.5f));
+            UIFactory.Panel(rt, new Color(0, 0, 0, 0)); // 누를 수 있는 투명 판
             var button = rt.gameObject.AddComponent<Button>();
-            button.targetGraphic = bg;
+            button.onClick.AddListener(OpenSettings);
+
+            var gear = UIFactory.Stretch("Gear", rt).gameObject.AddComponent<Image>();
+            gear.sprite = SpriteFactory.Gear;
+            gear.color = HudSprites.GoldMid;
+            gear.preserveAspect = true;
+            gear.raycastTarget = false;
+            // 누르면 살짝 어두워지게 (버튼 색 바꾸기를 톱니바퀴 그림에)
+            button.targetGraphic = gear;
             var colors = button.colors;
             colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
             button.colors = colors;
-            button.onClick.AddListener(OpenSettings);
-
-            // 톱니바퀴 그림 (그림자가 오른쪽 아래에 있어서 살짝 왼쪽 위로)
-            var icon = UIFactory.Rect("Gear", rt, Vector2.zero, Vector2.one, new Vector2(12, 16), new Vector2(-18, -10));
-            var gear = icon.gameObject.AddComponent<Image>();
-            gear.sprite = SpriteFactory.Gear;
-            gear.color = Theme.Mint;
-            gear.preserveAspect = true;
-            gear.raycastTarget = false;
         }
 
-        /// <summary>왼쪽 위 프로필 칸. 누르면 자세한 숫자가 나와요.</summary>
+        /// <summary>왼쪽 위 프로필. 누르면 자세한 숫자가 나와요.</summary>
         void BuildProfile(RectTransform bar)
         {
-            var card = UIFactory.Rect("Profile", bar, Vector2.zero, new Vector2(0.57f, 1f), new Vector2(20, 22), new Vector2(-8, -16));
-            var cardImage = UIFactory.RoundPanel(card, Theme.Cream);
+            var card = TopLeftRect("Profile", bar, 12f, 440f, -14f, Row2Bottom);
+            var hit = UIFactory.Panel(card, new Color(0, 0, 0, 0)); // 누를 수 있는 투명 판
             var button = card.gameObject.AddComponent<Button>();
-            button.targetGraphic = cardImage;
+            button.targetGraphic = hit;
             button.onClick.AddListener(OnProfileClicked);
 
-            // 프로필 그림: 동그란 틀 안에 주인공 (고른 의상이 바로 보여요)
-            var frame = UIFactory.Rect("Avatar", card, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, -96), new Vector2(206, 96));
-            var frameImage = UIFactory.Panel(frame, Theme.Sky);
-            frameImage.sprite = SpriteFactory.OutlinedCircle;
-            frameImage.preserveAspect = true;
-            frameImage.raycastTarget = false;
-            var mask = UIFactory.Rect("Mask", frame, Vector2.zero, Vector2.one, new Vector2(8, 8), new Vector2(-8, -8));
-            var maskImage = UIFactory.Panel(mask, Color.white);
+            // 프로필 그림: 금테 동그라미 안에 주인공 (고른 의상이 바로 보여요)
+            var frame = TopLeftRect("Avatar", card, 6f, 196f, -6f, -196f);
+            var mask = UIFactory.Rect("Mask", frame, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-10, -10));
+            var maskImage = UIFactory.Panel(mask, Theme.MintLight);
             maskImage.sprite = SpriteFactory.Circle;
             maskImage.raycastTarget = false;
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            maskImage.color = Theme.MintLight;
             // 머리와 윗몸이 동그라미 안에 크게 보이도록 그림을 키우고 아래로 내려요
             var art = UIFactory.Rect("Art", mask, new Vector2(-0.3f, -0.55f), new Vector2(1.3f, 1.08f), Vector2.zero, Vector2.zero);
             avatarImage = art.gameObject.AddComponent<Image>();
             avatarImage.preserveAspect = true;
             avatarImage.raycastTarget = false;
+            var ring = UIFactory.Stretch("Ring", frame).gameObject.AddComponent<Image>();
+            ring.sprite = HudSprites.Ring;
+            ring.raycastTarget = false;
 
             // 레벨 배지 (그림 아래)
-            var badge = UIFactory.Rect("Level", frame, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-78, -16), new Vector2(78, 38));
+            var badge = UIFactory.Rect("Level", frame, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-70, -26), new Vector2(70, 26));
             var badgeImage = UIFactory.Panel(badge, Theme.ComicRed);
             badgeImage.sprite = SpriteFactory.ComicButton;
             badgeImage.type = Image.Type.Sliced;
             badgeImage.raycastTarget = false;
-            levelText = UIFactory.TitleLabel(UIFactory.Rect("Text", badge, Vector2.zero, Vector2.one, new Vector2(4, 4), new Vector2(-6, 0)),
-                "", 30, TextAnchor.MiddleCenter, Color.white);
+            levelText = UIFactory.TitleLabel(UIFactory.Rect("Text", badge, Vector2.zero, Vector2.one, new Vector2(4, 6), new Vector2(-6, 0)),
+                "", 28, TextAnchor.MiddleCenter, Color.white);
 
-            // 오른쪽: 닉네임 / 경험치 바 / 전투력
-            const float left = 222f;
-            nicknameText = UIFactory.TitleLabel(UIFactory.Rect("Nickname", card, new Vector2(0, 0.64f), new Vector2(1, 1), new Vector2(left, 0), new Vector2(-16, -8)),
-                "", 42, TextAnchor.MiddleLeft, Theme.Outline);
+            // 오른쪽: 닉네임 / 경험치 바 / 전투력 (배경 위에 바로, 글자에 진한 외곽선)
+            const float left = 212f, right = 426f; // 오른쪽 끝은 금화 아이콘 앞에서 멈춰요
+            nicknameText = UIFactory.TitleLabel(TopLeftRect("Nickname", card, left, right, -20f, -72f),
+                "", 40, TextAnchor.MiddleLeft, Color.white);
             nicknameText.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            var expBar = UIFactory.Rect("Exp", card, new Vector2(0, 0.38f), new Vector2(1, 0.62f), new Vector2(left, 0), new Vector2(-22, 0));
+            var expBar = TopLeftRect("Exp", card, left, right - 6f, -82f, -114f);
             var expBg = UIFactory.Panel(expBar, Theme.Outline);
             expBg.sprite = SpriteFactory.RoundedPanel;
             expBg.type = Image.Type.Sliced;
@@ -244,10 +255,10 @@ namespace IdleGacha.UI
             fillImage.type = Image.Type.Sliced;
             fillImage.raycastTarget = false;
             expText = UIFactory.Label(UIFactory.Rect("Text", expBar, Vector2.zero, Vector2.one, new Vector2(8, 0), new Vector2(-8, 0)),
-                "", 24, TextAnchor.MiddleCenter, Color.white);
+                "", 22, TextAnchor.MiddleCenter, Color.white);
 
-            powerText = UIFactory.TitleLabel(UIFactory.Rect("Power", card, Vector2.zero, new Vector2(1, 0.36f), new Vector2(left, 8), new Vector2(-16, 0)),
-                "", 34, TextAnchor.MiddleLeft, Theme.ComicRed);
+            powerText = UIFactory.TitleLabel(TopLeftRect("Power", card, left, right, -122f, -168f),
+                "", 34, TextAnchor.MiddleLeft, Color.white);
             powerText.supportRichText = true;
         }
 
@@ -264,7 +275,7 @@ namespace IdleGacha.UI
             expFill.gameObject.SetActive(ratio > 0.001f);
             expText.text = max ? "MAX" : "EXP " + (ratio * 100f).ToString("0.0") + "%";
 
-            powerText.text = "<color=#2b1d2e>전투력</color> " + NumberFormat.Short(game.Equipment.PartyPower());
+            powerText.text = "전투력 <color=#ffd84d>" + NumberFormat.Short(game.Equipment.PartyPower()) + "</color>";
 
             // 프로필 그림: 파티 첫 번째 영웅 (주인공). 의상을 바꾸면 같이 바뀌어요
             if (game.Config.party.Count > 0)
@@ -291,30 +302,127 @@ namespace IdleGacha.UI
                   + "\n파티 전투력 " + game.Equipment.PartyPower().ToString("N0"), Color.white);
         }
 
-        /// <summary>재화 표시: 크림색 둥근 알약 + 왼쪽 아이콘 + 숫자.</summary>
-        Text CurrencyPill(RectTransform bar, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color iconColor, bool gem)
+        /// <summary>금테 알약 칸 (x0~x1). 왼쪽 끝에 큰 아이콘이 걸쳐 있어요. 돌려주는 건 안쪽 칸.</summary>
+        static RectTransform OrnatePill(RectTransform bar, string name, float x0, float x1, float top, float bottom)
         {
-            var pill = UIFactory.Rect(name, bar, anchorMin, anchorMax, offsetMin, offsetMax);
-            UIFactory.RoundPanel(pill, Theme.Cream);
-            var icon = UIFactory.Rect("Icon", pill, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(12, -30), new Vector2(72, 30));
-            if (gem)
+            var pill = TopLeftRect(name, bar, x0, x1, top, bottom);
+            var img = UIFactory.Panel(pill, Color.white);
+            img.sprite = HudSprites.Pill;
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+            return pill;
+        }
+
+        /// <summary>재화 칸: 금테 알약 + 왼쪽에 걸친 큰 아이콘(금화/다이아) + 작은 이름 + 숫자.</summary>
+        Text CurrencyPill(RectTransform bar, string name, string label, float x0, float x1, bool gem)
+        {
+            var pill = OrnatePill(bar, name, x0, x1, Row1Top, Row1Bottom);
+            const float iconSize = 112f;
+            var icon = UIFactory.Rect("Icon", pill, new Vector2(0, 0.5f), new Vector2(0, 0.5f),
+                new Vector2(-iconSize * 0.5f + 4f, -iconSize * 0.5f), new Vector2(iconSize * 0.5f + 4f, iconSize * 0.5f));
+            var iconImage = icon.gameObject.AddComponent<Image>();
+            iconImage.sprite = gem ? HudSprites.Gem : HudSprites.Coin;
+            iconImage.preserveAspect = true;
+            iconImage.raycastTarget = false;
+            if (!gem)
             {
-                // 다이아: 둥근 네모를 45도 돌려 보석 모양으로
-                var img = UIFactory.RoundPanel(icon, iconColor);
-                img.raycastTarget = false;
-                icon.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                icon.localScale = Vector3.one * 0.75f;
+                // 금화 가운데 별 무늬
+                var star = UIFactory.Rect("Star", icon, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26, -26), new Vector2(26, 26));
+                var starImage = star.gameObject.AddComponent<Image>();
+                starImage.sprite = SpriteFactory.Star;
+                starImage.color = HudSprites.GoldDark;
+                starImage.raycastTarget = false;
+            }
+
+            float textLeft = iconSize * 0.5f + 12f;
+            UIFactory.Label(UIFactory.Rect("Label", pill, new Vector2(0, 0.5f), Vector2.one, new Vector2(textLeft, -4), new Vector2(-18, -14)),
+                label, 24, TextAnchor.MiddleCenter, HudSprites.Brown);
+            var text = UIFactory.TitleLabel(UIFactory.Rect("Text", pill, Vector2.zero, new Vector2(1, 0.5f), new Vector2(textLeft, 14), new Vector2(-18, 8)),
+                "", 38, TextAnchor.MiddleCenter, Theme.Outline);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 22;
+            text.resizeTextMaxSize = 38;
+            return text;
+        }
+
+        Text fieldNumberText, fieldNameText;
+        Image fieldBossImage;
+        GameObject fieldBoss;
+
+        /// <summary>현재 필드 칸: 스테이지 번호(1-1) + 이름(첫걸음 들길) + 오른쪽 끝에 이 스테이지 보스 얼굴.</summary>
+        void BuildFieldPill(RectTransform bar)
+        {
+            var pill = OrnatePill(bar, "Field", 500f, 1058f, Row2Top, Row2Bottom);
+
+            // 왼쪽 별 장식
+            var star = UIFactory.Rect("Star", pill, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(-44, -50), new Vector2(56, 50));
+            var starImage = star.gameObject.AddComponent<Image>();
+            starImage.sprite = SpriteFactory.Star;
+            starImage.color = HudSprites.GoldMid;
+            starImage.raycastTarget = false;
+            var starInner = UIFactory.Rect("Inner", star, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-28, -28), new Vector2(28, 28));
+            var innerImage = starInner.gameObject.AddComponent<Image>();
+            innerImage.sprite = SpriteFactory.Star;
+            innerImage.color = HudSprites.GoldLight;
+            innerImage.raycastTarget = false;
+
+            // 보스 얼굴 (오른쪽 끝 동그라미)
+            var boss = UIFactory.Rect("Boss", pill, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-104, -46), new Vector2(-12, 46));
+            fieldBoss = boss.gameObject;
+            var bossMask = UIFactory.Rect("Mask", boss, Vector2.zero, Vector2.one, new Vector2(6, 6), new Vector2(-6, -6));
+            var bossBg = UIFactory.Panel(bossMask, Theme.Hex(0x5B3A86));
+            bossBg.sprite = SpriteFactory.Circle;
+            bossBg.raycastTarget = false;
+            bossMask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var bossArt = UIFactory.Rect("Art", bossMask, new Vector2(-0.05f, -0.12f), new Vector2(1.05f, 1.02f), Vector2.zero, Vector2.zero);
+            fieldBossImage = bossArt.gameObject.AddComponent<Image>();
+            fieldBossImage.preserveAspect = true;
+            fieldBossImage.raycastTarget = false;
+            var bossRing = UIFactory.Stretch("Ring", boss).gameObject.AddComponent<Image>();
+            bossRing.sprite = HudSprites.Ring;
+            bossRing.raycastTarget = false;
+
+            const float textLeft = 64f, textRight = -112f;
+            fieldNumberText = UIFactory.TitleLabel(UIFactory.Rect("Number", pill, new Vector2(0, 0.5f), Vector2.one, new Vector2(textLeft, -6), new Vector2(textRight, -12)),
+                "", 30, TextAnchor.MiddleCenter, HudSprites.GoldDark);
+            fieldNameText = UIFactory.TitleLabel(UIFactory.Rect("Name", pill, Vector2.zero, new Vector2(1, 0.5f), new Vector2(textLeft, 14), new Vector2(textRight, 6)),
+                "", 36, TextAnchor.MiddleCenter, Theme.Outline);
+            fieldNameText.resizeTextForBestFit = true;
+            fieldNameText.resizeTextMinSize = 22;
+            fieldNameText.resizeTextMaxSize = 36;
+        }
+
+        string fieldTitle = ""; // 던전일 때 보여 줄 이름 (웨이브가 시작될 때 받아요)
+        MonsterData fieldBossData;
+
+        /// <summary>현재 필드 칸 갱신: 기본 사냥이면 스테이지 번호·이름·보스, 던전이면 던전 이름.</summary>
+        void RefreshField()
+        {
+            var table = game.Config.stageTable;
+            if (!game.IsInDungeon)
+            {
+                int stage = game.Save.stage;
+                fieldNumberText.text = table.StageLabel(stage);
+                string name = table.StageName(stage);
+                fieldNameText.text = string.IsNullOrEmpty(name) ? "스테이지 " + table.StageLabel(stage) : name;
+                SetFieldBoss(table.BossFor(stage) ?? game.Config.boss);
             }
             else
             {
-                UIFactory.Icon(icon, iconColor);
+                fieldNumberText.text = "던전";
+                fieldNameText.text = string.IsNullOrEmpty(fieldTitle) ? "던전" : fieldTitle;
+                SetFieldBoss(null);
             }
-            var text = UIFactory.TitleLabel(UIFactory.Rect("Text", pill, Vector2.zero, Vector2.one, new Vector2(84, 4), new Vector2(-14, 0)),
-                "", 40, TextAnchor.MiddleLeft, Theme.Outline);
-            text.resizeTextForBestFit = true;
-            text.resizeTextMinSize = 24;
-            text.resizeTextMaxSize = 40;
-            return text;
+        }
+
+        void SetFieldBoss(MonsterData boss)
+        {
+            fieldBoss.SetActive(boss != null);
+            if (boss == null || boss == fieldBossData) return;
+            fieldBossData = boss;
+            var sprite = ArtLibrary.Monster(boss.id, boss.placeholderArtId, out bool tinted);
+            fieldBossImage.sprite = sprite;
+            fieldBossImage.color = sprite == null ? Color.clear : tinted ? boss.color : Color.white;
         }
 
         void BuildBottomPanel()
@@ -433,11 +541,10 @@ namespace IdleGacha.UI
         {
             var save = game.Save;
             var config = game.Config;
-            goldText.text = "골드 " + NumberFormat.Short(save.gold);
-            diamondText.text = "다이아 " + NumberFormat.Short(save.diamonds);
-            stageText.text = "스테이지 " + config.stageTable.StageLabel(save.stage)
-                             + "   (최고 " + config.stageTable.StageLabel(save.bestStage) + ")";
+            goldText.text = NumberFormat.Short(save.gold);
+            diamondText.text = NumberFormat.Short(save.diamonds);
             RefreshProfile();
+            RefreshField();
 
             float fast = Mathf.Max(1f, config.fastBattleSpeed);
             if (!game.HasBattleSpeed)
@@ -483,6 +590,8 @@ namespace IdleGacha.UI
                 : title + "   웨이브 " + wave + "/" + (total - 1);
             waveText.supportRichText = true;
             if (boss) Toast("보스 등장!", Theme.Pink);
+            fieldTitle = title;
+            RefreshField();
 
             if (devNameText != null)
             {
