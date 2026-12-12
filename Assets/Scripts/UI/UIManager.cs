@@ -51,7 +51,6 @@ namespace IdleGacha.UI
             BuildCanvas();
             BuildTopBar();
             BuildBottomPanel();
-            BuildSettingsButton();
             BuildSpeedButton();
             BuildToast();
 
@@ -145,7 +144,9 @@ namespace IdleGacha.UI
             UIFactory.Panel(UIFactory.Rect("Line", bar, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 8)), Theme.Outline);
 
             BuildProfile(bar);
-            goldText = CurrencyPill(bar, "Gold", new Vector2(0.57f, 0.5f), new Vector2(1f, 1f), new Vector2(6, 6), new Vector2(-24, -18), Theme.Gold, false);
+            // 골드 칸 오른쪽에 톱니바퀴 설정 버튼이 들어가서 그만큼 골드 칸을 줄여요
+            goldText = CurrencyPill(bar, "Gold", new Vector2(0.57f, 0.5f), new Vector2(1f, 1f), new Vector2(6, 6), new Vector2(-24 - SettingsButtonSize - 10, -18), Theme.Gold, false);
+            BuildSettingsButton(bar);
             diamondText = CurrencyPill(bar, "Diamond", new Vector2(0.57f, 0f), new Vector2(1f, 0.5f), new Vector2(6, 24), new Vector2(-24, -6), Theme.Diamond, true);
 
             stageText = UIFactory.TitleLabel(UIFactory.Rect("Stage", canvasRoot, new Vector2(0, 1), new Vector2(1, 1),
@@ -161,6 +162,33 @@ namespace IdleGacha.UI
                 devNameText = UIFactory.Label(UIFactory.Rect("DevStageName", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -TopBarHeight - 188), new Vector2(0, -TopBarHeight - 140)),
                     "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.92f, 0.55f));
             }
+        }
+
+        const float SettingsButtonSize = 106f; // 위쪽 바 오른쪽 끝 톱니바퀴 버튼 크기 (골드 칸 높이와 같아요)
+
+        /// <summary>
+        /// 위쪽 바 맨 오른쪽 위 (골드 칸 옆)의 톱니바퀴 설정 버튼.
+        /// 소리 크기, 푸시 알림, 공지사항, 쿠폰 등록 등이 여기 있어요.
+        /// </summary>
+        void BuildSettingsButton(RectTransform bar)
+        {
+            var rt = UIFactory.Rect("Settings", bar, new Vector2(1, 0.5f), new Vector2(1, 1),
+                new Vector2(-24 - SettingsButtonSize, 6), new Vector2(-24, -18));
+            var bg = UIFactory.RoundPanel(rt, Theme.Cream);
+            var button = rt.gameObject.AddComponent<Button>();
+            button.targetGraphic = bg;
+            var colors = button.colors;
+            colors.pressedColor = new Color(0.75f, 0.75f, 0.75f);
+            button.colors = colors;
+            button.onClick.AddListener(OpenSettings);
+
+            // 톱니바퀴 그림 (그림자가 오른쪽 아래에 있어서 살짝 왼쪽 위로)
+            var icon = UIFactory.Rect("Gear", rt, Vector2.zero, Vector2.one, new Vector2(12, 16), new Vector2(-18, -10));
+            var gear = icon.gameObject.AddComponent<Image>();
+            gear.sprite = SpriteFactory.Gear;
+            gear.color = Theme.Mint;
+            gear.preserveAspect = true;
+            gear.raycastTarget = false;
         }
 
         /// <summary>왼쪽 위 프로필 칸. 누르면 자세한 숫자가 나와요.</summary>
@@ -378,17 +406,10 @@ namespace IdleGacha.UI
             collapseLabel.text = weaponOpen ? "강화 닫기" : "강화 열기";
         }
 
-        /// <summary>전투 화면 오른쪽 위의 설정 버튼. 소리 크기, 푸시 알림, 공지사항, 쿠폰 등록 등이 여기 있어요.</summary>
-        void BuildSettingsButton()
-        {
-            var rt = UIFactory.Rect("Settings", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -500), new Vector2(-30, -410));
-            UIFactory.CreateButton(rt, Loc.T("settings.button"), 38, Theme.Blue, OpenSettings, out _);
-        }
-
-        /// <summary>설정 버튼 바로 아래의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
+        /// <summary>전투 화면 오른쪽 위의 배속 버튼. 누를 때마다 1배속 ↔ 2배속.</summary>
         void BuildSpeedButton()
         {
-            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -605), new Vector2(-30, -515));
+            var rt = UIFactory.Rect("Speed", canvasRoot, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-250, -500), new Vector2(-30, -410));
             var button = UIFactory.CreateButton(rt, "", 34, Theme.Mint, OnSpeedClicked, out speedLabel);
             speedImage = button.GetComponent<Image>();
         }
