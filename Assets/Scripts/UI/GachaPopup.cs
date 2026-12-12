@@ -386,7 +386,8 @@ namespace IdleGacha.UI
                         // 등급 이름: 등급 색 알약 위에 흰 글자 (점무늬 바탕에서도 또렷하게)
                         var pill = UIFactory.Rect("Pill", cell, Vector2.zero, Vector2.one, new Vector2(4, 4), new Vector2(-4, -4));
                         UIFactory.RoundPanel(pill, t.Info((GachaGrade)(col - 1)).color).raycastTarget = false;
-                        UIFactory.TitleLabel(pill, text, 24, TextAnchor.MiddleCenter, Color.white);
+                        // 글자는 자식에 (한 오브젝트에는 Image 와 Text 를 같이 못 붙여요)
+                        UIFactory.TitleLabel(UIFactory.Stretch("Text", pill), text, 24, TextAnchor.MiddleCenter, Color.white);
                         continue;
                     }
                     bool zero = row > 0 && col > 0 && t.rules.Rate(level, (GachaGrade)(col - 1)) <= 0f;
