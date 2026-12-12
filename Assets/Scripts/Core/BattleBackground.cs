@@ -6,7 +6,8 @@ namespace IdleGacha.Core
 {
     /// <summary>
     /// 전투 배경. 지금 하는 컨텐츠(사냥, 요일 던전, 주말 던전, 레이드)에 맞춰 배경 그림을 바꿔요.
-    ///   사냥:      Resources/Art/Background/field.png
+    ///   사냥:      Resources/Art/Background/{챕터 배경 id}.png  (1챕터 field.png, 2챕터 ch02_forest.png ...)
+    ///              챕터 배경 그림이 아직 없으면 챕터에 적어 둔 대신 쓸 배경을 물들여 써요.
     ///   요일·주말 던전: Resources/Art/Background/{던전 id}.png  (예: exp_cave.png, gold_vault.png)
     ///   레이드:    Resources/Art/Background/{레이드 id}.png    (예: abyss_lord.png)
     /// 그림이 없으면 사냥 배경을 그대로 써요.
@@ -89,10 +90,11 @@ namespace IdleGacha.Core
         static Sprite glow;
 
         GameManager game;
+        Color tint = Color.white;
         SpriteRenderer bg;
         SpriteRenderer floor;
         IBattleContent shownContent;
-        string shownId;
+        string shownKey;
 
         /// <summary>배경을 만들어요. 사냥 배경 그림이 없으면 false (예전처럼 단색 바닥을 써요).</summary>
         public bool Init(GameManager owner)
@@ -116,7 +118,7 @@ namespace IdleGacha.Core
             floor.transform.position = new Vector3(0f, -9.5f, 0f);
             floor.transform.localScale = new Vector3(25f, 4f, 1f);
 
-            Show(FieldId);
+            Show(FieldId, null, Color.white, null);
             return true;
         }
 
@@ -129,7 +131,7 @@ namespace IdleGacha.Core
                 if (!ReferenceEquals(content, shownContent))
                 {
                     shownContent = content;
-                    Show(IdFor(content));
+                    ShowFor(content);
                 }
             }
             Animate();
@@ -152,7 +154,7 @@ namespace IdleGacha.Core
             bg.transform.localScale = new Vector3(BgScale.x * breathe, BgScale.y * breathe, 1f);
 
             float light = 1f - style.flicker * (0.5f + 0.5f * (Mathf.PerlinNoise(t * 2.2f, 0.37f) * 0.7f + Mathf.Sin(t * 0.9f) * 0.3f));
-            bg.color = new Color(light, light, light, 1f);
+            bg.color = new Color(light * tint.r, light * tint.g, light * tint.b, 1f);
 
             foreach (var m in motes)
             {
@@ -228,27 +230,51 @@ namespace IdleGacha.Core
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size, 0, SpriteMeshType.FullRect);
         }
 
-        string IdFor(IBattleContent content)
+        void ShowFor(IBattleContent content)
         {
-            if (content is DailyDungeonContent daily && daily.Dungeon != null) return daily.Dungeon.id;
-            if (content is WeekendDungeonContent weekend && weekend.Dungeon != null) return weekend.Dungeon.id;
-            if (content is RaidContent && game.Config.raid != null) return game.Config.raid.id;
-            return FieldId;
+            if (content is DailyDungeonContent daily && daily.Dungeon != null) { Show(daily.Dungeon.id, null, Color.white, null); return; }
+            if (content is WeekendDungeonContent weekend && weekend.Dungeon != null) { Show(weekend.Dungeon.id, null, Color.white, null); return; }
+            if (content is RaidContent && game.Config.raid != null) { Show(game.Config.raid.id, null, Color.white, null); return; }
+            var chapter = (content as StageContent)?.Chapter;
+            if (chapter != null && !string.IsNullOrEmpty(chapter.backgroundId))
+            {
+                Show(chapter.backgroundId, chapter.placeholderBackgroundId, chapter.placeholderTint, chapter.floorColor);
+                return;
+            }
+            Show(FieldId, null, Color.white, null);
         }
 
-        void Show(string id)
+        /// <summary>
+        /// 배경 id 의 그림을 보여 줘요. 그림이 없으면 placeholderId 그림을 placeholderTint 로 물들여서,
+        /// 그것도 없으면 사냥 기본 배경(field)을 써요. 빛 알갱이·바닥 색은 그림 id 에 맞춘 값이 없으면 대신 쓴 배경 것을 써요.
+        /// </summary>
+        void Show(string id, string placeholderId, Color placeholderTint, Color? floorOverride)
         {
-            if (id == shownId) return;
+            string key = id + "|" + placeholderId + "|" + placeholderTint;
+            if (key == shownKey) return;
+            shownKey = key;
+
+            string artId = id;
+            Color useTint = Color.white;
             var art = ArtLibrary.Background(id);
+            if (art == null && !string.IsNullOrEmpty(placeholderId))
+            {
+                art = ArtLibrary.Background(placeholderId);
+                if (art != null) { artId = placeholderId; useTint = placeholderTint; }
+            }
             if (art == null)
             {
-                id = FieldId;
+                artId = FieldId;
                 art = ArtLibrary.Background();
             }
-            shownId = id;
             bg.sprite = art;
-            floor.color = FloorColors.TryGetValue(id, out var c) ? c : FloorColors[FieldId];
-            ResetMotes(id);
+            tint = useTint;
+
+            if (FloorColors.TryGetValue(id, out var c)) floor.color = c;
+            else if (floorOverride.HasValue) floor.color = floorOverride.Value;
+            else floor.color = FloorColors.TryGetValue(artId, out c) ? c : FloorColors[FieldId];
+
+            ResetMotes(MoteStyles.ContainsKey(id) ? id : artId);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using IdleGacha.Content;
 using IdleGacha.Core;
 using IdleGacha.Data;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace IdleGacha.UI
         GameManager game;
 
         Text goldText, diamondText, stageText, waveText;
+        Text devNameText; // 개발용 빌드에서만: 개발자용 챕터·스테이지 이름
         Text weaponTitle, weaponStats, upgradeLabel, idleText;
         Button upgradeButton;
         Image upgradeImage;
@@ -140,6 +142,13 @@ namespace IdleGacha.UI
 
             waveText = UIFactory.TitleLabel(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -320), new Vector2(0, -230)),
                 "", 46, TextAnchor.MiddleCenter, Color.white);
+
+            // 개발자용 챕터·스테이지 이름 (정식 빌드에서는 만들지 않아요)
+            if (Debug.isDebugBuild)
+            {
+                devNameText = UIFactory.Label(UIFactory.Rect("DevStageName", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -370), new Vector2(0, -322)),
+                    "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.92f, 0.55f));
+            }
         }
 
         /// <summary>재화 표시: 크림색 둥근 알약 + 왼쪽 아이콘 + 숫자.</summary>
@@ -342,6 +351,14 @@ namespace IdleGacha.UI
                 : title + "   웨이브 " + wave + "/" + (total - 1);
             waveText.supportRichText = true;
             if (boss) Toast("보스 등장!", Theme.Pink);
+
+            if (devNameText != null)
+            {
+                var table = game.Config.stageTable;
+                devNameText.text = table.showDevNames && game.Battle.Content is StageContent sc
+                    ? "[개발] " + table.DevName(sc.Stage)
+                    : "";
+            }
         }
 
         void OnBattleEnded(bool victory)
