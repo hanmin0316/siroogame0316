@@ -16,7 +16,7 @@ namespace IdleGacha.Data
     [Serializable]
     public class StageChapter
     {
-        [Tooltip("개발자용 챕터 이름 (예: 초록 들판)")]
+        [Tooltip("개발자용 챕터 이름 (예: 해바라기 평원)")]
         public string devName = "챕터";
         [Tooltip("배경 그림 이름: Resources/Art/Background/{이 이름}.png")]
         public string backgroundId = "field";
@@ -53,7 +53,7 @@ namespace IdleGacha.Data
     [Serializable]
     public class StageEntry
     {
-        [Tooltip("개발자용 스테이지 이름 (예: 이슬 언덕)")]
+        [Tooltip("개발자용 스테이지 이름 (예: 첫걸음 들길)")]
         public string devName = "";
         [Tooltip("일반 웨이브에 나오는 몬스터: 챕터 monsters 목록의 번호 (0부터)")]
         public List<int> monsters = new List<int>();

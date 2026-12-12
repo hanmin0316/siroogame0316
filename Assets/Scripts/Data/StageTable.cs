@@ -47,7 +47,7 @@ namespace IdleGacha.Data
             return chapters[(ChapterNumber(stage) - 1) % chapters.Count];
         }
 
-        /// <summary>개발자용 이름 (예: "초록 들판 · 이슬 언덕"). 챕터가 없으면 빈 문자열.</summary>
+        /// <summary>개발자용 이름 (예: "해바라기 평원 · 첫걸음 들길"). 챕터가 없으면 빈 문자열.</summary>
         public string DevName(int stage)
         {
             var chapter = ChapterFor(stage);
