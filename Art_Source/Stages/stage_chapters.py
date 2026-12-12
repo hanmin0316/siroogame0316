@@ -289,7 +289,7 @@ def write_md():
     w("| 종류 | 파일 위치 | 크기 |")
     w("| --- | --- | --- |")
     w("| 몬스터·보스 | `Assets/Resources/Art/Monsters/{영문 id}.png` | 256x256 정사각형, 투명 배경, **왼쪽을 보게** |")
-    w("| 스테이지 배경 | `Assets/Resources/Art/Background/{배경 id}_{01~10}.png` (예: `ch02_moss_valley_03.png` = 2-3) | 1024x1024 (가로:세로 21.1:15.2 **가로로 긴** 장면을 늘려 저장), **몬스터·글자 없이** 배경만 |")
+    w("| 스테이지 배경 | `Assets/Resources/Art/Background/{배경 id}_{01~10}.png` 또는 `.jpg` (예: `ch02_moss_valley_03` = 2-3) | 1024x1024 (가로:세로 21.1:15.2 **가로로 긴** 장면을 늘려 저장), **몬스터·글자 없이** 배경만 |")
     w("| 챕터 공용 배경 | `Assets/Resources/Art/Background/{배경 id}.png` | 스테이지 배경이 없을 때 써요 |")
     w("")
     w("파일 이름만 맞춰서 넣으면 코드 수정 없이 바로 바뀌어요. 그림 보내 주시면 제가 크기 맞춰서 넣어 드릴게요.")
@@ -306,7 +306,9 @@ def write_md():
     for n, ch in enumerate(CHAPTERS, 1):
         w("## %d챕터: %s" % (n, ch["name"]))
         w("")
-        have_bg = os.path.exists(os.path.join(ROOT, "Assets/Resources/Art/Background", ch["bg"] + ".png"))
+        bgdir = os.path.join(ROOT, "Assets/Resources/Art/Background")
+        has = lambda n: os.path.exists(os.path.join(bgdir, n + ".png")) or os.path.exists(os.path.join(bgdir, n + ".jpg"))
+        have_bg = has(ch["bg"])
         w("- 배경: `%s.png` %s" % (ch["bg"], "(그림 있음)" if have_bg else "(그려 주세요, 지금은 `%s` 배경으로 대신)" % ch["ph_bg"]))
         w("- 분위기: %s" % ch["theme"])
         w("- 보내 주신 챕터 그림: [chapter%02d.png](../Art_Source/Stages/concepts/chapter%02d.png)" % (n, n))
@@ -315,7 +317,8 @@ def write_md():
         w("| --- | --- | --- | --- | --- |")
         for i, sname in enumerate(ch["stages"]):
             boss, ms = STAGE_PATTERN[i]
-            w("| %d-%d | %s | `%s_%02d.png` | %s | %s |" % (n, i + 1, sname, ch["bg"], i + 1, ", ".join(ch["monsters"][x][1] for x in ms), ch["bosses"][boss][1]))
+            sb = "%s_%02d" % (ch["bg"], i + 1)
+            w("| %d-%d | %s | `%s`%s | %s | %s |" % (n, i + 1, sname, sb, " ✅" if has(sb) else "", ", ".join(ch["monsters"][x][1] for x in ms), ch["bosses"][boss][1]))
         w("")
         w("| 구분 | 이름 | 파일 이름 | 특징 | 그림 설명 |")
         w("| --- | --- | --- | --- | --- |")
@@ -329,6 +332,9 @@ def write_md():
                                                     "원거리" if caster else "근접", desc))
         w("")
     w("✅ = 이미 그림이 있어요. 나머지는 지금 임시 그림이에요.")
+    w("")
+    w("지금 들어 있는 몬스터·배경 그림은 보내 주신 몬스터 도감과 챕터 그림에서 오려 낸 거예요 (`Art_Source/Stages/extract`).")
+    w("원본이 작아서 크게 늘린 만큼 조금 흐리고, 배경은 그려져 있던 몬스터를 지운 자리가 번져 보이는 곳이 있어요. 더 큰 그림이 생기면 같은 이름으로 덮어쓰면 돼요.")
     path = os.path.join(ROOT, "docs/STAGE_CHAPTERS.md")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
@@ -347,7 +353,7 @@ def write_preview():
     d = ImageDraw.Draw(sheet)
     f_big = ImageFont.truetype(font_path, 26)
     f_small = ImageFont.truetype(font_path, 18)
-    d.text((14, 14), "챕터별 몬스터와 보스 (임시 그림: 비슷한 그림을 색칠한 것)   |   왼쪽 4칸 일반 몬스터, 오른쪽 4칸 보스 A, B, C, 챕터 대장", font=f_small, fill=(255, 235, 160))
+    d.text((14, 14), "챕터별 몬스터와 보스 (도감에서 오려 낸 그림, 거대 거미·감옥 간수·왕슬라임·고블린 대장은 아직 임시 그림)   |   왼쪽 4칸 일반, 오른쪽 4칸 보스", font=f_small, fill=(255, 235, 160))
     for r, ch in enumerate(CHAPTERS):
         y = 50 + r * (cell + label_h)
         d.text((14, y + cell // 2 - 26), "%d. %s" % (r + 1, ch["name"]), font=f_big, fill=(255, 255, 255))
