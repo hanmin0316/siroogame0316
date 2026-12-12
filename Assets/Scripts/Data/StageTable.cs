@@ -60,6 +60,15 @@ namespace IdleGacha.Data
             return name;
         }
 
+        /// <summary>화면 위쪽 '현재 필드' 칸에 보여 줄 스테이지 이름 (예: "첫걸음 들길"). 없으면 챕터 이름, 그것도 없으면 빈 문자열.</summary>
+        public string StageName(int stage)
+        {
+            var chapter = ChapterFor(stage);
+            if (chapter == null) return "";
+            var entry = chapter.Stage(IndexInChapter(stage));
+            return entry != null && !string.IsNullOrEmpty(entry.devName) ? entry.devName : chapter.devName;
+        }
+
         /// <summary>이 스테이지 일반 웨이브에 나오는 몬스터들. 챕터가 없으면 null.</summary>
         public List<MonsterData> MonstersFor(int stage)
         {
