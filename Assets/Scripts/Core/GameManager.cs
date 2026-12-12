@@ -210,7 +210,10 @@ namespace IdleGacha.Core
         // ---------- 무기 강화 ----------
 
         public double UpgradeCost => Config.weapon.Cost(Save.weaponLevel);
-        public float UpgradeSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel);
+        /// <summary>이번 강화 시도의 성공 확률 (실패 보정 포함).</summary>
+        public float UpgradeSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel, Save.weaponFailStreak);
+        /// <summary>실패 보정 없는 기본 성공 확률.</summary>
+        public float UpgradeBaseSuccessRate => Config.weapon.SuccessRate(Save.weaponLevel);
         public bool IsWeaponMaxLevel => Save.weaponLevel >= Config.weapon.maxLevel;
 
         public UpgradeResult TryUpgradeWeapon()
@@ -221,11 +224,16 @@ namespace IdleGacha.Core
 
             Save.gold -= cost;
             float rate = UpgradeSuccessRate;
-            bool success = rate >= 1f || UnityEngine.Random.value < rate; // 고정 강화면 항상 성공
+            bool success = rate >= 1f || UnityEngine.Random.value < rate; // 100% 면 항상 성공
             if (success)
             {
                 Save.weaponLevel++;
+                Save.weaponFailStreak = 0; // 성공하면 실패 보정 초기화
                 Battle.RefreshPartyStats();
+            }
+            else
+            {
+                Save.weaponFailStreak++; // 실패 보정: 다음 시도 성공 확률이 올라가요
             }
             SaveNow();
             Changed?.Invoke();

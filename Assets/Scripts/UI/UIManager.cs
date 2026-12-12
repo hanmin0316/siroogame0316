@@ -184,6 +184,9 @@ namespace IdleGacha.UI
                 "", 36, TextAnchor.MiddleLeft, Color.white);
             idleText = UIFactory.Label(UIFactory.Rect("Idle", card, new Vector2(0, 0.06f), new Vector2(1, 0.33f), new Vector2(34, 6), new Vector2(-40, 0)),
                 "", 32, TextAnchor.MiddleLeft, Theme.CreamDeep);
+            // 강화 확률 공개 버튼 (강화형 확률 아이템 공개 의무)
+            UIFactory.CreateButton(UIFactory.Rect("RateInfo", card, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-200, -96), new Vector2(-24, -16)),
+                "확률", 36, Theme.ComicRed, ShowUpgradeRates, out _);
             upgradeButton = UIFactory.CreateButton(UIFactory.Rect("Upgrade", weapon, new Vector2(0, 0), new Vector2(1, 0.45f), Vector2.zero, new Vector2(0, -6)),
                 "", 46, UpgradeReady, OnUpgradeClicked, out upgradeLabel);
             upgradeImage = upgradeButton.GetComponent<Image>();
@@ -324,9 +327,9 @@ namespace IdleGacha.UI
             {
                 double cost = game.UpgradeCost;
                 float rate = game.UpgradeSuccessRate;
-                upgradeLabel.text = rate >= 1f
-                    ? "무기 강화\n" + NumberFormat.Short(cost) + " 골드"
-                    : "무기 강화\n" + NumberFormat.Short(cost) + " 골드  ·  성공 " + (rate * 100f).ToString("0.##") + "%";
+                float bonus = rate - game.UpgradeBaseSuccessRate;
+                string rateText = "성공 " + Percent(rate) + (bonus > 0.0001f ? " (보정 +" + Percent(bonus) + ")" : "");
+                upgradeLabel.text = "무기 강화\n" + NumberFormat.Short(cost) + " 골드  ·  " + rateText;
                 upgradeImage.color = save.gold >= cost ? UpgradeReady : UpgradeLocked;
                 upgradeButton.interactable = true;
             }
@@ -357,7 +360,7 @@ namespace IdleGacha.UI
                     Toast("강화 성공! +" + game.Save.weaponLevel, new Color(1f, 0.85f, 0.3f));
                     break;
                 case UpgradeResult.Fail:
-                    Toast("강화 실패... 골드만 사라졌어요", new Color(0.7f, 0.7f, 0.8f));
+                    Toast("강화 실패... 다음 성공 확률 " + Percent(game.UpgradeSuccessRate) + " 로 올라가요", new Color(0.7f, 0.7f, 0.8f));
                     break;
                 case UpgradeResult.NotEnoughGold:
                     Toast("골드가 부족해요", new Color(1f, 0.5f, 0.5f));
@@ -443,6 +446,96 @@ namespace IdleGacha.UI
             if (shopPopup != null) Destroy(shopPopup.gameObject);
             if (equipmentPopup != null) Destroy(equipmentPopup.gameObject);
             if (gachaPopup != null) Destroy(gachaPopup.gameObject);
+            if (upgradeRatePopup != null) Destroy(upgradeRatePopup.gameObject);
+        }
+
+        // ---------- 무기 강화 확률 공개 ----------
+
+        RectTransform upgradeRatePopup;
+
+        static string Percent(float rate) => (rate * 100f).ToString("0.##") + "%";
+
+        /// <summary>
+        /// 무기 강화 확률표. WeaponData 숫자에서 바로 그려서 데이터와 공개 확률이 항상 같아요.
+        /// (한국 '강화형 확률 아이템' 공개 의무: 단계별 성공 확률 + 실패 보정 규칙)
+        /// </summary>
+        void ShowUpgradeRates()
+        {
+            if (upgradeRatePopup != null) Destroy(upgradeRatePopup.gameObject);
+            var w = game.Config.weapon;
+            int level = game.Save.weaponLevel;
+
+            var dim = UIFactory.Stretch("UpgradeRatePopup", canvasRoot);
+            upgradeRatePopup = dim;
+            UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
+
+            var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-500, -820), new Vector2(500, 820));
+            UIFactory.RoundPanel(box, Theme.PopupBox);
+
+            UIFactory.TitleLabel(UIFactory.Rect("Title", box, new Vector2(0, 1), Vector2.one, new Vector2(30, -130), new Vector2(-30, -20)),
+                "무기 강화 확률", 56, TextAnchor.MiddleCenter, Color.white);
+
+            // 규칙 (독립 시행이 아닌 실패 보정 규칙도 공개해야 해요)
+            var rules = new System.Text.StringBuilder();
+            rules.Append("· 강화 1회마다 골드를 쓰고, 아래 확률로 +1 단계가 올라요.\n");
+            rules.Append("· 실패하면 단계는 그대로이고 쓴 골드만 사라져요.\n");
+            if (w.failBonusPerFail > 0f)
+            {
+                rules.Append("· <color=#ffd84d>실패 보정</color>: 실패할 때마다 다음 시도 성공 확률이 <color=#ffd84d>+")
+                     .Append(Percent(w.failBonusPerFail)).Append("</color> 올라가요 (최대 100%). 성공하면 처음 확률로 돌아가요.\n");
+            }
+            float now = game.UpgradeSuccessRate, baseNow = game.UpgradeBaseSuccessRate;
+            if (game.IsWeaponMaxLevel) rules.Append("· 지금: 최대 강화 (+").Append(level).Append(")");
+            else
+            {
+                rules.Append("· 지금: +").Append(level).Append(" → +").Append(level + 1)
+                     .Append("  기본 ").Append(Percent(baseNow));
+                if (now - baseNow > 0.0001f) rules.Append("  보정 +").Append(Percent(now - baseNow));
+                rules.Append("  <color=#ffd84d>이번 시도 ").Append(Percent(now)).Append("</color>");
+            }
+            var rulesText = UIFactory.Label(UIFactory.Rect("Rules", box, new Vector2(0, 1), Vector2.one, new Vector2(40, -470), new Vector2(-40, -140)),
+                rules.ToString(), 32, TextAnchor.UpperLeft, Color.white);
+            rulesText.supportRichText = true;
+
+            // 단계별 기본 성공 확률 표: 확률이 같은 단계는 한 줄로 묶어요
+            var rows = new System.Collections.Generic.List<string>();
+            int start = 0;
+            for (int lv = 1; lv <= w.maxLevel; lv++)
+            {
+                bool end = lv == w.maxLevel || Mathf.Abs(w.SuccessRate(lv) - w.SuccessRate(start)) > 0.00001f;
+                if (!end) continue;
+                int from = start, to = lv - 1; // 강화 전 단계 from~to
+                string range = from == to ? "+" + from + "→+" + (from + 1) : "+" + from + "~+" + to;
+                int fails = w.MaxFailsBeforeGuarantee(from);
+                string row = range + "  " + Percent(w.SuccessRate(from));
+                if (fails > 0) row += " <size=24>(" + (fails + 1) + "회째 확정)</size>";
+                bool current = !game.IsWeaponMaxLevel && level >= from && level <= to;
+                rows.Add(current ? "<color=#ffd84d>" + row + "</color>" : row);
+                start = lv;
+            }
+
+            const int columns = 2;
+            int perColumn = Mathf.CeilToInt(rows.Count / (float)columns);
+            for (int c = 0; c < columns; c++)
+            {
+                var col = new System.Text.StringBuilder();
+                for (int r = c * perColumn; r < Mathf.Min(rows.Count, (c + 1) * perColumn); r++) col.Append(rows[r]).Append('\n');
+                float x0 = c / (float)columns, x1 = (c + 1) / (float)columns;
+                var t = UIFactory.Label(UIFactory.Rect("Col" + c, box, new Vector2(x0, 0), new Vector2(x1, 1), new Vector2(40, 170), new Vector2(-10, -490)),
+                    col.ToString(), 28, TextAnchor.UpperLeft, Color.white);
+                t.supportRichText = true;
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMinSize = 16;
+                t.resizeTextMaxSize = 28;
+            }
+
+            UIFactory.Label(UIFactory.Rect("Note", box, Vector2.zero, new Vector2(1, 0), new Vector2(40, 130), new Vector2(-40, 170)),
+                "표의 확률은 실패 보정 전 기본 확률이에요. (n회째 확정) = 실패 보정으로 늦어도 그 시도에는 반드시 성공해요.",
+                24, TextAnchor.MiddleLeft, Theme.CreamDeep);
+
+            UIFactory.CreateButton(UIFactory.Rect("Close", box, new Vector2(0.3f, 0), new Vector2(0.7f, 0), new Vector2(0, 24), new Vector2(0, 124)),
+                "닫기", 44, UpgradeReady, () => Destroy(dim.gameObject), out _);
         }
 
         // ---------- 공용 ----------

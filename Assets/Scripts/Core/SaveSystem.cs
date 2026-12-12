@@ -13,6 +13,7 @@ namespace IdleGacha.Core
         public int stage = 1;
         public int bestStage = 1;
         public int weaponLevel;
+        public int weaponFailStreak; // 무기 강화 연속 실패 횟수 (실패 보정용, 성공하면 0)
         public long lastSaveUtcTicks; // 오프라인 보상 계산용 (믿을 수 있는 게임 시각 GameClock.UtcNow 기준)
 
         // 아직 안 받은 방치 보상. 보상 창을 띄운 채 앱을 꺼도 다음에 켜면 다시 받을 수 있어요.
