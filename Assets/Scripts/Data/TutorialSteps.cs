@@ -51,6 +51,7 @@ namespace IdleGacha.Data
             {
                 Step("welcome", "", "{nickname} 님, 반가워요!\n게임 방법을 짧게 알려 드릴게요.", bubble: TutorialBubble.Center, resume: true),
                 Step("auto_hunt", "", "영웅 4명이 알아서 몬스터와 싸워요.\n웨이브 3번 뒤 보스를 이기면 다음 스테이지로!", bubble: TutorialBubble.Bottom, resume: true),
+                Step("field", "TopBar/Field", "지금 사냥 중인 곳이에요.\n스테이지 10개마다 새로운 사냥터가 열려요.", resume: true),
                 Step("gold", "TopBar/Gold", "몬스터를 잡으면 골드가 쌓여요.\n앱을 꺼 두어도 최대 8시간 방치 보상을 받아요.", resume: true),
                 Step("profile", "TopBar/Profile", "내 프로필이에요.\n계정 레벨과 파티 전투력을 볼 수 있어요.", resume: true),
 
@@ -77,6 +78,8 @@ namespace IdleGacha.Data
                 Step("weekend_dungeon", "BottomPanel/Tab4", "주말 던전 (토·일)\n토요일은 다이아, 일요일은 골드를 듬뿍 받아요.", resume: true),
                 Step("raid", "BottomPanel/Tab5", "레이드는 스테이지 2-1 부터 열려요.\n30초 동안 큰 보스와 싸우고 주간 랭킹 보상을 받아요.", resume: true),
                 Step("shop", "BottomPanel/Tab6", "상점에서는 골드, 다이아, 패키지를 살 수 있어요.", resume: true),
+                Step("attendance", "Attendance", "매일 접속하면 [출석] 에서 출석 보상을 받아요.", resume: true),
+                Step("quest", "Quest", "[퀘스트] 에서 일일·주간·월간 할 일을 깨고\n보상을 받아요. 받을 게 있으면 ! 가 떠요.", resume: true),
                 Step("settings", "Settings", "오른쪽 위 설정에서 소리, 푸시 알림,\n공지사항, 쿠폰 등록을 할 수 있어요.", resume: true),
                 Step("hunt_tab", "BottomPanel/Tab0", "던전에 들어갔다가도 [사냥] 을 누르면\n언제든 사냥으로 돌아와요.", resume: true),
 
