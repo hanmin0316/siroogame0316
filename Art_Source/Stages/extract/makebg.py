@@ -42,6 +42,19 @@ for ch, stages in D.items():
                 blur = cv2.GaussianBlur(crop, (0, 0), 2.5)
                 m = cv2.GaussianBlur(small, (0, 0), 4).astype(np.float32)[:, :, None] / 255.0
                 crop = (crop * (1 - m) + blur * m).astype(np.uint8)
-        big = cv2.resize(crop, (1024, 1024), interpolation=cv2.INTER_CUBIC)
+        # 바닥이 캐릭터 발밑(그림 아래에서 33~53%)에 오도록: 장면을 위쪽 75% 에 두고,
+        # 아래 25% 는 장면 맨 아래 바닥을 늘려서 채워요 (앞쪽 바닥처럼 보이게 살짝 흐리고 어둡게)
+        top = cv2.resize(crop, (1024, 768), interpolation=cv2.INTER_CUBIC)
+        hh = crop.shape[0]
+        strip = crop[int(hh * 0.8):]
+        floor = cv2.resize(strip, (1024, 256 + 32), interpolation=cv2.INTER_CUBIC)
+        floor = cv2.GaussianBlur(floor, (0, 0), 2.2)
+        shade = np.linspace(1.0, 0.82, floor.shape[0], dtype=np.float32)[:, None, None]
+        floor = (floor.astype(np.float32) * shade).clip(0, 255).astype(np.uint8)
+        big = np.vstack([top, floor[32:]])
+        # 이음매를 부드럽게
+        fade = np.linspace(0, 1, 32, dtype=np.float32)[:, None, None]
+        seam = top[-32:].astype(np.float32) * (1 - fade) + floor[:32].astype(np.float32) * fade
+        big[768 - 32:768] = seam.astype(np.uint8)
         sharp = cv2.addWeighted(big, 1.35, cv2.GaussianBlur(big, (0, 0), 2.0), -0.35, 0)
         cv2.imwrite('%s/%s_%02d.png' % (out, BGIDS[ch], st), sharp)
