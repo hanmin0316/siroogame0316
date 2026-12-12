@@ -44,7 +44,7 @@ BOSS_SLOT_KO = ["중간 보스 A (스테이지 1~3)", "중간 보스 B (스테�
 # (id, 이름, 능력치 틀, 임시 그림 id, 색, 그림 설명)
 # 보스: (id, 이름, 원거리?, 임시 그림 id, 색, 그림 설명)
 CHAPTERS = [
-    dict(bg="field", name="해바라기 평원", ph_bg="field", tint="FFFFFF", floor="5DB35A",
+    dict(bg="field", name="해바라기 평원", ph_bg="field", tint="FFFFFF", floor="58A048",
          theme="햇살 좋은 풀밭과 언덕, 풍차 마을 근처. 게임의 첫 사냥터.",
          stages=["첫걸음 들길", "토끼풀 둔덕", "빨래터 개울", "방앗간 언덕", "양떼 울타리", "볏짚 들녘", "천막 야영지", "알록 버섯밭", "해질녘 갈림길", "거인 바위터"],
          monsters=[("slime", "슬라임", "soft", "", "73F2BF", "말랑한 초록 슬라임 (그림 있음)"),
@@ -56,7 +56,7 @@ CHAPTERS = [
                  ("goblin_chief", "고블린 대장", False, "goblin", "B3D973", "깃털 장식에 큰 도끼를 든 고블린 두목"),
                  ("ogre", "오우거", False, "", "E63333", "바위굴의 주인 오우거 (그림 있음)")]),
 
-    dict(bg="ch02_moss_valley", name="이끼 골짜기", ph_bg="spirit_forest", tint="E6FFE6", floor="34413F",
+    dict(bg="ch02_moss_valley", name="이끼 골짜기", ph_bg="spirit_forest", tint="E6FFE6", floor="344A34",
          theme="이끼 낀 바위와 덩굴, 반딧불이가 떠다니는 축축한 골짜기. 안쪽엔 천년 고목.",
          stages=["갈림길 표지목", "반짝 시냇가", "이끼 디딤돌", "덩굴 터널", "거미줄 협곡", "늑대 울음 바위", "거목 외나무다리", "요정 동그라미", "물안개 습지", "고목 뿌리방"],
          monsters=[("firefly_sprite", "반딧불 요정", "fast", "wisp", "E6FF8C", "엉덩이가 빛나는 작은 요정"),
@@ -68,7 +68,7 @@ CHAPTERS = [
                  ("swamp_witch", "늪 마녀", True, "apprentice", "99D98C", "솥을 끼고 다니는 늪의 마녀"),
                  ("elder_treant", "천년 고목", False, "forest_guardian", "A6D98C", "얼굴이 새겨진 거대한 고목")]),
 
-    dict(bg="ch03_underground_lake", name="푸른 지하호수", ph_bg="exp_cave", tint="CCE6FF", floor="2D3249",
+    dict(bg="ch03_underground_lake", name="푸른 지하호수", ph_bg="exp_cave", tint="CCE6FF", floor="344E5C",
          theme="땅속 깊이 숨은 푸른 호수. 빛나는 이끼와 뾰족한 돌기둥, 물방울 제단.",
          stages=["젖은 돌계단", "뾰족돌 길", "메아리 홀", "거울 호수", "빛이끼 뜰", "날개 둥지", "무너진 돌다리", "물방울 제단", "깊은 낭떠러지", "호수 밑 왕좌"],
          monsters=[("glow_slime", "빛 슬라임", "soft", "cave_slime", "B3F2FF", "몸속이 빛나는 하늘색 슬라임"),
@@ -80,7 +80,7 @@ CHAPTERS = [
                  ("droplet_queen", "물방울 여왕", True, "wisp", "B3D9FF", "물로 된 몸의 푸른 여인, 물방울이 떠다님"),
                  ("lake_wyrm", "호수 용", False, "gold_dragon", "8CD9FF", "왕좌를 휘감은 푸른 바다뱀 모양 용")]),
 
-    dict(bg="ch04_steam_factory", name="증기 공장", ph_bg="steel_mine", tint="FFFFFF", floor="42332C",
+    dict(bg="ch04_steam_factory", name="증기 공장", ph_bg="steel_mine", tint="FFFFFF", floor="544234",
          theme="톱니바퀴와 파이프, 증기가 뿜어져 나오는 낡은 공장. 안쪽엔 거대한 엔진.",
          stages=["녹슨 정문", "컨베이어 통로", "톱니바퀴 창고", "보일러실", "흔들리는 철교", "기름 웅덩이", "폭죽 창고", "고장 난 승강기", "굴뚝 꼭대기", "거대 엔진실"],
          monsters=[("wrench_goblin", "렌치 고블린", "brute", "mine_goblin", "E6C78C", "커다란 렌치를 든 정비공 고블린"),
@@ -92,7 +92,7 @@ CHAPTERS = [
                  ("drill_mole", "드릴 두더지왕", False, "iron_beetle", "D9B399", "철갑을 두르고 양손에 드릴을 단 두더지"),
                  ("clockwork_giant", "태엽 거인", False, "cave_golem", "F2D98C", "황동색 증기 로봇 거인")]),
 
-    dict(bg="ch05_desert", name="모래바람 사막", ph_bg="gold_vault", tint="FFE6B3", floor="C79A5B",
+    dict(bg="ch05_desert", name="모래바람 사막", ph_bg="gold_vault", tint="FFE6B3", floor="D6B076",
          theme="모래 언덕과 오아시스, 반쯤 묻힌 피라미드와 신전.",
          stages=["뜨거운 모래언덕", "야자수 샘터", "선인장 미로", "낙타 장터", "바람 협곡", "묻힌 석상 광장", "전갈 둥지", "계단 피라미드", "붕대 회랑", "왕의 무덤"],
          monsters=[("sand_scorpion", "모래 전갈", "brute", "iron_beetle", "F2D18C", "꼬리 독침 전갈"),
@@ -104,7 +104,7 @@ CHAPTERS = [
                  ("sphinx", "스핑크스", True, "gold_goblin", "FFD98C", "황금 머리장식을 한 스핑크스"),
                  ("pharaoh", "파라오", True, "archmage", "FFD24D", "금빛 가면을 쓴 왕의 미라")]),
 
-    dict(bg="ch06_snowfield", name="눈꽃 설원", ph_bg="exp_cave", tint="CCE6FF", floor="9FB8CC",
+    dict(bg="ch06_snowfield", name="눈꽃 설원", ph_bg="exp_cave", tint="CCE6FF", floor="AAC4D6",
          theme="눈 덮인 마을과 얼어붙은 호수, 오로라. 끝에는 겨울 여왕의 얼음성.",
          stages=["눈사람 마을", "얼음 낚시터", "고드름 가로수길", "휘몰이 고개", "펭귄 미끄럼판", "큰 발자국길", "얼음 미로", "오로라 언덕", "서리 성문", "겨울 여왕 궁전"],
          monsters=[("snow_slime", "눈 슬라임", "soft", "slime", "E6F2FF", "눈사람처럼 하얀 슬라임"),
@@ -116,7 +116,7 @@ CHAPTERS = [
                  ("frost_knight", "서리 기사", False, "forge_master", "A6C7F2", "얼음 갑옷에 큰 검을 든 기사"),
                  ("ice_queen", "겨울 여왕", True, "archmage", "BFE6FF", "얼음 왕좌에 앉은 눈꽃 왕관의 여왕")]),
 
-    dict(bg="ch07_volcano", name="붉은 화산섬", ph_bg="forge_ruins", tint="FFFFFF", floor="5C2D21",
+    dict(bg="ch07_volcano", name="붉은 화산섬", ph_bg="forge_ruins", tint="FFFFFF", floor="463430",
          theme="용암 강과 흑요석 절벽, 화산재가 날리는 화산.",
          stages=["검은 모래 해변", "김 나는 온천", "잿빛 들판", "용암 징검돌", "흑요석 절벽", "도마뱀 둥지", "분화구 가장자리", "불꽃 제단", "마그마 터널", "화산 꼭대기"],
          monsters=[("magma_slime", "마그마 슬라임", "soft", "slime", "FF8C59", "부글부글 끓는 용암 슬라임"),
@@ -128,7 +128,7 @@ CHAPTERS = [
                  ("fire_giant", "불의 거인", False, "forge_master", "FF9959", "불타는 머리의 근육질 거인"),
                  ("fire_dragon", "화염 드래곤", False, "gold_dragon", "FF6640", "화산 위를 나는 붉은 드래곤")]),
 
-    dict(bg="ch08_graveyard", name="보랏빛 묘지", ph_bg="wisdom_tower", tint="BFA6E6", floor="2B2B3A",
+    dict(bg="ch08_graveyard", name="보랏빛 묘지", ph_bg="wisdom_tower", tint="BFA6E6", floor="403850",
          theme="안개 낀 묘지와 납골당, 저주받은 예배당. 보랏빛 달.",
          stages=["녹슨 묘지 정문", "기울어진 비석길", "까마귀 나무", "촛불 납골당", "무덤지기 집", "뼈다귀 계단", "금 간 예배당", "유령 무도장", "지하 관 방", "리치의 침실"],
          monsters=[("little_ghost", "꼬마 유령", "fast", "wisp", "E6E6FF", "이불 쓴 듯한 꼬마 유령"),
@@ -140,7 +140,7 @@ CHAPTERS = [
                  ("death_knight", "죽음의 기사", False, "forge_master", "9980B3", "검은 말을 탄 검은 갑옷 기사"),
                  ("lich", "리치", True, "archmage", "B399FF", "뿔 관을 쓰고 초록 불꽃 지팡이를 든 리치")]),
 
-    dict(bg="ch09_cloud_kingdom", name="구름 왕국", ph_bg="diamond_vault", tint="D9F2FF", floor="8CC7E6",
+    dict(bg="ch09_cloud_kingdom", name="구름 왕국", ph_bg="diamond_vault", tint="D9F2FF", floor="D6E0E8",
          theme="구름 위에 떠 있는 섬과 무지개 다리, 천공 신전.",
          stages=["구름 나루터", "일곱빛 다리", "바람개비 동산", "공중 정원", "번개 구름길", "그리핀 절벽", "하늘 등불대", "회오리 한가운데", "구름 신전 계단", "구름 왕좌"],
          monsters=[("cloud_puff", "구름 뭉치", "soft", "slime", "F2F7FF", "몽실몽실 구름 생물"),
@@ -152,7 +152,7 @@ CHAPTERS = [
                  ("storm_spirit", "폭풍 정령", True, "wisp", "B3CCFF", "회오리바람 몸의 정령"),
                  ("sky_dragon", "하늘 용", False, "gold_dragon", "F2FAFF", "푸른 비늘에 구름 같은 갈기의 용")]),
 
-    dict(bg="ch10_demon_castle", name="그림자 마왕성", ph_bg="abyss_lord", tint="FFFFFF", floor="1F1E2F",
+    dict(bg="ch10_demon_castle", name="그림자 마왕성", ph_bg="abyss_lord", tint="FFFFFF", floor="302C38",
          theme="그림자에 덮인 검은 성과 붉은 달, 지하 감옥과 실험실. 마지막엔 마왕의 옥좌.",
          stages=["검은 철문", "해자 도개교", "가고일 복도", "쇠창살 감옥", "금지된 실험실", "붉은 연회장", "그림자 서고", "거울 미로", "옥좌 앞 계단", "마왕의 붉은 옥좌"],
          monsters=[("imp", "꼬마 악마", "fast", "crystal_imp", "F28C80", "뿔 달린 빨간 꼬마 악마"),

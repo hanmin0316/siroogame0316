@@ -12,7 +12,7 @@ namespace IdleGacha.Data
             StageChapter c;
 
             // 1챕터: 해바라기 평원
-            c = Chapter("해바라기 평원", "field", "field", new Color(1.00f, 1.00f, 1.00f), new Color(0.36f, 0.70f, 0.35f));
+            c = Chapter("해바라기 평원", "field", "field", new Color(1.00f, 1.00f, 1.00f), new Color(0.35f, 0.63f, 0.28f));
             c.monsters.Add(StageMonster("slime", "슬라임", "", new Color(0.45f, 0.95f, 0.75f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("bat", "박쥐", "", new Color(0.85f, 0.30f, 0.55f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("goblin", "고블린", "", new Color(0.95f, 0.55f, 0.25f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
@@ -25,7 +25,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 2챕터: 이끼 골짜기
-            c = Chapter("이끼 골짜기", "ch02_moss_valley", "spirit_forest", new Color(0.90f, 1.00f, 0.90f), new Color(0.20f, 0.25f, 0.25f));
+            c = Chapter("이끼 골짜기", "ch02_moss_valley", "spirit_forest", new Color(0.90f, 1.00f, 0.90f), new Color(0.20f, 0.29f, 0.20f));
             c.monsters.Add(StageMonster("firefly_sprite", "반딧불 요정", "wisp", new Color(0.90f, 1.00f, 0.55f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("acorn_squirrel", "도토리 다람쥐", "mushroom", new Color(0.85f, 0.65f, 0.45f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("gray_wolf", "회색 늑대", "goblin", new Color(0.65f, 0.70f, 0.65f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
@@ -38,7 +38,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 3챕터: 푸른 지하호수
-            c = Chapter("푸른 지하호수", "ch03_underground_lake", "exp_cave", new Color(0.80f, 0.90f, 1.00f), new Color(0.18f, 0.20f, 0.29f));
+            c = Chapter("푸른 지하호수", "ch03_underground_lake", "exp_cave", new Color(0.80f, 0.90f, 1.00f), new Color(0.20f, 0.31f, 0.36f));
             c.monsters.Add(StageMonster("glow_slime", "빛 슬라임", "cave_slime", new Color(0.70f, 0.95f, 1.00f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("echo_bat", "메아리 박쥐", "cave_bat", new Color(0.70f, 0.70f, 1.00f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("shell_crab", "조개 게", "iron_beetle", new Color(0.60f, 0.90f, 1.00f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
@@ -51,7 +51,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 4챕터: 증기 공장
-            c = Chapter("증기 공장", "ch04_steam_factory", "steel_mine", new Color(1.00f, 1.00f, 1.00f), new Color(0.26f, 0.20f, 0.17f));
+            c = Chapter("증기 공장", "ch04_steam_factory", "steel_mine", new Color(1.00f, 1.00f, 1.00f), new Color(0.33f, 0.26f, 0.20f));
             c.monsters.Add(StageMonster("wrench_goblin", "렌치 고블린", "mine_goblin", new Color(0.90f, 0.78f, 0.55f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("rust_beetle", "녹슨 딱정벌레", "iron_beetle", new Color(0.90f, 0.65f, 0.45f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
             c.monsters.Add(StageMonster("crate_mimic", "상자 미믹", "coin_mimic", new Color(0.75f, 0.70f, 0.65f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
@@ -64,7 +64,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 5챕터: 모래바람 사막
-            c = Chapter("모래바람 사막", "ch05_desert", "gold_vault", new Color(1.00f, 0.90f, 0.70f), new Color(0.78f, 0.60f, 0.36f));
+            c = Chapter("모래바람 사막", "ch05_desert", "gold_vault", new Color(1.00f, 0.90f, 0.70f), new Color(0.84f, 0.69f, 0.46f));
             c.monsters.Add(StageMonster("sand_scorpion", "모래 전갈", "iron_beetle", new Color(0.95f, 0.82f, 0.55f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("cactus_man", "선인장맨", "treant", new Color(0.60f, 0.85f, 0.45f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
             c.monsters.Add(StageMonster("dust_devil", "먼지 회오리", "crystal_imp", new Color(0.95f, 0.78f, 0.55f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
@@ -77,7 +77,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 6챕터: 눈꽃 설원
-            c = Chapter("눈꽃 설원", "ch06_snowfield", "exp_cave", new Color(0.80f, 0.90f, 1.00f), new Color(0.62f, 0.72f, 0.80f));
+            c = Chapter("눈꽃 설원", "ch06_snowfield", "exp_cave", new Color(0.80f, 0.90f, 1.00f), new Color(0.67f, 0.77f, 0.84f));
             c.monsters.Add(StageMonster("snow_slime", "눈 슬라임", "slime", new Color(0.90f, 0.95f, 1.00f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("ice_bat", "얼음 박쥐", "bat", new Color(0.60f, 0.80f, 1.00f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("frost_wolf", "서리 늑대", "goblin", new Color(0.70f, 0.85f, 1.00f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
@@ -90,7 +90,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 7챕터: 붉은 화산섬
-            c = Chapter("붉은 화산섬", "ch07_volcano", "forge_ruins", new Color(1.00f, 1.00f, 1.00f), new Color(0.36f, 0.18f, 0.13f));
+            c = Chapter("붉은 화산섬", "ch07_volcano", "forge_ruins", new Color(1.00f, 1.00f, 1.00f), new Color(0.27f, 0.20f, 0.19f));
             c.monsters.Add(StageMonster("magma_slime", "마그마 슬라임", "slime", new Color(1.00f, 0.55f, 0.35f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("fire_lizard", "불도마뱀", "goblin", new Color(1.00f, 0.45f, 0.35f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("spark_sprite", "불티 요정", "ember", new Color(1.00f, 0.70f, 0.40f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
@@ -103,7 +103,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 8챕터: 보랏빛 묘지
-            c = Chapter("보랏빛 묘지", "ch08_graveyard", "wisdom_tower", new Color(0.75f, 0.65f, 0.90f), new Color(0.17f, 0.17f, 0.23f));
+            c = Chapter("보랏빛 묘지", "ch08_graveyard", "wisdom_tower", new Color(0.75f, 0.65f, 0.90f), new Color(0.25f, 0.22f, 0.31f));
             c.monsters.Add(StageMonster("little_ghost", "꼬마 유령", "wisp", new Color(0.90f, 0.90f, 1.00f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("skeleton", "해골 병사", "goblin", new Color(0.95f, 0.95f, 0.90f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("zombie", "좀비", "mine_goblin", new Color(0.65f, 0.80f, 0.60f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
@@ -116,7 +116,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 9챕터: 구름 왕국
-            c = Chapter("구름 왕국", "ch09_cloud_kingdom", "diamond_vault", new Color(0.85f, 0.95f, 1.00f), new Color(0.55f, 0.78f, 0.90f));
+            c = Chapter("구름 왕국", "ch09_cloud_kingdom", "diamond_vault", new Color(0.85f, 0.95f, 1.00f), new Color(0.84f, 0.88f, 0.91f));
             c.monsters.Add(StageMonster("cloud_puff", "구름 뭉치", "slime", new Color(0.95f, 0.97f, 1.00f), 0.7f, 40, 4, 1.2f, 1f, 1.4f, 5));
             c.monsters.Add(StageMonster("harpy", "하피", "bat", new Color(0.90f, 0.80f, 0.70f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("wind_fairy", "바람 요정", "wisp", new Color(0.80f, 1.00f, 0.95f), 0.7f, 35, 6, 1.3f, 3f, 1.3f, 6));
@@ -129,7 +129,7 @@ namespace IdleGacha.Data
             list.Add(c);
 
             // 10챕터: 그림자 마왕성
-            c = Chapter("그림자 마왕성", "ch10_demon_castle", "abyss_lord", new Color(1.00f, 1.00f, 1.00f), new Color(0.12f, 0.12f, 0.18f));
+            c = Chapter("그림자 마왕성", "ch10_demon_castle", "abyss_lord", new Color(1.00f, 1.00f, 1.00f), new Color(0.19f, 0.17f, 0.22f));
             c.monsters.Add(StageMonster("imp", "꼬마 악마", "crystal_imp", new Color(0.95f, 0.55f, 0.50f), 0.6f, 30, 5, 0.9f, 1f, 2.4f, 6));
             c.monsters.Add(StageMonster("hell_hound", "지옥견", "goblin", new Color(0.90f, 0.40f, 0.35f), 0.8f, 60, 6, 1.1f, 1f, 1.8f, 7));
             c.monsters.Add(StageMonster("gargoyle", "가고일", "cave_golem", new Color(0.60f, 0.60f, 0.65f), 0.8f, 75, 5, 1.4f, 1f, 1.1f, 7));
