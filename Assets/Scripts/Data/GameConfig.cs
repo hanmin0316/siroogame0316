@@ -31,6 +31,8 @@ namespace IdleGacha.Data
         public GachaTable gachaEquipment;
         [Tooltip("스킬 소환: 가격·레벨별 확률·천장·스킬 목록 (비어 있으면 코드 기본값을 씁니다)")]
         public GachaTable gachaSkill;
+        [Tooltip("출석 이벤트 + 일일/주간/월간 퀘스트 (비어 있으면 코드 기본값을 씁니다)")]
+        public QuestTable quests;
 
         [Header("전투 배속")]
         [Tooltip("배속 버튼을 켰을 때 전투 속도 (2 = 2배속). 사냥·던전·레이드 모두에 적용돼요")]
@@ -64,6 +66,7 @@ namespace IdleGacha.Data
                 bool needEquipment = config.equipment == null || !config.equipment.IsValid();
                 bool needGachaEquipment = config.gachaEquipment == null || !config.gachaEquipment.IsValid();
                 bool needGachaSkill = config.gachaSkill == null || !config.gachaSkill.IsValid();
+                bool needQuests = config.quests == null || !config.quests.IsValid();
                 // 2배속 이용권이 생기기 전에 만든 상점 에셋이면 이용권 상품만 덧붙여요
                 bool needSpeedProduct = !needShop && config.shop.UnlockProduct(ShopTable.BattleSpeedUnlockId) == null;
                 // 칸이 늘기 전에 만든 장비 에셋이면 빠진 칸만 기본값에서 덧붙여요
@@ -134,7 +137,7 @@ namespace IdleGacha.Data
                     ApplyDefaultRates(config.gachaSkill);
                 }
 
-                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill)
+                if (needDaily || needWeekend || needRaid || needShop || needSpeedProduct || needEquipment || needGachaEquipment || needGachaSkill || needQuests)
                 {
                     config = Instantiate(config); // 원본 에셋 파일은 건드리지 않도록 복사본에 채움
                     if (needDaily) config.dailyDungeons = DefaultData.CreateDailyDungeons();
@@ -144,6 +147,7 @@ namespace IdleGacha.Data
                     if (needEquipment) config.equipment = DefaultData.CreateEquipment();
                     if (needGachaEquipment) config.gachaEquipment = DefaultData.CreateEquipmentGacha();
                     if (needGachaSkill) config.gachaSkill = DefaultData.CreateSkillGacha();
+                    if (needQuests) config.quests = DefaultData.CreateQuests();
                     if (needSpeedProduct)
                     {
                         config.shop = Instantiate(config.shop);

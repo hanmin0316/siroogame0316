@@ -27,6 +27,8 @@ namespace IdleGacha.Core
         public ShopManager Shop { get; private set; }
         public EquipmentManager Equipment { get; private set; }
         public GachaManager Gacha { get; private set; }
+        /// <summary>출석 이벤트 + 일일/주간/월간 퀘스트.</summary>
+        public QuestManager Quests { get; private set; }
         public AudioManager Audio { get; private set; }
         /// <summary>닉네임 중복확인·등록. 지금은 서버가 없어서 기기 안에서만 확인해요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
         public INicknameService Nicknames { get; private set; }
@@ -50,6 +52,7 @@ namespace IdleGacha.Core
         // 앱을 내리거나 끌 때는 이것과 상관없이 바로 저장해요.
         const float AutoSaveInterval = 300f;
         float autoSaveTimer;
+        float questCheckTimer = 5f; // 처음 Update 에서 바로 한 번 확인 (오늘 첫 접속)
 
         TimeSync timeSync;
 
@@ -88,6 +91,7 @@ namespace IdleGacha.Core
             Shop = new ShopManager(this);
             Equipment = new EquipmentManager(this);
             Gacha = new GachaManager(this);
+            Quests = new QuestManager(this);
             Nicknames = new LocalNicknameService(NicknameRules.Load());
             Notices = new LocalNoticeService();
             Coupons = new LocalCouponService(this);
@@ -125,6 +129,14 @@ namespace IdleGacha.Core
         {
             autoSaveTimer += Time.unscaledDeltaTime;
             if (autoSaveTimer >= AutoSaveInterval) SaveNow();
+
+            // 앱을 켜 둔 채 0시가 지나면 퀘스트를 새로 시작해요 (몇 초에 한 번만 확인)
+            questCheckTimer += Time.unscaledDeltaTime;
+            if (questCheckTimer >= 5f)
+            {
+                questCheckTimer = 0f;
+                Quests.CheckReset();
+            }
         }
 
         void OnApplicationPause(bool paused)
@@ -277,6 +289,7 @@ namespace IdleGacha.Core
             Save.gold -= cost;
             float rate = UpgradeSuccessRate;
             bool success = rate >= 1f || UnityEngine.Random.value < rate; // 100% 면 항상 성공
+            Quests.Report(QuestEvent.Enhance); // 성공·실패 모두 강화 1회
             if (success)
             {
                 Save.weaponLevel++;
@@ -304,6 +317,7 @@ namespace IdleGacha.Core
         {
             Save.stage++;
             if (Save.stage > Save.bestStage) Save.bestStage = Save.stage;
+            Quests.Report(QuestEvent.StageClear);
             SaveNow();
             StartStage();
         }
@@ -342,6 +356,7 @@ namespace IdleGacha.Core
         /// <summary>인터넷 시간을 받았을 때: 방치 시간을 진짜 시각으로 계산해서 보상에 더해요.</summary>
         void OnClockSynced()
         {
+            Quests?.CheckReset(); // 인터넷 시간을 받으면 날짜가 넘어갔는지 바로 확인
             if (!offlinePending || Save == null) return;
             offlinePending = false;
 

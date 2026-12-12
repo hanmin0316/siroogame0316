@@ -249,6 +249,7 @@ namespace IdleGacha.Core
         {
             ResetIfNewWeek();
             Save.raidEntriesUsed++;
+            game.Quests.Report(QuestEvent.Raid); // 도전·소탕 1회 (1단계 미만이면 안 세요)
         }
 
         // ---------- 기록 ----------
