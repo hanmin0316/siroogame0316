@@ -3,7 +3,7 @@ sys.path.insert(0,'/tmp/art')
 from bgdata import D
 from PIL import Image, ImageDraw, ImageFont
 B={1:"field",2:"ch02_moss_valley",3:"ch03_underground_lake",4:"ch04_steam_factory",5:"ch05_desert",6:"ch06_snowfield",7:"ch07_volcano",8:"ch08_graveyard",9:"ch09_cloud_kingdom",10:"ch10_demon_castle"}
-CH={2:6,3:2,4:3,5:10,6:9,7:7,8:1,9:9,10:1}
+CH={2:6,3:2,4:3,5:1,6:9,7:7,8:1,9:9,10:1}
 keep=[]
 for ch,st in D.items():
     for s,(x0,x1,y0,boxes) in st.items():
