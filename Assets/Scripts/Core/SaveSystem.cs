@@ -13,7 +13,11 @@ namespace IdleGacha.Core
         public int stage = 1;
         public int bestStage = 1;
         public int weaponLevel;
-        public long lastSaveUtcTicks; // 오프라인 보상 계산용
+        public long lastSaveUtcTicks; // 오프라인 보상 계산용 (믿을 수 있는 게임 시각 GameClock.UtcNow 기준)
+
+        // 아직 안 받은 방치 보상. 보상 창을 띄운 채 앱을 꺼도 다음에 켜면 다시 받을 수 있어요.
+        public double pendingOfflineGold;
+        public double pendingOfflineSeconds;
 
         // 성장 재료 (요일 던전 보상). JsonUtility 가 Dictionary 를 저장하지 못해 목록으로 둡니다.
         public List<ItemCount> materials = new List<ItemCount>();
@@ -138,6 +142,8 @@ namespace IdleGacha.Core
                 if (data.raidRankClaimedWeek == null) data.raidRankClaimedWeek = "";
                 if (data.raidPrevWeek == null) data.raidPrevWeek = "";
                 if (data.battleSpeed < 1) data.battleSpeed = 1;
+                if (double.IsNaN(data.pendingOfflineGold) || data.pendingOfflineGold < 0) data.pendingOfflineGold = 0;
+                if (double.IsNaN(data.pendingOfflineSeconds) || data.pendingOfflineSeconds < 0) data.pendingOfflineSeconds = 0;
                 if (data.shopDate == null) data.shopDate = "";
                 if (data.shopPurchases == null) data.shopPurchases = new List<ItemCount>();
                 if (data.heroLooks == null) data.heroLooks = new List<StringPair>();
@@ -161,7 +167,7 @@ namespace IdleGacha.Core
 
         public static void Save(SaveData data)
         {
-            data.lastSaveUtcTicks = DateTime.UtcNow.Ticks;
+            data.lastSaveUtcTicks = GameClock.UtcNow.Ticks; // 폰 시계가 아니라 게임 시각 (시계 조작 방지)
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }

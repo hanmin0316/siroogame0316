@@ -37,8 +37,8 @@ namespace IdleGacha.Core
 
         void ResetIfNewDay()
         {
-            string today = GameClock.Now.ToString("yyyy-MM-dd");
-            if (Save.weekendDungeonDate == today) return;
+            string today = GameClock.DateKey();
+            if (!GameClock.IsAfter(today, Save.weekendDungeonDate)) return; // 날짜가 앞으로 갈 때만 (시계 되돌리기 방지)
             Save.weekendDungeonDate = today;
             Save.weekendDungeonEntriesUsed = 0;
         }
@@ -68,7 +68,7 @@ namespace IdleGacha.Core
         void ResetIfNewWeek()
         {
             string week = GameClock.WeekKey();
-            if (Save.weekendDiamondWeek == week) return;
+            if (!GameClock.IsAfter(week, Save.weekendDiamondWeek)) return; // 주가 앞으로 갈 때만
             Save.weekendDiamondWeek = week;
             Save.weekendDiamondsThisWeek = 0;
         }

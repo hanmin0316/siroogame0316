@@ -63,7 +63,7 @@ namespace IdleGacha.Core
         void ResetIfNewWeek()
         {
             string week = GameClock.WeekKey();
-            if (Save.raidWeek == week) return;
+            if (!GameClock.IsAfter(week, Save.raidWeek)) return; // 주가 앞으로 갈 때만 (시계 되돌리기 방지)
 
             // 지난 시즌 보상을 아직 안 받았으면 보관해 둬요
             if (!string.IsNullOrEmpty(Save.raidWeek) && Save.raidSeasonScore > 0 && Save.raidRankClaimedWeek != Save.raidWeek)

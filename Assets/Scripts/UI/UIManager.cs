@@ -323,8 +323,10 @@ namespace IdleGacha.UI
             else
             {
                 double cost = game.UpgradeCost;
-                upgradeLabel.text = "무기 강화\n" + NumberFormat.Short(cost) + " 골드  ·  성공 " +
-                                    Mathf.RoundToInt(game.UpgradeSuccessRate * 100) + "%";
+                float rate = game.UpgradeSuccessRate;
+                upgradeLabel.text = rate >= 1f
+                    ? "무기 강화\n" + NumberFormat.Short(cost) + " 골드"
+                    : "무기 강화\n" + NumberFormat.Short(cost) + " 골드  ·  성공 " + (rate * 100f).ToString("0.##") + "%";
                 upgradeImage.color = save.gold >= cost ? UpgradeReady : UpgradeLocked;
                 upgradeButton.interactable = true;
             }
@@ -454,9 +456,14 @@ namespace IdleGacha.UI
             toastTimer = 1.8f;
         }
 
+        RectTransform offlinePopup;
+
+        /// <summary>방치 보상 창. 이미 떠 있으면 새 숫자로 바꿔서 하나만 보여 줘요.</summary>
         public void ShowOfflineReward(double gold, double seconds, Action onClaim)
         {
+            if (offlinePopup != null) Destroy(offlinePopup.gameObject);
             var dim = UIFactory.Stretch("OfflinePopup", canvasRoot);
+            offlinePopup = dim;
             UIFactory.Panel(dim, Theme.Dim); // 뒤쪽 클릭 막기
 
             var box = UIFactory.Rect("Box", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-420, -300), new Vector2(420, 300));
