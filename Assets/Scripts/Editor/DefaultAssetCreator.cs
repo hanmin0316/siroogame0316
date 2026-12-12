@@ -10,6 +10,7 @@ namespace IdleGacha.EditorTools
     {
         const string Root = "Assets/Resources";
         const string DataFolder = "Assets/Resources/Data";
+        const string StageFolder = "Assets/Resources/Data/Stages";
         const string DungeonFolder = "Assets/Resources/Data/DailyDungeons";
         const string WeekendFolder = "Assets/Resources/Data/WeekendDungeons";
         const string RaidFolder = "Assets/Resources/Data/Raid";
@@ -34,6 +35,14 @@ namespace IdleGacha.EditorTools
             foreach (var hero in config.party) Write(hero);
             foreach (var monster in config.monsters) Write(monster);
             Write(config.boss);
+
+            // 사냥 챕터 몬스터·보스: Data/Stages 폴더에 저장 (1챕터 몬스터는 위에서 이미 저장)
+            EnsureFolder(DataFolder, "Stages");
+            foreach (var chapter in config.stageTable.chapters)
+            {
+                foreach (var monster in chapter.monsters) if (!AssetDatabase.Contains(monster)) Write(monster, StageFolder);
+                foreach (var boss in chapter.bosses) if (!AssetDatabase.Contains(boss)) Write(boss, StageFolder);
+            }
             Write(config.stageTable);
             Write(config.weapon);
 

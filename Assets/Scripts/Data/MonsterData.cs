@@ -10,6 +10,8 @@ namespace IdleGacha.Data
         public string displayName = "몬스터";
         public Color color = Color.red;
         [Min(0.3f)] public float size = 0.8f;
+        [Tooltip("전용 그림(Art/Monsters/{id}.png)이 아직 없을 때 대신 쓸 몬스터 그림 id. 몬스터 색으로 물들여요")]
+        public string placeholderArtId = "";
 
         [Header("능력치 (1스테이지 기준)")]
         public double maxHp = 40;

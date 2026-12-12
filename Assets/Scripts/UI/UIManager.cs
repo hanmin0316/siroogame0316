@@ -1,4 +1,5 @@
 using System;
+using IdleGacha.Content;
 using IdleGacha.Core;
 using IdleGacha.Data;
 using UnityEngine;
@@ -16,6 +17,7 @@ namespace IdleGacha.UI
         GameManager game;
 
         Text goldText, diamondText, stageText, waveText;
+        Text devNameText; // 개발용 빌드에서만: 개발자용 챕터·스테이지 이름
         // 왼쪽 위 프로필 칸
         Text nicknameText, levelText, expText, powerText;
         RectTransform expFill;
@@ -155,6 +157,13 @@ namespace IdleGacha.UI
             waveText = UIFactory.TitleLabel(UIFactory.Rect("Wave", canvasRoot, new Vector2(0, 1), new Vector2(1, 1),
                     new Vector2(0, -TopBarHeight - 140), new Vector2(0, -TopBarHeight - 62)),
                 "", 46, TextAnchor.MiddleCenter, Color.white);
+
+            // 개발자용 챕터·스테이지 이름 (정식 빌드에서는 만들지 않아요)
+            if (Debug.isDebugBuild)
+            {
+                devNameText = UIFactory.Label(UIFactory.Rect("DevStageName", canvasRoot, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -TopBarHeight - 188), new Vector2(0, -TopBarHeight - 140)),
+                    "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.92f, 0.55f));
+            }
         }
 
         /// <summary>왼쪽 위 프로필 칸. 누르면 자세한 숫자가 나와요.</summary>
@@ -462,6 +471,14 @@ namespace IdleGacha.UI
                 : title + "   웨이브 " + wave + "/" + (total - 1);
             waveText.supportRichText = true;
             if (boss) Toast("보스 등장!", Theme.Pink);
+
+            if (devNameText != null)
+            {
+                var table = game.Config.stageTable;
+                devNameText.text = table.showDevNames && game.Battle.Content is StageContent sc
+                    ? "[개발] " + table.DevName(sc.Stage)
+                    : "";
+            }
         }
 
         void OnBattleEnded(bool victory)
