@@ -9,8 +9,8 @@ namespace IdleGacha.Data
     ///   · 일일: 모두 완료 보너스 20 → 한 주 140
     ///   · 주간: 모두 완료 보너스 100
     ///   · 월간: 모두 완료 보너스 200
-    ///   · 출석: 28일 동안 260 (7·14·21일째 50, 28일째 100, 나머지 날 가끔 5)
-    ///   → 매일 다 하면 한 달 약 1,460개 = 소환 약 29회. (주말 던전 다이아 한도와 따로 셉니다)
+    ///   · 출석: 28일 동안 680 (7·14·21일째 100, 28일째 300, 4·11·18·25일째 20)
+    ///   → 매일 다 하면 한 달 약 1,880개 = 소환 약 37회. (주말 던전 다이아 한도와 따로 셉니다)
     /// 나머지 보상은 골드(방치 수익 몇 시간분이라 스테이지가 오를수록 같이 커져요)와 성장 재료예요.
     /// </summary>
     public static partial class DefaultData
@@ -26,25 +26,25 @@ namespace IdleGacha.Data
                 var d = new AttendanceDay();
                 if (day == 28)
                 {
-                    d.rewards.Add(Diamond(100));
-                    d.rewards.Add(Mat("breakthrough_ore", 10));
+                    d.rewards.Add(Diamond(300));
+                    d.rewards.Add(Mat("breakthrough_ore", 20));
                     d.highlight = true;
                 }
                 else if (day % 7 == 0)
                 {
-                    d.rewards.Add(Diamond(50));
+                    d.rewards.Add(Diamond(100));
                     d.highlight = true;
                 }
                 else
                 {
                     switch (day % 7)
                     {
-                        case 1: d.rewards.Add(IdleGold(1)); break;
-                        case 2: d.rewards.Add(Mat("enhance_stone", 5)); break;
-                        case 3: d.rewards.Add(Mat("skill_book", 3)); break;
-                        case 4: d.rewards.Add(Diamond(5)); break;
-                        case 5: d.rewards.Add(Mat("exp_potion", 5)); break;
-                        default: d.rewards.Add(IdleGold(2)); break;
+                        case 1: d.rewards.Add(IdleGold(2)); break;
+                        case 2: d.rewards.Add(Mat("enhance_stone", 10)); break;
+                        case 3: d.rewards.Add(Mat("skill_book", 5)); break;
+                        case 4: d.rewards.Add(Diamond(20)); break;
+                        case 5: d.rewards.Add(Mat("exp_potion", 10)); break;
+                        default: d.rewards.Add(IdleGold(3)); break;
                     }
                 }
                 t.attendance.Add(d);
