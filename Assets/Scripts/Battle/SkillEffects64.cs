@@ -1128,53 +1128,171 @@ namespace IdleGacha.Battle
 
                 case "m_mythic_1": // 은하 소용돌이
                 {
+                    // 뒤에 깔리는 보라 은하(pixelfx black-hole)에 맞춰, 기울어진 원반 위로 별이 돌며 빨려 들고(0~0.68)
+                    // → 가운데로 접혀 들고 → 별빛 고리가 퍼져요. 두꺼운 흰 팔·검은 원은 없애서 캐릭터·숫자를 가리지 않게.
                     Sound("magic");
-                    Sound("explosion");
-                    triggerFlash("#a855f7", 0.45f);
-                    addEffect(1.6f, (ctx, p) =>
+                    triggerFlash("#7c3aed", 0.25f);
+                    const float dur = 1.9f, burstAt = 0.68f, tilt = 0.42f;
+                    float gx = tx, gy = ty - 20; // 은하(black-hole) 가운데와 맞춤
+
+                    // 나선 팔 별 (3개 팔 × 34개)
+                    const int arms = 3, perArm = 34;
+                    var starT = new float[arms * perArm];
+                    var starJit = new float[arms * perArm];
+                    var starSize = new float[arms * perArm];
+                    for (int i = 0; i < starT.Length; i++)
                     {
+                        starT[i] = (i % perArm) / (float)perArm + rand(0f, 0.02f);
+                        starJit[i] = rand(-0.22f, 0.22f);
+                        starSize[i] = rand(2f, 5f);
+                    }
+                    // 바깥에서 빨려 드는 별
+                    const int fallN = 28;
+                    var fallA = new float[fallN];
+                    var fallR = new float[fallN];
+                    var fallD = new float[fallN];
+                    for (int i = 0; i < fallN; i++)
+                    {
+                        fallA[i] = rand(0f, PI * 2);
+                        fallR[i] = rand(210f, 300f);
+                        fallD[i] = rand(0f, 0.25f);
+                    }
+
+                    addEffect(dur, (ctx, p) =>
+                    {
+                        float grow = 1 - Mathf.Pow(1 - Mathf.Clamp01(p / 0.22f), 3);
+                        float fold = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(burstAt - 0.12f, burstAt, p));
+                        float s = grow * (1 - fold * 0.9f);
+                        float fade = p < burstAt ? 1f : 0f;
+                        float spin = p * PI * 2.2f + fold * PI * 2.5f;
+
                         ctx.save();
-                        ctx.translate(tx, ty - 20);
+                        ctx.translate(gx, gy);
                         ctx.globalCompositeOperation = "lighter";
-                        float alpha = Mathf.Sin(p * PI);
-                        float sc = p < 0.75f ? 0.4f + p : 1.15f - (p - 0.75f) * 3;
-                        ctx.scale(Mathf.Max(0.1f, sc), Mathf.Max(0.1f, sc));
-                        ctx.rotate(p * PI * 4);
-                        // 은하 나선 팔 4개
-                        for (int arm = 0; arm < 4; arm++)
+
+                        if (fade > 0)
                         {
+                            // 은은한 성운 (가운데는 비워서 은하 중심이 보이게)
                             ctx.save();
-                            ctx.rotate((arm * PI) / 2);
-                            var grad = ctx.createLinearGradient(0, 0, 170, 0);
-                            grad.addColorStop(0, Rgba(255, 255, 255, alpha));
-                            grad.addColorStop(0.4f, Rgba(168, 85, 247, alpha));
-                            grad.addColorStop(0.8f, Rgba(56, 189, 248, alpha * 0.7f));
-                            grad.addColorStop(1, Rgba(56, 189, 248, 0));
-                            ctx.strokeStyle = grad;
-                            ctx.lineWidth = 14;
+                            ctx.scale(1, tilt);
+                            float R = 150 * s;
+                            var neb = ctx.createRadialGradient(0, 0, 0, 0, 0, Mathf.Max(1, R));
+                            neb.addColorStop(0, Rgba(124, 58, 237, 0));
+                            neb.addColorStop(0.3f, Rgba(147, 51, 234, 0.16f));
+                            neb.addColorStop(0.7f, Rgba(37, 99, 235, 0.10f));
+                            neb.addColorStop(1, Rgba(37, 99, 235, 0));
+                            ctx.fillStyle = neb;
                             ctx.beginPath();
-                            for (int r = 10; r < 170; r += 8)
+                            ctx.arc(0, 0, Mathf.Max(1, R), 0, PI * 2);
+                            ctx.fill();
+
+                            // 나선 팔 먼지 띠
+                            for (int arm = 0; arm < arms; arm++)
                             {
-                                float a = r * 0.025f;
-                                float px = Mathf.Cos(a) * r, py = Mathf.Sin(a) * r;
-                                if (r == 10) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                                ctx.strokeStyle = Rgba(167, 139, 250, 0.12f);
+                                ctx.lineWidth = 12 * s;
+                                ctx.beginPath();
+                                for (int j = 0; j <= 20; j++)
+                                {
+                                    float t = j / 20f;
+                                    float r = (30 + t * 112) * s;
+                                    float a = spin + arm * PI * 2 / arms + t * 2.8f;
+                                    if (j == 0) ctx.moveTo(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                                    else ctx.lineTo(Mathf.Cos(a) * r, Mathf.Sin(a) * r);
+                                }
+                                ctx.stroke();
                             }
+                            ctx.restore();
+
+                            // 나선 팔 별 (네모난 픽셀 별, 기울기는 위치에만 적용)
+                            for (int i = 0; i < starT.Length; i++)
+                            {
+                                int arm = i / perArm;
+                                float t = starT[i];
+                                float r = (30 + t * 112) * s;
+                                float a = spin + arm * PI * 2 / arms + t * 2.8f + starJit[i] * (0.4f + t);
+                                float x = Mathf.Cos(a) * r, y = Mathf.Sin(a) * r * tilt;
+                                Color c = t < 0.2f ? Rgba(255, 240, 255, 1) : t < 0.6f ? Rgba(216, 180, 254, 1) : Rgba(125, 211, 252, 1);
+                                float tw = 0.65f + 0.35f * Mathf.Sin(p * 40 + i * 1.7f);
+                                c.a = (0.9f - t * 0.5f) * tw;
+                                ctx.fillStyle = c;
+                                float sz = starSize[i] * (0.5f + s * 0.4f);
+                                ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+                            }
+
+                            // 빨려 드는 별 줄기
+                            for (int i = 0; i < fallN; i++)
+                            {
+                                float q = Mathf.Clamp01((p - fallD[i]) / 0.42f);
+                                if (q <= 0 || q >= 1) continue;
+                                float e = q * q;
+                                float r0 = fallR[i] * (1 - e), r1 = fallR[i] * (1 - Mathf.Max(0, e - 0.07f));
+                                float a0 = fallA[i] + e * 2.2f, a1 = fallA[i] + Mathf.Max(0, e - 0.07f) * 2.2f;
+                                ctx.strokeStyle = Rgba(196, 181, 253, Mathf.Sin(q * PI) * 0.8f);
+                                ctx.lineWidth = 2;
+                                ctx.beginPath();
+                                ctx.moveTo(Mathf.Cos(a1) * r1, Mathf.Sin(a1) * r1 * tilt);
+                                ctx.lineTo(Mathf.Cos(a0) * r0, Mathf.Sin(a0) * r0 * tilt);
+                                ctx.stroke();
+                            }
+
+                            // 은하 중심 둘레 강착 고리 (안은 비움)
+                            ctx.save();
+                            ctx.scale(1, tilt);
+                            ctx.strokeStyle = Rgba(240, 171, 252, 0.55f + 0.25f * Mathf.Sin(p * 30));
+                            ctx.lineWidth = 3;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, Mathf.Max(4, 30 * s), 0, PI * 2);
                             ctx.stroke();
                             ctx.restore();
                         }
-                        // 중심 블랙홀 코어
-                        ctx.globalCompositeOperation = "source-over";
-                        ctx.fillStyle = "#05050a";
-                        ctx.beginPath();
-                        ctx.arc(0, 0, 26, 0, PI * 2);
-                        ctx.fill();
-                        ctx.strokeStyle = "#f0abfc";
-                        ctx.lineWidth = 3;
-                        ctx.stroke();
+                        else
+                        {
+                            // 폭발: 별빛 고리 두 겹 + 하얀 섬광
+                            float q = (p - burstAt) / (1 - burstAt);
+                            float e = 1 - Mathf.Pow(1 - q, 3);
+                            float al = 1 - q;
+                            ctx.save();
+                            ctx.scale(1, tilt);
+                            ctx.strokeStyle = Rgba(240, 171, 252, al);
+                            ctx.lineWidth = 14 * al + 2;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, 30 + e * 190, 0, PI * 2);
+                            ctx.stroke();
+                            ctx.strokeStyle = Rgba(125, 211, 252, al * 0.8f);
+                            ctx.lineWidth = 8 * al + 1;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, 20 + e * 130, 0, PI * 2);
+                            ctx.stroke();
+                            ctx.restore();
+
+                            float fr = 24 + e * 50;
+                            var flash = ctx.createRadialGradient(0, 0, 0, 0, 0, fr);
+                            flash.addColorStop(0, Rgba(255, 255, 255, al * 0.8f));
+                            flash.addColorStop(0.4f, Rgba(232, 121, 249, al * 0.7f));
+                            flash.addColorStop(1, Rgba(124, 58, 237, 0));
+                            ctx.fillStyle = flash;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, fr, 0, PI * 2);
+                            ctx.fill();
+
+                            // 위아래로 뻗는 빛줄기
+                            ctx.fillStyle = Rgba(255, 255, 255, al * 0.7f);
+                            float w = 4 * al + 1, h = 40 + e * 90;
+                            ctx.fillRect(-w / 2, -h, w, h * 2);
+                            ctx.fillRect(-h * 1.3f, -w / 2, h * 2.6f, w);
+                        }
                         ctx.restore();
                     });
-                    spawnParticles(tx, ty - 20, 110, new PO { colors = C("#c084fc", "#38bdf8", "#f472b6", "#ffffff"), speedMin = 2, speedMax = 15 });
-                    k.Hit("88,400!!", "#e879f9", false, 20);
+                    k.Hit("88,400!!", "#e879f9", false, 10);
+                    setTimeout(() =>
+                    {
+                        Sound("explosion");
+                        triggerFlash("#e9d5ff", 0.4f);
+                        CritFx.Shake(14f / FxSystem.PxPerUnit * 0.8f);
+                        spawnParticles(gx, gy, 90, new PO { colors = C("#c084fc", "#38bdf8", "#f0abfc", "#ffffff"), speedMin = 4, speedMax = 16, shape = "spark" });
+                        spawnParticles(gx, gy, 40, new PO { colors = C("#ffffff", "#e9d5ff"), speedMin = 1, speedMax = 6, sizeMin = 2, sizeMax = 4, lifeMin = 0.6f, lifeMax = 1.2f, shape = "cross" });
+                    }, dur * burstAt * 1000);
                     break;
                 }
 
