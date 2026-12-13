@@ -15,6 +15,7 @@
     챕터 그림에서 만든 배경은 바닥이 그림 맨 아래에 있어서, 캐릭터가 서는 곳부터 아래를 챕터 색 **바닥**으로 덮어요 (`BattleBackground` 의 Ground). 캐릭터·몬스터 발밑에는 그림자가 생겨요.
     바닥 위로 보이는 부분에 몬스터를 지운 자국이 남는 41개 스테이지는 챕터 공용 배경을 써요 (목록은 docs/STAGE_CHAPTERS.md 의 ✅). 바닥 색은 `StageTable` 챕터의 **Floor Color** 에서 바꿔요.
   - 숫자·몬스터 조합은 `StageTable` 에셋의 **Chapters** 에서 바꿀 수 있어요. 기본값 원본은 `Art_Source/Stages/stage_chapters.py`.
+- **스킬 픽셀 이펙트**: 64종 스킬마다 무료 오픈소스 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT) 이펙트를 한두 개씩 덧입혔어요 (베기 궤적, 폭발, 번개, 메테오, 보호막, 후광 등). 원래 이펙트는 그대로예요. 표는 `PixelFxSkills.cs`, 설명은 [Art_Source/PixelFx/README.md](Art_Source/PixelFx/README.md).
 - 몬스터를 잡으면 **골드**가 쌓여요.
 - 골드로 **무기 강화**를 할 수 있어요. 강화할수록 파티 전체 공격력과 체력이 올라가요. 단계가 오를수록 비용이 늘어요.
   - **확률 강화**예요. 실패하면 단계는 그대로이고 골드만 사라져요. 기본 성공 확률 = 100% - 단계 x 2% (최소 30%).

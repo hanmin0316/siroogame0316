@@ -1,0 +1,281 @@
+{
+ "fps": 20,
+ "effects": [
+  {
+   "name": "blunt-hit",
+   "id": "impacts/blunt-hit"
+  },
+  {
+   "name": "exclamation",
+   "id": "ui/exclamation"
+  },
+  {
+   "name": "sword-slash",
+   "id": "melee/sword-slash",
+   "fps": 30
+  },
+  {
+   "name": "shield-block",
+   "id": "impacts/shield-block"
+  },
+  {
+   "name": "hit-spark",
+   "id": "impacts/hit-spark",
+   "fps": 30
+  },
+  {
+   "name": "hit-spark-fire",
+   "id": "impacts/hit-spark",
+   "fps": 30,
+   "palette": [
+    "#2a0804",
+    "#8a1e08",
+    "#e2540e",
+    "#ffb230",
+    "#fff3c0",
+    "#ffffff"
+   ]
+  },
+  {
+   "name": "spin-slash",
+   "id": "melee/spin-slash",
+   "fps": 30
+  },
+  {
+   "name": "thrust",
+   "id": "melee/thrust",
+   "fps": 30
+  },
+  {
+   "name": "force-field",
+   "id": "scifi/force-field",
+   "palette": [
+    "#3a2408",
+    "#8a5a12",
+    "#e0a020",
+    "#ffd860",
+    "#fff6d0",
+    "#ffffff"
+   ]
+  },
+  {
+   "name": "double-slash",
+   "id": "melee/double-slash",
+   "fps": 30
+  },
+  {
+   "name": "blessing",
+   "id": "holy/blessing"
+  },
+  {
+   "name": "heavy-cleave",
+   "id": "melee/heavy-cleave"
+  },
+  {
+   "name": "divine-shield",
+   "id": "holy/divine-shield"
+  },
+  {
+   "name": "divine-shield-arcane",
+   "id": "holy/divine-shield",
+   "palette": [
+    "#0a1640",
+    "#1d3fa0",
+    "#3f86e8",
+    "#8fd0ff",
+    "#e6f7ff",
+    "#ffffff"
+   ]
+  },
+  {
+   "name": "ground-slam",
+   "id": "impacts/ground-slam",
+   "maxTime": 1.8
+  },
+  {
+   "name": "holy-pillar",
+   "id": "holy/holy-pillar",
+   "maxTime": 2.6,
+   "fps": 15
+  },
+  {
+   "name": "feather-burst",
+   "id": "holy/feather-burst",
+   "maxTime": 2.2
+  },
+  {
+   "name": "plasma-explosion-gold",
+   "id": "explosions/plasma-explosion",
+   "palette": [
+    "#3a2408",
+    "#8a5a12",
+    "#e0a020",
+    "#ffd860",
+    "#fff6d0",
+    "#ffffff"
+   ]
+  },
+  {
+   "name": "plasma-explosion",
+   "id": "explosions/plasma-explosion"
+  },
+  {
+   "name": "small-explosion",
+   "id": "explosions/small-explosion",
+   "maxTime": 1.6
+  },
+  {
+   "name": "mana-burst",
+   "id": "arcane/mana-burst"
+  },
+  {
+   "name": "fire-ring",
+   "id": "fire/fire-ring",
+   "maxTime": 2.0,
+   "fps": 15
+  },
+  {
+   "name": "lightning-strike",
+   "id": "lightning/lightning-strike",
+   "maxTime": 2.2,
+   "fps": 15
+  },
+  {
+   "name": "snowflake-burst",
+   "id": "ice/snowflake-burst",
+   "maxTime": 2.4
+  },
+  {
+   "name": "meteor",
+   "id": "fire/meteor",
+   "maxTime": 2.6,
+   "fps": 15
+  },
+  {
+   "name": "meteor-star",
+   "id": "fire/meteor",
+   "maxTime": 2.6,
+   "palette": [
+    "#10123a",
+    "#2c3c9a",
+    "#5a8cf0",
+    "#a8d8ff",
+    "#eaf6ff",
+    "#ffffff"
+   ],
+   "fps": 15
+  },
+  {
+   "name": "thunderclap",
+   "id": "lightning/thunderclap"
+  },
+  {
+   "name": "magic-circle-cast",
+   "id": "arcane/magic-circle-cast",
+   "maxTime": 3.4,
+   "fps": 15
+  },
+  {
+   "name": "blizzard-vortex",
+   "id": "ice/blizzard-vortex"
+  },
+  {
+   "name": "fire-tornado",
+   "id": "fire/fire-tornado"
+  },
+  {
+   "name": "wave-crash",
+   "id": "water/wave-crash",
+   "maxTime": 2.6
+  },
+  {
+   "name": "black-hole",
+   "id": "shadow/black-hole",
+   "fps": 15
+  },
+  {
+   "name": "big-explosion",
+   "id": "explosions/big-explosion",
+   "maxTime": 2.4,
+   "fps": 15
+  },
+  {
+   "name": "crit-hit",
+   "id": "impacts/crit-hit",
+   "fps": 30
+  },
+  {
+   "name": "acid-splash",
+   "id": "nature/acid-splash",
+   "maxTime": 2.0
+  },
+  {
+   "name": "thorns",
+   "id": "nature/thorns"
+  },
+  {
+   "name": "tornado",
+   "id": "nature/tornado"
+  },
+  {
+   "name": "flame-pillar",
+   "id": "fire/flame-pillar",
+   "maxTime": 2.6,
+   "fps": 15
+  },
+  {
+   "name": "zap-hit",
+   "id": "lightning/zap-hit",
+   "fps": 30
+  },
+  {
+   "name": "star-fall",
+   "id": "arcane/star-fall"
+  },
+  {
+   "name": "burning",
+   "id": "status/burning"
+  },
+  {
+   "name": "healing-bloom",
+   "id": "nature/healing-bloom",
+   "maxTime": 2.6
+  },
+  {
+   "name": "heal-aoe",
+   "id": "holy/heal-aoe",
+   "fps": 15
+  },
+  {
+   "name": "smite",
+   "id": "holy/smite",
+   "fps": 15
+  },
+  {
+   "name": "halo",
+   "id": "holy/halo"
+  },
+  {
+   "name": "sunburst",
+   "id": "holy/sunburst",
+   "fps": 15
+  },
+  {
+   "name": "leaf-storm",
+   "id": "nature/leaf-storm"
+  },
+  {
+   "name": "rune-circle-gold",
+   "id": "arcane/rune-circle",
+   "fps": 15,
+   "palette": [
+    "#3a2408",
+    "#8a5a12",
+    "#e0a020",
+    "#ffd860",
+    "#fff6d0",
+    "#ffffff"
+   ]
+  }
+ ]
+}
