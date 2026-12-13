@@ -113,6 +113,8 @@ namespace IdleGacha.Battle
                 caster = unit,
                 onImpact = () => Apply(skill, target)
             };
+            // pixelfx 이펙트 덧입히기 (맞는 순간 알림을 먼저 걸어야 해서 64종 이펙트보다 먼저)
+            PixelFxSkills.Play(skill.id, fx, unit, target, anchor, spec.party, battle.LiveAllies(unit), enemies);
             if (!SkillEffects64.Play(skill.id, fx)) fx.Fire();
             else FxSystem.I.After(2.5f, fx.Fire); // 혹시 이펙트가 맞는 순간을 못 부르면 그래도 효과는 들어가게
         }

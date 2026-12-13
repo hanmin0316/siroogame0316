@@ -15,6 +15,8 @@ namespace IdleGacha.Battle
         public float fieldCx, fieldCy;              // 전장 가운데 (성역)
         public Unit caster;
         public Action onImpact;
+        /// <summary>맞는 순간 함께 터질 pixelfx 이펙트 (PixelFxSkills 가 걸어요).</summary>
+        public Action onImpactFx;
         bool fired;
 
         public void Hit(string text, string color, bool heal = false, float shake = 6f)
@@ -35,6 +37,7 @@ namespace IdleGacha.Battle
         {
             if (fired) return;
             fired = true;
+            onImpactFx?.Invoke();
             onImpact?.Invoke();
         }
     }

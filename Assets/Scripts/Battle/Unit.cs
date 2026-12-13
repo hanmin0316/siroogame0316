@@ -73,6 +73,14 @@ namespace IdleGacha.Battle
         /// <summary>몸 가운데 (이펙트 위치).</summary>
         public Vector3 Center => transform.position + Vector3.up * 0.15f * transform.localScale.y;
 
+        /// <summary>발밑 (픽셀 이펙트 기준점).</summary>
+        public Vector3 Feet => transform.position + Vector3.up * feetLocalY * transform.localScale.y;
+
+        /// <summary>머리 위 (느낌표·후광 자리).</summary>
+        public Vector3 Head => transform.position + Vector3.up * headLocalY * transform.localScale.y;
+
+        float feetLocalY = -0.5f, headLocalY = 0.5f;
+
         /// <summary>마법탄이 나가는 자리.</summary>
         public Vector3 Muzzle => animator != null ? animator.MuzzlePosition : Center;
 
@@ -175,6 +183,8 @@ namespace IdleGacha.Battle
                 top = art.bounds.max.y * 0.85f;
                 bottom = art.bounds.min.y * 0.85f;
             }
+            feetLocalY = bottom + 0.04f;
+            headLocalY = top;
 
             // 발밑 그림자: 부드러운 타원. 모든 캐릭터·몬스터보다 뒤, 배경보다 앞에 그려요
             if (shadowSprite == null) shadowSprite = BuildShadowSprite(64);
