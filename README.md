@@ -234,10 +234,10 @@
 ### 한글이 네모(□)로 나올 때
 프로토타입은 컴퓨터에 깔린 한글 폰트(맑은 고딕, Apple SD Gothic Neo 등)를 빌려 써요. 깨져 보이면 알려 주세요. 무료 한글 폰트(Noto Sans KR 등)를 넣어서 고칠 수 있어요.
 
-### 폰에서 돌려 보기 (선택)
-1. 빈 씬을 **File → Save As** 로 `Assets/Scenes/Main.unity` 에 저장해요.
-2. **File → Build Profiles** 에서 Android 를 고르고 *Switch Platform*, **Open Scene List** 에서 *Add Open Scenes* 를 눌러요.
-3. *Player Settings → Resolution and Presentation → Default Orientation* 을 **Portrait** 로 바꾸고 **Build** 해요.
+### 폰에서 돌려 보기
+1. Unity Hub 에서 **Android Build Support** 를 설치해요 (Unity 6000.0.46f1 이상).
+2. 위쪽 메뉴 **IdleGacha → 폰 빌드 → 2. 테스트용 APK 만들기** 를 눌러요. 씬·앱 이름·아이콘·안드로이드 설정은 알아서 들어가요.
+3. `Builds/` 폴더에 생긴 APK 를 폰에 옮겨 설치해요. 스토어용 AAB, 업로드 키, 성능 체크리스트는 [docs/PHONE_BUILD.md](docs/PHONE_BUILD.md).
 
 ## 코드 구조
 
