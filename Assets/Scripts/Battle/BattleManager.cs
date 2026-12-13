@@ -28,6 +28,26 @@ namespace IdleGacha.Battle
         const float FieldTop = 0.4f;
         const float FieldBottom = -2.5f;
 
+        /// <summary>
+        /// 사냥터에서 캐릭터·몬스터를 모두 이만큼 키워 그려요 (1 = 원래 크기).
+        /// 발 위치는 그대로 두고 위로 커지게 해요. 체력바·이름표·그림자는 그림 크기에 맞춰 따라와요.
+        /// 근접 공격 거리도 같은 비율로 늘려서 서로 겹쳐 보이지 않게 해요.
+        /// </summary>
+        public const float UnitScale = 1.2f;
+
+        /// <summary>근접(2칸 미만) 공격 거리만 UnitScale 만큼 늘려요. 원거리는 그대로.</summary>
+        static float ScaledRange(float range)
+        {
+            return range < 2f ? Mathf.Min(range * UnitScale, 1.95f) : range;
+        }
+
+        /// <summary>그림을 UnitScale 로 키웠을 때 발이 내려가지 않도록 위치를 올려 줄 양.</summary>
+        static Vector2 FeetLift(Unit unit)
+        {
+            // Feet 는 지금(키운) 크기 기준이라, 원래 크기였을 때보다 더 내려간 만큼만 올려요
+            return Vector2.up * (unit.transform.position.y - unit.Feet.y) * (1f - 1f / UnitScale);
+        }
+
         public bool IsRunning { get; private set; }
         public IBattleContent Content { get; private set; }
         public int WaveIndex { get; private set; }
@@ -63,10 +83,10 @@ namespace IdleGacha.Battle
                 unit.critChance = data.critChance;
                 unit.critMultiplier = data.critMultiplier;
                 unit.attackInterval = data.attackInterval;
-                unit.attackRange = data.attackRange;
+                unit.attackRange = ScaledRange(data.attackRange);
                 unit.moveSpeed = data.moveSpeed;
-                unit.Setup(this, Team.Hero, data.displayName, data.color, data.size, false, game.Equipment.HeroArt(data));
-                unit.homePosition = Slot(i);
+                unit.Setup(this, Team.Hero, data.displayName, data.color, data.size * UnitScale, false, game.Equipment.HeroArt(data));
+                unit.homePosition = Slot(i) + FeetLift(unit);
                 unit.Died += OnHeroDied;
                 var caster = go.AddComponent<SkillCaster>();
                 caster.Init(unit, this, data.id);
@@ -187,12 +207,14 @@ namespace IdleGacha.Battle
             unit.moveSpeed = data.moveSpeed;
             unit.isBoss = spawn.isBoss;
             unit.motion = unit.attackRange >= 2f ? AttackMotion.Magic : AttackMotion.Melee;
+            unit.attackRange = ScaledRange(unit.attackRange);
             unit.goldReward = spawn.gold;
             string label = spawn.isBoss ? "[보스] " + data.displayName : data.displayName;
             var art = ArtLibrary.Monster(data.id, data.placeholderArtId, out bool tintArt);
-            unit.Setup(this, Team.Monster, label, data.color, data.size * spawn.sizeScale, true, art, tintArt);
+            unit.Setup(this, Team.Monster, label, data.color, data.size * spawn.sizeScale * UnitScale, true, art, tintArt);
             unit.maxHp = data.maxHp * spawn.hpScale;
             unit.attack = data.attack * spawn.attackScale;
+            position += FeetLift(unit);
             unit.ResetForBattle(position);
             unit.Died += OnMonsterDied;
             unit.Damaged += (_, amount) => { if (IsRunning) DamageDealt += amount; };
