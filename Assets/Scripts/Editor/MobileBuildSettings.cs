@@ -23,7 +23,7 @@ namespace IdleGacha.EditorTools
         // ---------- 여기만 고치면 돼요 ----------
         public const string AppName = "뚝딱원정대";                 // 폰 홈 화면에 보이는 이름 (스토어 제목 "뚝딱원정대 : 방치형 RPG" 은 플레이 콘솔에 적어요)
         public const string CompanyName = "siroogame";
-        public const string PackageId = "com.siroogame.ttukttak";  // 임시. 출시 전에 꼭 정해 주세요
+        public const string PackageId = "com.siroogame.ttukttak";  // 확정 (구글 플레이에 올리면 못 바꿔요)
         public const string Version = "0.1.0";                     // 사람이 보는 버전
         public const int VersionCode = 1;                          // 플레이 스토어에 올릴 때마다 1씩 올려야 해요
 

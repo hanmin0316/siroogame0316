@@ -21,6 +21,7 @@
 - [ ] 튜토리얼
 - [ ] 밸런스 시뮬레이션과 실제 플레이 테스트
 - [x] 폰 빌드 설정 (앱 이름, 아이콘, 씬, 안드로이드 설정) → [PHONE_BUILD.md](PHONE_BUILD.md)
-- [ ] 패키지 id 확정 (지금은 임시 `com.siroogame.ttukttak`), 업로드 키 만들기
+- [x] 패키지 id 확정: `com.siroogame.ttukttak`
+- [ ] 업로드 키 만들기
 - [ ] 실제 폰 성능·메모리 확인 (PHONE_BUILD.md 체크리스트)
 - [ ] 스토어 준비: 개인정보처리방침, 게임 등급분류, 스크린샷
