@@ -22,6 +22,8 @@ def fill(mask, seed):
         reach = n
 
 cs = W // 4
+# 왼쪽을 보는 의상은 좌우 반전해서 모든 영웅이 오른쪽(몬스터 쪽)을 보게 해요
+FLIP = {'knight': {3, 8, 9}, 'priest': {4, 12}}.get(prefix, set())
 CANVAS_W, CANVAS_H, FEET, MAXH = 256, 512, 454, 345
 idx = 0
 for r in range(4):
@@ -48,6 +50,8 @@ for r in range(4):
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         rgba = np.dstack([rgb.astype(np.uint8), alpha])[y0:y1, x0:x1]
         tile = Image.fromarray(rgba, 'RGBA')
+        if idx in FLIP:
+            tile = tile.transpose(Image.FLIP_LEFT_RIGHT)
         w, h = tile.size
         s = min(1.45, (CANVAS_W - 6) / w, MAXH / h)
         tile = tile.convert('RGBa').resize((max(1, round(w*s)), max(1, round(h*s))), Image.LANCZOS).convert('RGBA')
