@@ -747,6 +747,18 @@ namespace IdleGacha.UI
             if (questPopup != null) Destroy(questPopup.gameObject);
         }
 
+        // ---------- 첫 실행 동의 ----------
+
+        ConsentPopup consentPopup;
+
+        /// <summary>첫 실행 동의 창 (약관·개인정보·만 14세 + 선택 알림). 동의해야 게스트 계정이 만들어지고 게임을 시작해요.</summary>
+        public void ShowConsent()
+        {
+            if (consentPopup != null) return;
+            ClosePopups();
+            consentPopup = ConsentPopup.Open(game, canvasRoot);
+        }
+
         // ---------- 닉네임 ----------
 
         /// <summary>닉네임 정하기 창 (처음 시작할 때). 닉네임을 정하기 전에는 닫을 수 없어요.</summary>

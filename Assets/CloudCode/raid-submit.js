@@ -9,8 +9,10 @@ module.exports = async ({ params, context, logger }) => {
   const score = Math.floor(Number(params.score));
   if (!Number.isFinite(score) || score <= 0 || score > MAX_SCORE) return { ok: false, error: "bad_score" };
 
-  const { projectId, playerId, accessToken } = context;
-  const api = new LeaderboardsApi({ accessToken });
+  const { projectId, playerId } = context;
+  // 서버 권한(serviceToken)으로 올려요. 플레이어가 리더보드에 직접 점수를 쓰는 건
+  // 접근 제어(project-access.ac)로 막아 두어서, 점수는 이 스크립트로만 올라가요.
+  const api = new LeaderboardsApi(context);
   await api.addLeaderboardPlayerScore(projectId, LEADERBOARD_ID, playerId, { score });
   logger.info("raid score", { score, season: String(params.season || "") });
   return { ok: true };

@@ -18,6 +18,7 @@ namespace IdleGacha.Core
         public const string GachaSummon = "gacha-summon";
         public const string SavePut = "save-put";
         public const string ServerTime = "server-time";
+        public const string AccountDelete = "account-delete";
     }
 
     // ---------- 닉네임 ----------

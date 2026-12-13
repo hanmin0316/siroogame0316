@@ -9,7 +9,8 @@ namespace IdleGacha.UI
     /// <summary>
     /// 설정 창 (오른쪽 위 [설정] 버튼).
     ///   위: 배경음 / 효과음 크기 조절 (맨 왼쪽 = 꺼짐)
-    ///   아래: 푸시 알림 켜기·끄기, 공지사항, 도움말, 게임 방법, 언어 설정, 쿠폰 등록
+    ///   아래: 푸시 알림 켜기·끄기, 공지사항, 도움말, 게임 방법, 언어 설정, 쿠폰 등록,
+    ///         계정 (회원번호·구글/애플 연동·계정 탈퇴), 약관 및 정책 (약관·방침·환불·라이선스, 광고성 알림 동의)
     /// 공지·쿠폰·푸시는 GameManager 의 Notices / Coupons / Push 를 통해서만 써요.
     /// 지금은 서버 없이 게임 안 데이터로 돌고, 서버가 생기면 그쪽만 바꿔 끼우면 이 창은 그대로예요.
     /// 글자는 Loc.T(...) 로 꺼내요 (언어를 늘릴 때 Localization.cs 만 채우면 돼요).
@@ -63,8 +64,8 @@ namespace IdleGacha.UI
             bgmValue = VolumeRow(sound, 0.5f, 1f, Loc.T("settings.bgm"), game.Save.bgmVolume, OnBgmChanged);
             sfxValue = VolumeRow(sound, 0f, 0.5f, Loc.T("settings.sfx"), game.Save.sfxVolume, OnSfxChanged);
 
-            // 아래 목록: 푸시 알림 + 메뉴 6개
-            const float rowH = 104f, gap = 12f;
+            // 아래 목록: 푸시 알림 + 메뉴 7개
+            const float rowH = 92f, gap = 10f;
             float top = -470f;
             var push = MenuRow(box, top, rowH, Loc.T("settings.push"), null, TogglePush);
             var pushToggle = UIFactory.Rect("Toggle", push, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-230, -42), new Vector2(-24, 42));
@@ -82,7 +83,8 @@ namespace IdleGacha.UI
             MenuRow(box, top, rowH, Loc.T("settings.howto"), ">", () => OpenText(Loc.T("settings.howto"), Loc.T("howto.body"))); top -= rowH + gap;
             MenuRow(box, top, rowH, Loc.T("settings.language"), Loc.NativeName(Loc.Current) + "  >", OpenLanguage); top -= rowH + gap;
             MenuRow(box, top, rowH, Loc.T("settings.coupon"), ">", OpenCoupon); top -= rowH + gap;
-            MenuRow(box, top, rowH, Loc.T("settings.account"), ">", OpenAccount);
+            MenuRow(box, top, rowH, Loc.T("settings.account"), ">", OpenAccount); top -= rowH + gap;
+            MenuRow(box, top, rowH, Loc.T("settings.legal"), ">", OpenLegal);
 
             UIFactory.Label(UIFactory.Rect("Version", box, Vector2.zero, new Vector2(1, 0), new Vector2(40, 150), new Vector2(-40, 196)),
                 Loc.T("settings.version") + " " + Application.version, 26, TextAnchor.MiddleCenter, Theme.CreamDeep);
@@ -339,32 +341,61 @@ namespace IdleGacha.UI
 
         void OpenAccount()
         {
-            var body = OpenWindow(Loc.T("settings.account"), 560);
+            var body = OpenWindow(Loc.T("settings.account"), 700);
             var window = subWindow;
             var account = game.Backend.Account;
 
-            var status = UIFactory.Label(UIFactory.Rect("Status", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -90), Vector2.zero),
+            var status = UIFactory.Label(UIFactory.Rect("Status", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -80), Vector2.zero),
                 Loc.T("account.checking"), 36, TextAnchor.MiddleCenter, Theme.StarYellow);
             status.supportRichText = true;
-            UIFactory.Label(UIFactory.Rect("Desc", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -290), new Vector2(0, -100)),
+
+            // 회원번호(PID): 문의·환불 때 알려 주는 번호. 눌러서 복사해요.
+            var pidRow = UIFactory.Rect("Pid", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -190), new Vector2(0, -92));
+            UIFactory.RoundPanel(pidRow, Theme.Cream);
+            var pidText = UIFactory.Label(UIFactory.Rect("Text", pidRow, Vector2.zero, Vector2.one, new Vector2(24, 4), new Vector2(-190, -4)),
+                "", 28, TextAnchor.MiddleLeft, Theme.Outline);
+            pidText.supportRichText = true;
+            void ShowPid()
+            {
+                string pid = game.Backend.PlayerId;
+                pidText.text = Loc.T("account.pid") + "\n<b>" + (string.IsNullOrEmpty(pid) ? Loc.T("account.pid.none") : pid) + "</b>";
+            }
+            ShowPid();
+            UIFactory.CreateButton(UIFactory.Rect("Copy", pidRow, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-176, -40), new Vector2(-14, 40)),
+                Loc.T("account.copy"), 32, Theme.Blue, () =>
+                {
+                    string pid = game.Backend.PlayerId;
+                    if (string.IsNullOrEmpty(pid)) { game.UI.Toast(Loc.T("account.pid.none"), Color.white); return; }
+                    GUIUtility.systemCopyBuffer = pid;
+                    game.UI.Toast(Loc.T("account.copied"), Color.white);
+                }, out _);
+
+            UIFactory.Label(UIFactory.Rect("Desc", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -380), new Vector2(0, -200)),
                 Loc.T("account.desc"), 28, TextAnchor.MiddleCenter, Color.white);
             var result = UIFactory.Label(UIFactory.Rect("Result", body, Vector2.zero, new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 150)),
                 "", 28, TextAnchor.MiddleCenter, Theme.StarYellow);
 
+            // 계정 탈퇴 (서버가 없어도 이 기기 데이터를 지울 수 있어요)
+            UIFactory.CreateButton(UIFactory.Rect("Delete", body, new Vector2(0.25f, 1), new Vector2(0.75f, 1), new Vector2(0, -780), new Vector2(0, -686)),
+                Loc.T("account.delete"), 36, Theme.ComicRed, OpenDeleteAccount, out _);
+
             if (!account.ServerReady)
             {
-                status.text = Loc.T("account.noserver");
+                status.text = Loc.T("account.guest");
+                UIFactory.Label(UIFactory.Rect("NoServer", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -520), new Vector2(0, -400)),
+                    Loc.T("account.noserver"), 30, TextAnchor.MiddleCenter, Theme.CreamDeep);
                 return;
             }
             account.LinkedNames(names =>
             {
                 if (subWindow != window || status == null) return;
+                ShowPid(); // 로그인이 끝나 서버 회원번호가 생겼을 수 있어요
                 if (names == null) status.text = Loc.T("account.error");
                 else if (names.Count == 0) status.text = Loc.T("account.guest");
                 else status.text = string.Join(" · ", names) + " " + Loc.T("account.linked");
             });
 
-            float y = -310f;
+            float y = -400f;
             bool busy = false;
             foreach (var login in account.Logins)
             {
@@ -420,6 +451,123 @@ namespace IdleGacha.UI
                 }, out _);
             UIFactory.CreateButton(UIFactory.Rect("Cancel", body, new Vector2(0.52f, 0.14f), new Vector2(0.95f, 0.32f), Vector2.zero, Vector2.zero),
                 Loc.T("account.switch.no"), 40, Theme.Locked, OpenAccount, out _);
+        }
+
+        // ---------- 계정 탈퇴 ----------
+
+        /// <summary>
+        /// 계정 탈퇴 확인 창. 무엇이 지워지는지 보여 주고, "탈퇴" 를 직접 써야 [탈퇴하기] 가 켜져요 (실수로 누르지 않게).
+        /// 지우는 일은 <see cref="AccountService.DeleteAccount"/> 가 해요. 성공하면 게임이 처음(동의 화면)부터 다시 시작돼요.
+        /// </summary>
+        void OpenDeleteAccount()
+        {
+            var body = OpenWindow(Loc.T("account.delete"), 720);
+            var window = subWindow;
+            var warn = UIFactory.Label(UIFactory.Rect("Warn", body, new Vector2(0, 1), Vector2.one, new Vector2(10, -560), new Vector2(-10, 0)),
+                Loc.T("account.delete.warn"), 30, TextAnchor.MiddleLeft, Color.white);
+            warn.supportRichText = true;
+
+            var input = BuildInput(UIFactory.Rect("Input", body, new Vector2(0.15f, 1), new Vector2(0.85f, 1), new Vector2(0, -690), new Vector2(0, -580)));
+            input.contentType = InputField.ContentType.Standard;
+            input.characterLimit = 8;
+            input.placeholder.GetComponent<Text>().text = Loc.T("account.delete.placeholder");
+
+            var result = UIFactory.Label(UIFactory.Rect("Result", body, Vector2.zero, new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 110)),
+                "", 28, TextAnchor.MiddleCenter, Theme.StarYellow);
+
+            bool busy = false;
+            Button confirm = null;
+            Image confirmImage = null;
+            void Refresh()
+            {
+                bool ready = !busy && input.text.Trim() == Loc.T("account.delete.word");
+                confirm.interactable = ready;
+                confirmImage.color = ready ? Theme.ComicRed : Theme.Locked;
+            }
+            confirm = UIFactory.CreateButton(UIFactory.Rect("Confirm", body, new Vector2(0.05f, 0), new Vector2(0.48f, 0), new Vector2(0, 120), new Vector2(0, 226)),
+                Loc.T("account.delete.confirm"), 38, Theme.ComicRed, () =>
+                {
+                    if (busy || input.text.Trim() != Loc.T("account.delete.word")) return;
+                    busy = true;
+                    Refresh();
+                    result.text = Loc.T("account.delete.working");
+                    game.Backend.Account.DeleteAccount(error =>
+                    {
+                        if (subWindow != window || result == null) return;
+                        busy = false;
+                        Refresh();
+                        result.text = error ?? "";
+                    });
+                }, out _);
+            confirmImage = confirm.GetComponent<Image>();
+            UIFactory.CreateButton(UIFactory.Rect("Cancel", body, new Vector2(0.52f, 0), new Vector2(0.95f, 0), new Vector2(0, 120), new Vector2(0, 226)),
+                Loc.T("account.switch.no"), 38, Theme.Locked, OpenAccount, out _);
+            input.onValueChanged.AddListener(_ => Refresh());
+            Refresh();
+        }
+
+        // ---------- 약관 및 정책 ----------
+
+        /// <summary>약관·개인정보처리방침·환불정책·라이선스 보기 + 광고성 알림 동의 켜기/끄기 + 동의한 날짜.</summary>
+        void OpenLegal()
+        {
+            var body = OpenWindow(Loc.T("settings.legal"), 660);
+            string[] docs = { LegalDocs.Terms, LegalDocs.Privacy, LegalDocs.Refund, LegalDocs.Licenses };
+            float top = 0f;
+            foreach (var id in docs)
+            {
+                string doc = id;
+                MenuRowIn(body, top, 96f, LegalDocs.Title(doc), ">", () => LegalDocs.Open(root, doc));
+                top -= 108f;
+            }
+
+            // 광고성 알림 (선택 동의): 켜고 끌 때마다 날짜를 알려 줘요
+            top -= 12f;
+            Text toggleLabel = null;
+            Image toggleImage = null;
+            Text dateText = null;
+            void RefreshMarketing()
+            {
+                bool on = Consent.MarketingPush;
+                toggleLabel.text = Loc.T(on ? "settings.on" : "settings.off");
+                toggleImage.color = on ? Theme.Green : Theme.Locked;
+                string at = Consent.MarketingPushAt;
+                dateText.text = (string.IsNullOrEmpty(Consent.AcceptedAt) ? "" : Loc.T("legal.agreed") + " " + Consent.AcceptedAt + " (" + Consent.PolicyVersion + ")")
+                    + (string.IsNullOrEmpty(at) ? "" : "\n" + Loc.T(on ? "legal.marketing.on" : "legal.marketing.off") + " " + at);
+            }
+            var row = MenuRowIn(body, top, 110f, Loc.T("legal.marketing"), null, () =>
+            {
+                bool on = !Consent.MarketingPush;
+                string at = Consent.SetMarketingPush(on);
+                RefreshMarketing();
+                game.UI.Toast(at.Substring(0, 10) + " " + Loc.T(on ? "legal.marketing.on" : "legal.marketing.off"), Color.white);
+            });
+            var toggle = UIFactory.Rect("Toggle", row, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-200, -40), new Vector2(-20, 40));
+            toggleImage = UIFactory.Panel(toggle, Theme.Green);
+            toggleImage.sprite = SpriteFactory.ComicButton;
+            toggleImage.type = Image.Type.Sliced;
+            toggleImage.raycastTarget = false;
+            toggleLabel = UIFactory.TitleLabel(UIFactory.Rect("Label", toggle, Vector2.zero, Vector2.one, new Vector2(6, 10), new Vector2(-10, -4)),
+                "", 34, TextAnchor.MiddleCenter, Color.white);
+            dateText = UIFactory.Label(UIFactory.Rect("Dates", body, new Vector2(0, 1), Vector2.one, new Vector2(0, top - 250), new Vector2(0, top - 120)),
+                "", 26, TextAnchor.UpperCenter, Theme.CreamDeep);
+            RefreshMarketing();
+        }
+
+        /// <summary>작은 창 안의 목록 한 줄 (MenuRow 와 같은 모양, 여백만 작게).</summary>
+        RectTransform MenuRowIn(RectTransform body, float top, float height, string label, string right, UnityEngine.Events.UnityAction onClick)
+        {
+            var row = UIFactory.Rect(label, body, new Vector2(0, 1), Vector2.one, new Vector2(0, top - height), new Vector2(0, top));
+            var img = UIFactory.RoundPanel(row, Theme.Cream);
+            var button = row.gameObject.AddComponent<Button>();
+            button.targetGraphic = img;
+            button.onClick.AddListener(onClick);
+            UIFactory.TitleLabel(UIFactory.Rect("Label", row, Vector2.zero, Vector2.one, new Vector2(30, 6), new Vector2(-30, 0)),
+                label, 38, TextAnchor.MiddleLeft, Theme.Outline);
+            if (right != null)
+                UIFactory.TitleLabel(UIFactory.Rect("Right", row, Vector2.zero, Vector2.one, new Vector2(30, 6), new Vector2(-36, 0)),
+                    right, 36, TextAnchor.MiddleRight, Theme.InkSoft);
+            return row;
         }
 
         // ---------- 쿠폰 등록 ----------

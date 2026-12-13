@@ -134,7 +134,14 @@ namespace IdleGacha.Core
             ShowPendingOfflineReward(); // 지난번에 못 받은 방치 보상이 있으면 바로 보여 줘요
             StartStage();
             if (GameClock.IsSynced) OnClockSynced();
-            if (NeedsNickname) UI.ShowNicknameSetup(); // 처음 시작: 닉네임부터 정해요
+            if (!Consent.Accepted) UI.ShowConsent(); // 처음 시작: 약관 동의 → 게스트로 시작 → 닉네임
+            else if (NeedsNickname) UI.ShowNicknameSetup(); // 닉네임부터 정해요
+        }
+
+        /// <summary>첫 실행 동의 창에서 [게스트로 시작] 을 눌렀을 때.</summary>
+        public void OnConsentAccepted()
+        {
+            if (NeedsNickname) UI.ShowNicknameSetup();
         }
 
         void Update()

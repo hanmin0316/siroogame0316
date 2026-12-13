@@ -110,8 +110,8 @@ function applyEarn(w, e, nowMs, context) {
 }
 
 async function raidRank(context, previous) {
-  const { projectId, playerId, accessToken } = context;
-  const lb = new LeaderboardsApi({ accessToken });
+  const { projectId, playerId } = context;
+  const lb = new LeaderboardsApi(context); // 서버 권한 (플레이어 직접 접근은 project-access.ac 로 막아요)
   try {
     if (previous) {
       const res = await lb.getLeaderboardVersions(projectId, LEADERBOARD_ID);

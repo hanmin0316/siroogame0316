@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ namespace IdleGacha.Core
     ///     · 그 구글·애플 계정이 이미 다른 게임 계정에 붙어 있으면(= 다른 기기에서 하던 계정) "불러오기" 를 물어봐요.
     ///   불러오기: 그 구글·애플 계정의 게임 계정으로 바꾸고, 서버 저장을 받아 게임을 다시 시작해요.
     ///     지금 기기의 게스트 진행은 사라져요 (다이아는 서버 지갑에 있어서 계정을 바꿔도 복사되지 않아요).
+    ///   계정 탈퇴: 서버 데이터(account-delete) → 서버 로그인 계정 → 이 기기 데이터 순서로 지우고 처음 화면(동의)부터 다시 시작해요.
     /// </summary>
     public class AccountService
     {
@@ -23,6 +25,7 @@ namespace IdleGacha.Core
         public enum Outcome { Linked, NeedsSwitch, Failed }
 
         [Serializable] class SaveOutput { public bool exists; public string json; }
+        [Serializable] class DeleteOutput { public bool ok; public string error; }
 
         public AccountService(UgsClient ugs, GameManager game)
         {
@@ -102,6 +105,68 @@ namespace IdleGacha.Core
                     });
                 });
             });
+        }
+            // ---------- 계정 탈퇴 ----------
+
+        /// <summary>
+        /// 계정 탈퇴. 성공하면 게임이 처음부터 다시 시작돼요 (done 은 불리지 않을 수 있어요).
+        /// 실패하면 done(이유) 이고, 지운 게 없거나(서버 데이터 그대로) 다시 눌러 마저 지울 수 있어요.
+        ///   1. 새 서버 요청을 막고, 보내 둔 요청(저장 백업 등)이 끝나길 기다려요 (지운 뒤에 다시 올라가지 않게)
+        ///   2. account-delete: 서버의 저장·다이아 지갑·소환 기록·닉네임·랭킹 이름을 지워요
+        ///   3. 서버 로그인 계정을 지워요
+        ///   4. 이 기기의 저장·로그인 정보·동의 기록을 지우고 다시 시작해요
+        /// 서버 없이(local) 돌 때는 4번만 해요.
+        /// </summary>
+        public void DeleteAccount(Action<string> done)
+        {
+            if (ugs == null) { WipeDeviceAndRestart(); return; }
+            ugs.Close();
+            game.StartCoroutine(DeleteRoutine(done));
+        }
+
+        IEnumerator DeleteRoutine(Action<string> done)
+        {
+            float waited = 0f;
+            while (ugs.InFlight > 0 && waited < 15f)
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            bool finished = false;
+            ServerResult result = default;
+            ugs.Call(UgsScripts.AccountDelete, "{\"confirm\":\"DELETE\"}", r => { result = r; finished = true; });
+            while (!finished) yield return null;
+            DeleteOutput output = null;
+            if (result.ok) { try { output = JsonUtility.FromJson<DeleteOutput>(result.output); } catch (Exception) { } }
+            if (output == null || !output.ok)
+            {
+                ugs.Reopen(); // 아무것도 안 지워졌으니 그대로 계속해요
+                done?.Invoke(result.error == "network" || result.error == "auth"
+                    ? "인터넷 연결을 확인하고 다시 해 주세요"
+                    : "탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요");
+                yield break;
+            }
+
+            finished = false;
+            bool deleted = false;
+            ugs.DeletePlayer(ok => { deleted = ok; finished = true; });
+            while (!finished) yield return null;
+            if (!deleted)
+            {
+                // 게임 데이터는 이미 지웠어요. 다시 올라가지 않게 서버 요청은 계속 막아 두고, 다시 누르면 마저 지워요.
+                done?.Invoke("게임 데이터는 지웠지만 계정을 마저 지우지 못했어요.\n인터넷 연결을 확인하고 [탈퇴하기] 를 다시 눌러 주세요");
+                yield break;
+            }
+            WipeDeviceAndRestart();
+        }
+
+        /// <summary>이 기기에 남은 게임 데이터(저장, 로그인 정보, 회원번호, 동의 기록, 설정)를 모두 지우고 처음부터 다시 시작해요.</summary>
+        static void WipeDeviceAndRestart()
+        {
+            GameManager.Restart(); // 먼저: 지금 진행을 다시 저장하지 않게 막아요
+            PlayerPrefs.DeleteAll();
+            PlayerPrefs.Save();
         }
     }
 }
