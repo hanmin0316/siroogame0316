@@ -230,7 +230,7 @@ namespace IdleGacha.EditorTools
         static void ShopAddDiamonds()
         {
             if (!PlayingGame(out var game)) return;
-            game.AddDiamonds(1000);
+            game.Backend.Wallet.Earn("dev", 1000); // 서버 모드: 테스트 환경(production 이 아닌 곳)에서만 받아요
             game.UI.Toast("테스트: 다이아 +1000", Color.white);
         }
 
@@ -308,7 +308,7 @@ namespace IdleGacha.EditorTools
         static void GachaAddDiamonds()
         {
             if (!PlayingGame(out var game)) return;
-            game.AddDiamonds(5000);
+            game.Backend.Wallet.Earn("dev", 5000); // 서버 모드: 테스트 환경(production 이 아닌 곳)에서만 받아요
             game.UI.Toast("테스트: 다이아 +5000", Color.white);
         }
 

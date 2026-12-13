@@ -46,19 +46,34 @@ namespace IdleGacha.Core
 
         public bool IsUnlocked(LookOption option) => option.diamondPrice <= 0 || Save.unlockedLooks.Contains(option.id);
 
-        /// <summary>꾸미기를 골라요. 잠겨 있으면 다이아로 열어요. 실패하면 이유를, 성공하면 null.</summary>
-        public string SelectLook(HeroData hero, LookOption option)
+        /// <summary>
+        /// 꾸미기를 골라요. 잠겨 있으면 다이아로 열어요 (서버 모드면 서버 지갑이 빼요).
+        /// done(null) 이면 성공, 아니면 이유. 로컬이면 바로, 서버면 응답이 온 뒤에 불려요.
+        /// </summary>
+        public void SelectLook(HeroData hero, LookOption option, Action<string> done)
         {
-            if (option == null) return "선택지가 없어요";
-            if (!IsUnlocked(option))
+            if (option == null) { done?.Invoke("선택지가 없어요"); return; }
+            if (IsUnlocked(option))
             {
-                if (Save.diamonds < option.diamondPrice) return "다이아가 부족해요 (" + option.diamondPrice + "개 필요)";
-                Save.diamonds -= option.diamondPrice;
-                Save.unlockedLooks.Add(option.id);
+                Wear(hero, option);
+                done?.Invoke(null);
+                return;
             }
+            game.Backend.Wallet.Spend("look", option.id, option.diamondPrice, error =>
+            {
+                if (error == null)
+                {
+                    if (!Save.unlockedLooks.Contains(option.id)) Save.unlockedLooks.Add(option.id);
+                    Wear(hero, option);
+                }
+                done?.Invoke(error);
+            });
+        }
+
+        void Wear(HeroData hero, LookOption option)
+        {
             SaveData.SetString(Save.heroLooks, LookKey(hero, option.slot), option.id);
             Apply();
-            return null;
         }
 
         /// <summary>전투와 장비 창에 쓰는 영웅 그림 (고른 의상).</summary>

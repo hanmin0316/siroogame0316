@@ -137,17 +137,36 @@ namespace IdleGacha.Core
             if (product.currency == ShopCurrency.RealMoney) return BuyRealMoney(product);
 
             double price = Price(product);
-            double reward = RewardAmount(product);
-            if (product.currency == ShopCurrency.Gold) Save.gold -= price;
-            else Save.diamonds -= (long)price;
+            if (product.currency == ShopCurrency.Diamond)
+            {
+                // 다이아는 지갑이 빼요 (서버 모드면 서버가 가격·하루 횟수를 확인하고 빼요)
+                if (buying) return false;
+                buying = true;
+                game.Backend.Wallet.Spend("shop", product.id, (long)price, error =>
+                {
+                    buying = false;
+                    if (error != null) { game.UI.Toast(error, new Color(1f, 0.6f, 0.6f)); return; }
+                    FinishBuy(product);
+                });
+                return true;
+            }
 
+            Save.gold -= price;
+            FinishBuy(product);
+            return true;
+        }
+
+        bool buying; // 서버 응답을 기다리는 중
+
+        void FinishBuy(ShopProduct product)
+        {
+            double reward = RewardAmount(product);
             SaveData.Set(Save.shopPurchases, product.id, PurchasedToday(product) + 1);
             game.Quests.Report(QuestEvent.ShopBuy); // 골드·다이아 상품만 (현금 결제는 세지 않아요)
             GrantReward(product, reward);
             game.SaveNow();
             game.UI.Toast("구매 완료!  " + RewardText(product), product.iconColor);
             Changed?.Invoke();
-            return true;
         }
 
         /// <summary>
@@ -176,7 +195,7 @@ namespace IdleGacha.Core
             switch (product.rewardType)
             {
                 case ShopRewardType.Material: game.AddMaterial(product.rewardId, amount); break;
-                case ShopRewardType.Diamond: game.AddDiamonds((long)amount); break;
+                case ShopRewardType.Diamond: game.Backend.Wallet.Earn("iap", (long)amount, product.id); break; // 서버 모드: 결제 확인 전에는 테스트 환경에서만 지급
                 case ShopRewardType.Gold:
                 case ShopRewardType.IdleGold: game.AddGold(amount); break;
                 case ShopRewardType.Unlock:

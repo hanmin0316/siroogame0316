@@ -100,6 +100,9 @@ namespace IdleGacha.Core
         public List<ItemCount> questProgress = new List<ItemCount>(); // 퀘스트 id 별 진행 횟수
         public List<string> questClaimed = new List<string>();        // 이번 기간에 보상을 받은 퀘스트 id
 
+        // 서버 다이아 지갑 (서버 모드): 아직 서버가 확인하지 않은 다이아 받기. 인터넷이 되면 보내요.
+        public List<DiamondEarn> pendingDiamondEarns = new List<DiamondEarn>();
+
         // 출석 이벤트
         public int attendanceDay;             // 이번 출석부에서 받은 칸 수 (마지막 칸까지 받으면 다음 날 1칸부터)
         public string attendanceDate = "";    // 마지막으로 출석 보상을 받은 날 (yyyy-MM-dd)
@@ -141,6 +144,16 @@ namespace IdleGacha.Core
     {
         public string id;
         public double amount;
+    }
+
+    /// <summary>서버에 보낼 다이아 받기 한 건 (id 로 같은 요청을 두 번 받지 않게 해요).</summary>
+    [Serializable]
+    public class DiamondEarn
+    {
+        public string id;
+        public string source;  // quest_daily, attendance, weekend, raid_tier, iap, dev …
+        public long amount;
+        public string @ref = "";  // 결제 상품 id 등
     }
 
     /// <summary>저장용 (키, 글자) 한 쌍.</summary>
@@ -202,6 +215,7 @@ namespace IdleGacha.Core
                 if (data.questProgress == null) data.questProgress = new List<ItemCount>();
                 if (data.questClaimed == null) data.questClaimed = new List<string>();
                 if (data.attendanceDate == null) data.attendanceDate = "";
+                if (data.pendingDiamondEarns == null) data.pendingDiamondEarns = new List<DiamondEarn>();
                 if (data.attendanceDay < 0) data.attendanceDay = 0;
                 MigrateSettings(data);
                 return data;
@@ -237,6 +251,22 @@ namespace IdleGacha.Core
             data.lastSaveUtcTicks = GameClock.UtcNow.Ticks; // 폰 시계가 아니라 게임 시각 (시계 조작 방지)
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
+        }
+
+        /// <summary>서버에서 받은 저장(JSON)으로 폰 저장을 바꿔요 (다른 기기에서 이어 하기). 읽을 수 없는 JSON 이면 false.</summary>
+        public static bool ReplaceWithJson(string json)
+        {
+            try
+            {
+                if (JsonUtility.FromJson<SaveData>(json) == null) return false;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            PlayerPrefs.SetString(Key, json);
+            PlayerPrefs.Save();
+            return true;
         }
 
         public static void Delete()

@@ -115,13 +115,13 @@ namespace IdleGacha.UI
             if (raid.IsSettlementDay)
             {
                 season = "<b>오늘은 랭킹 정산일 (일요일)</b>  ·  레이드는 쉬어요\n"
-                         + "이번 시즌 최종 " + myRank + "위 / " + board.Count + "명";
+                         + "이번 시즌 최종 " + myRank + "위 / " + raid.PlayerCount(board, false) + "명";
             }
             else
             {
                 var end = raid.TimeUntilSeasonEnd;
                 season = "시즌 진행 중 (월~토)  ·  마감까지 " + end.Days + "일 " + end.Hours + "시간\n"
-                         + "내 누적 피해량 " + NumberFormat.Short(raid.SeasonScore) + "  ·  현재 " + myRank + "위 / " + board.Count + "명";
+                         + "내 누적 피해량 " + NumberFormat.Short(raid.SeasonScore) + "  ·  현재 " + myRank + "위 / " + raid.PlayerCount(board, false) + "명";
             }
             if (raid.ClaimableSeason != null) season += "\n<color=#7dffa0>받을 랭킹 보상이 있어요! [랭킹] 을 눌러 주세요</color>";
             seasonText.text = season;

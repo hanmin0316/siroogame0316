@@ -33,6 +33,9 @@ namespace IdleGacha.Core
         public QuestManager Quests { get; private set; }
         public AudioManager Audio { get; private set; }
         /// <summary>닉네임 중복확인·등록. 지금은 서버가 없어서 기기 안에서만 확인해요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
+        /// <summary>서버가 필요한 기능 (저장 백업, 소환, 랭킹, 닉네임, 쿠폰, 공지). 로컬 또는 UGS.</summary>
+        public GameBackend Backend { get; private set; }
+
         public INicknameService Nicknames { get; private set; }
         /// <summary>공지사항. 지금은 게임 안 파일에서 읽어요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
         public INoticeService Notices { get; private set; }
@@ -92,6 +95,7 @@ namespace IdleGacha.Core
             GameClock.InitFromSave(Save.lastSaveUtcTicks); // 폰 시계 대신 마지막 저장 시각에서 시작 (시계 조작 방지)
             GameClock.Synced += OnClockSynced;
             timeSync = gameObject.AddComponent<TimeSync>(); // 인터넷에서 진짜 시각 받기
+            Backend = GameBackend.Create(this, gameObject); // 로컬 또는 서버 (Resources/Settings/backend.json)
             DailyDungeon = new DailyDungeonManager(this);
             WeekendDungeon = new WeekendDungeonManager(this);
             Raid = new RaidManager(this);
@@ -100,9 +104,9 @@ namespace IdleGacha.Core
             Gacha = new GachaManager(this);
             Growth = new HeroGrowthManager(this);
             Quests = new QuestManager(this);
-            Nicknames = new LocalNicknameService(NicknameRules.Load());
-            Notices = new LocalNoticeService();
-            Coupons = new LocalCouponService(this);
+            Nicknames = Backend.Nicknames;
+            Notices = Backend.Notices;
+            Coupons = Backend.Coupons;
             Push = new LocalPushNotificationService();
             if (!Loc.SetLanguage(Save.language)) Save.language = Loc.DefaultLanguage;
             Push.Apply(Save.pushEnabled);
@@ -137,6 +141,7 @@ namespace IdleGacha.Core
         {
             autoSaveTimer += Time.unscaledDeltaTime;
             if (autoSaveTimer >= AutoSaveInterval) SaveNow();
+            if (Backend != null) Backend.CloudSave.Tick(Time.unscaledDeltaTime); // 서버 백업 (몰아서 1분에 한 번)
 
             // 앱을 켜 둔 채 0시가 지나면 퀘스트를 새로 시작해요 (몇 초에 한 번만 확인)
             questCheckTimer += Time.unscaledDeltaTime;
@@ -153,6 +158,7 @@ namespace IdleGacha.Core
             {
                 if (offlinePending) offlineActiveSeconds += Realtime - offlineAnchorRealtime;
                 SaveNow();
+                Backend.CloudSave.FlushNow(); // 앱을 내릴 때 서버에도 바로 올려요
                 GameClock.MarkUnsynced(); // 내려가 있는 동안 폰 시계가 바뀔 수 있으니 돌아오면 다시 받아요
             }
             else
@@ -164,6 +170,7 @@ namespace IdleGacha.Core
 
         void OnApplicationQuit() => SaveNow();
 
+
         void OnDestroy()
         {
             GameClock.Synced -= OnClockSynced;
@@ -173,7 +180,45 @@ namespace IdleGacha.Core
         public void SaveNow()
         {
             autoSaveTimer = 0f;
-            if (Save != null) SaveSystem.Save(Save);
+            if (restarting) return; // 다른 계정의 저장으로 바꾸는 중: 지금 진행을 덮어쓰지 않아요
+            if (Save == null) return;
+            SaveSystem.Save(Save);
+            if (Backend != null) Backend.CloudSave.MarkDirty();
+        }
+
+        bool restarting;
+
+        /// <summary>
+        /// 게임을 처음부터 다시 켜요 (계정을 바꿔 다른 저장을 불러왔을 때). 지금 화면·전투를 모두 지우고 새로 만들어요.
+        /// 그 사이에는 저장하지 않아요.
+        /// </summary>
+        public static void Restart()
+        {
+            if (Instance != null) Instance.restarting = true;
+            var runner = new GameObject("[Restart]").AddComponent<Restarter>();
+            DontDestroyOnLoad(runner.gameObject);
+        }
+
+        class Restarter : MonoBehaviour
+        {
+            System.Collections.IEnumerator Start()
+            {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                if (scene.buildIndex >= 0)
+                {
+                    // 씬을 다시 불러 모든 오브젝트를 지우고, 불러온 뒤 GameManager 를 새로 만들어요
+                    yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
+                }
+                else
+                {
+                    // 빌드 목록에 없는 씬(에디터에서 저장 안 한 씬 등): GameManager 만 지우고 다시 만들어요
+                    if (Instance != null) Destroy(Instance.gameObject);
+                    yield return null;
+                }
+                yield return null;
+                if (FindAnyObjectByType<GameManager>() == null) new GameObject("[IdleGacha]").AddComponent<GameManager>();
+                Destroy(gameObject);
+            }
         }
 
         /// <summary>재화를 직접 바꾼 뒤 화면을 갱신할 때.</summary>

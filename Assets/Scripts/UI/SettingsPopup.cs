@@ -63,8 +63,8 @@ namespace IdleGacha.UI
             bgmValue = VolumeRow(sound, 0.5f, 1f, Loc.T("settings.bgm"), game.Save.bgmVolume, OnBgmChanged);
             sfxValue = VolumeRow(sound, 0f, 0.5f, Loc.T("settings.sfx"), game.Save.sfxVolume, OnSfxChanged);
 
-            // 아래 목록: 푸시 알림 + 메뉴 5개
-            const float rowH = 118f, gap = 14f;
+            // 아래 목록: 푸시 알림 + 메뉴 6개
+            const float rowH = 104f, gap = 12f;
             float top = -470f;
             var push = MenuRow(box, top, rowH, Loc.T("settings.push"), null, TogglePush);
             var pushToggle = UIFactory.Rect("Toggle", push, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-230, -42), new Vector2(-24, 42));
@@ -81,7 +81,8 @@ namespace IdleGacha.UI
             MenuRow(box, top, rowH, Loc.T("settings.help"), ">", () => OpenText(Loc.T("settings.help"), Loc.T("help.body"))); top -= rowH + gap;
             MenuRow(box, top, rowH, Loc.T("settings.howto"), ">", () => OpenText(Loc.T("settings.howto"), Loc.T("howto.body"))); top -= rowH + gap;
             MenuRow(box, top, rowH, Loc.T("settings.language"), Loc.NativeName(Loc.Current) + "  >", OpenLanguage); top -= rowH + gap;
-            MenuRow(box, top, rowH, Loc.T("settings.coupon"), ">", OpenCoupon);
+            MenuRow(box, top, rowH, Loc.T("settings.coupon"), ">", OpenCoupon); top -= rowH + gap;
+            MenuRow(box, top, rowH, Loc.T("settings.account"), ">", OpenAccount);
 
             UIFactory.Label(UIFactory.Rect("Version", box, Vector2.zero, new Vector2(1, 0), new Vector2(40, 150), new Vector2(-40, 196)),
                 Loc.T("settings.version") + " " + Application.version, 26, TextAnchor.MiddleCenter, Theme.CreamDeep);
@@ -332,6 +333,93 @@ namespace IdleGacha.UI
             game.SetLanguage(code);
             game.UI.Toast(Loc.T("language.changed"), Color.white);
             game.UI.OpenSettings(); // 새 언어로 다시 그려요
+        }
+
+        // ---------- 계정 연동 (구글·애플) ----------
+
+        void OpenAccount()
+        {
+            var body = OpenWindow(Loc.T("settings.account"), 560);
+            var window = subWindow;
+            var account = game.Backend.Account;
+
+            var status = UIFactory.Label(UIFactory.Rect("Status", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -90), Vector2.zero),
+                Loc.T("account.checking"), 36, TextAnchor.MiddleCenter, Theme.StarYellow);
+            status.supportRichText = true;
+            UIFactory.Label(UIFactory.Rect("Desc", body, new Vector2(0, 1), Vector2.one, new Vector2(0, -290), new Vector2(0, -100)),
+                Loc.T("account.desc"), 28, TextAnchor.MiddleCenter, Color.white);
+            var result = UIFactory.Label(UIFactory.Rect("Result", body, Vector2.zero, new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 150)),
+                "", 28, TextAnchor.MiddleCenter, Theme.StarYellow);
+
+            if (!account.ServerReady)
+            {
+                status.text = Loc.T("account.noserver");
+                return;
+            }
+            account.LinkedNames(names =>
+            {
+                if (subWindow != window || status == null) return;
+                if (names == null) status.text = Loc.T("account.error");
+                else if (names.Count == 0) status.text = Loc.T("account.guest");
+                else status.text = string.Join(" · ", names) + " " + Loc.T("account.linked");
+            });
+
+            float y = -310f;
+            bool busy = false;
+            foreach (var login in account.Logins)
+            {
+                var l = login;
+                var rect = UIFactory.Rect(l.DisplayName, body, new Vector2(0.1f, 1), new Vector2(0.9f, 1), new Vector2(0, y - 110), new Vector2(0, y));
+                y -= 130f;
+                UIFactory.CreateButton(rect, l.DisplayName + " " + Loc.T("account.link"), 40, l.Available ? Theme.Orange : Theme.Locked, () =>
+                {
+                    if (busy) return;
+                    if (!l.Available) { result.text = l.UnavailableReason; return; }
+                    busy = true;
+                    result.text = Loc.T("account.working");
+                    account.Link(l, (outcome, error) =>
+                    {
+                        if (subWindow != window || result == null) return;
+                        busy = false;
+                        if (outcome == AccountService.Outcome.Linked)
+                        {
+                            result.text = "";
+                            status.text = l.DisplayName + " " + Loc.T("account.linked");
+                            game.UI.Toast(l.DisplayName + " " + Loc.T("account.linkdone"), Theme.StarYellow);
+                        }
+                        else if (outcome == AccountService.Outcome.NeedsSwitch) AskSwitch(l);
+                        else result.text = error ?? Loc.T("account.error");
+                    });
+                }, out _);
+            }
+        }
+
+        /// <summary>그 구글·애플 계정에 다른 기기의 진행이 있을 때: 불러올지 물어봐요.</summary>
+        void AskSwitch(IExternalLogin login)
+        {
+            var body = OpenWindow(Loc.T("settings.account"), 460);
+            var window = subWindow;
+            UIFactory.Label(UIFactory.Rect("Ask", body, new Vector2(0, 0.35f), Vector2.one, Vector2.zero, Vector2.zero),
+                login.DisplayName + " " + Loc.T("account.switch.ask"), 32, TextAnchor.MiddleCenter, Color.white);
+            var result = UIFactory.Label(UIFactory.Rect("Result", body, Vector2.zero, new Vector2(1, 0.12f), Vector2.zero, Vector2.zero),
+                "", 28, TextAnchor.MiddleCenter, Theme.StarYellow);
+            bool busy = false;
+            UIFactory.CreateButton(UIFactory.Rect("Load", body, new Vector2(0.05f, 0.14f), new Vector2(0.48f, 0.32f), Vector2.zero, Vector2.zero),
+                Loc.T("account.switch.yes"), 40, Theme.Orange, () =>
+                {
+                    if (busy) return;
+                    busy = true;
+                    result.text = Loc.T("account.working");
+                    game.Backend.Account.SwitchAndLoad(login, error =>
+                    {
+                        if (error == null) return; // 게임이 다시 시작돼요
+                        if (subWindow != window || result == null) return;
+                        busy = false;
+                        result.text = error;
+                    });
+                }, out _);
+            UIFactory.CreateButton(UIFactory.Rect("Cancel", body, new Vector2(0.52f, 0.14f), new Vector2(0.95f, 0.32f), Vector2.zero, Vector2.zero),
+                Loc.T("account.switch.no"), 40, Theme.Locked, OpenAccount, out _);
         }
 
         // ---------- 쿠폰 등록 ----------
