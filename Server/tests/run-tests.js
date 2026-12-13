@@ -68,9 +68,12 @@ function load(name) {
   return require(file);
 }
 const logger = { info() {}, warning() {}, error() {}, debug() {} };
+let envName = "production";
 function call(name, playerId, params) {
-  return load(name)({ params: params || {}, context: { projectId: "p", playerId, accessToken: "t", serviceToken: "s" }, logger });
+  return load(name)({ params: params || {}, context: { projectId: "p", playerId, accessToken: "t", serviceToken: "s", environmentName: envName }, logger });
 }
+async function wallet(playerId, params) { return call("wallet", playerId, params); }
+async function newWallet(playerId, diamonds) { return wallet(playerId, { action: "get", localDiamonds: diamonds || 0 }); }
 
 // ---------- 테스트 ----------
 const tests = [];
@@ -87,11 +90,12 @@ test("공지 목록", async () => {
   assert.strictEqual(typeof r.notices[0].important, "boolean");
 });
 
-test("쿠폰: 번호 정리, 한 번만, 없는 번호", async () => {
+test("쿠폰: 번호 정리, 한 번만, 없는 번호, 다이아는 서버 지갑으로", async () => {
+  await newWallet("a"); await newWallet("b");
   assert.strictEqual((await call("coupon-redeem", "a", { code: "" })).status, "empty");
   assert.strictEqual((await call("coupon-redeem", "a", { code: "nope" })).status, "not_found");
   const ok = await call("coupon-redeem", "a", { code: "welcome-2026 " });
-  assert.deepStrictEqual(ok, { status: "ok", gold: 10000, diamonds: 100 });
+  assert.deepStrictEqual(ok, { status: "ok", gold: 10000, diamonds: 100, balance: 100 });
   assert.strictEqual((await call("coupon-redeem", "a", { code: "WELCOME2026" })).status, "already_used");
   assert.strictEqual((await call("coupon-redeem", "b", { code: "WELCOME2026" })).status, "ok"); // 다른 계정은 받아요
 });
@@ -110,24 +114,35 @@ test("닉네임: 형식, 중복(대소문자 무시), 예전 이름 놓아주기
   assert.strictEqual(fakes.players.a.nickname.value, "포캉이");
 });
 
-test("소환: 1회·10회, 천장, 기록, 폰 기록 가져오기", async () => {
+test("소환: 1회·10회, 천장, 기록, 폰 기록 가져오기, 다이아 차감", async () => {
+  assert.strictEqual((await call("gacha-summon", "g", { bannerId: "equipment", count: 1 })).error, "wallet_not_ready");
+  await newWallet("g", 3000);
+  fakes.players.g.wallet.value.diamonds = 1000;
   const r1 = await call("gacha-summon", "g", { bannerId: "equipment", count: 1, localPulls: 5, localPity: 7 });
   assert.ok(r1.ok);
   assert.strictEqual(r1.grades.length, 1);
   assert.strictEqual(r1.pulls, 6, "폰 기록 5회 + 1");
+  assert.strictEqual(r1.diamonds, 950, "1회 = 50 다이아");
   // 두 번째부터는 폰이 보낸 값을 무시해요
   const r2 = await call("gacha-summon", "g", { bannerId: "equipment", count: 10, localPulls: 99999, localPity: 299 });
   assert.strictEqual(r2.pulls, 16);
+  assert.strictEqual(r2.diamonds, 500, "10회 = 450 다이아");
   assert.strictEqual(r2.grades.length, 10);
   assert.ok(r2.grades.some((g) => g >= 2), "10회는 상급 이상 1개 확정");
   r2.itemIds.forEach((id, i) => assert.ok(id.startsWith("") && id.includes("_eq_" + r2.grades[i]), id));
   assert.strictEqual(fakes.players.g.gacha_log.value.length, 2);
   assert.strictEqual((await call("gacha-summon", "g", { bannerId: "nope", count: 1 })).error, "unknown_banner");
+  fakes.players.g.wallet.value.diamonds = 400;
+  const poor = await call("gacha-summon", "g", { bannerId: "equipment", count: 10 });
+  assert.strictEqual(poor.error, "not_enough_diamonds");
+  assert.strictEqual(poor.diamonds, 400);
 });
 
 test("소환: 신화 천장 300회 (운이 아무리 나빠도)", async () => {
   const orig = Math.random;
   Math.random = () => 0.999999; // 항상 하급
+  await newWallet("p");
+  fakes.players.p.wallet.value.diamonds = 100000;
   try {
     let myth = 0, last;
     for (let i = 0; i < 30; i++) {
@@ -149,7 +164,7 @@ test("소환: 확률 분포 (Lv.10, 4천 회)", async () => {
   const mod = load("gacha-summon");
   // 레벨 10 에서 1회 소환만 반복: 서버 상태를 매번 높은 레벨·낮은 천장으로 둬요
   for (let i = 0; i < 4000; i++) {
-    fakes.players.d = { gacha: { value: { equipment: { pulls: 1000, pity: 0 } }, writeLock: "x" } };
+    fakes.players.d = { wallet: { value: { diamonds: 1000, gacha: { equipment: { pulls: 1000, pity: 0 } } }, writeLock: "x" } };
     const r = await mod({ params: { bannerId: "equipment", count: 1 }, context: { projectId: "p", playerId: "d" }, logger });
     counts[r.grades[0]]++;
   }
@@ -176,6 +191,87 @@ test("레이드 랭킹: 점수, 닉네임, 내 순위, 지난 시즌", async () 
   const prev = await call("raid-board", "r2", { previous: true });
   assert.strictEqual(prev.entries[1].isMe, true);
   assert.strictEqual(prev.entries[1].rank, 2);
+});
+
+test("지갑: 처음 만들 때 폰 다이아는 3000까지만, 저장 파일을 고쳐도 서버 잔액은 그대로", async () => {
+  assert.strictEqual((await wallet("w", { action: "earn", earns: [] })).error, "wallet_not_ready");
+  assert.strictEqual((await newWallet("w", 999999)).diamonds, 3000);
+  assert.strictEqual((await newWallet("w", 999999)).diamonds, 3000, "두 번째부터는 폰 값을 무시");
+});
+
+test("지갑: 기간 한도 (일일 퀘스트 20, 주간 100, 주말 던전 주 250 …), 같은 요청 두 번은 한 번만", async () => {
+  await newWallet("e");
+  let r = await wallet("e", { action: "earn", earns: [{ id: "1", source: "quest_daily", amount: 20 }, { id: "2", source: "quest_daily", amount: 20 }] });
+  assert.deepStrictEqual(r.results.map((x) => x.granted), [20, 0], "하루 20 까지");
+  assert.strictEqual(r.diamonds, 20);
+  r = await wallet("e", { action: "earn", earns: [{ id: "1", source: "quest_daily", amount: 20 }] });
+  assert.strictEqual(r.results[0].duplicate, true);
+  r = await wallet("e", { action: "earn", earns: JSON.stringify([{ id: "3", source: "weekend", amount: 200 }, { id: "4", source: "weekend", amount: 200 }]) });
+  assert.deepStrictEqual(r.results.map((x) => x.granted), [200, 50], "주 250 까지");
+  r = await wallet("e", { action: "earn", earns: [{ id: "5", source: "hack", amount: 99999 }, { id: "6", source: "dev", amount: 5000 }, { id: "7", source: "iap", ref: "pkg_dia_300", amount: 300 }] });
+  assert.deepStrictEqual(r.results.map((x) => x.granted), [0, 0, 0], "모르는 종류·테스트 지급·결제 확인 전 패키지는 production 에서 0");
+  assert.strictEqual(r.diamonds, 270);
+  envName = "development";
+  r = await wallet("e", { action: "earn", earns: [{ id: "8", source: "iap", ref: "pkg_dia_300", amount: 300 }, { id: "9", source: "dev", amount: 1000 }] });
+  assert.deepStrictEqual(r.results.map((x) => x.granted), [300, 1000], "테스트 환경에서는 돼요");
+  envName = "production";
+});
+
+test("지갑: 상점·의상 차감 (가격·하루 횟수는 서버 표)", async () => {
+  await newWallet("s1", 1000);
+  let r = await wallet("s1", { action: "spend_shop", ref: "dia_star_shard" });
+  assert.deepStrictEqual([r.ok, r.diamonds], [true, 850]);
+  await wallet("s1", { action: "spend_shop", ref: "dia_star_shard" });
+  r = await wallet("s1", { action: "spend_shop", ref: "dia_star_shard" });
+  assert.strictEqual(r.error, "limit", "하루 2번");
+  assert.strictEqual((await wallet("s1", { action: "spend_shop", ref: "gold_skill_book" })).error, "unknown_product");
+  r = await wallet("s1", { action: "spend_look", ref: "knight_05" });
+  assert.deepStrictEqual([r.ok, r.diamonds], [true, 400]);
+  r = await wallet("s1", { action: "spend_look", ref: "knight_05" });
+  assert.deepStrictEqual([r.ok, r.diamonds], [true, 400], "이미 연 의상은 다시 안 빼요");
+  assert.strictEqual((await wallet("s1", { action: "spend_look", ref: "knight_13" })).error, "not_enough_diamonds");
+});
+
+test("지갑: 레이드 순위 보상은 서버가 순위를 계산하고 시즌마다 한 번", async () => {
+  await newWallet("r1"); await newWallet("r2");
+  await call("raid-submit", "r1", { score: 500 });
+  await call("raid-submit", "r2", { score: 300 });
+  fakes.resetBoard("v1", "2026-12-14T15:00:00Z");
+  let r = await wallet("r2", { action: "raid_claim", previous: true });
+  assert.deepStrictEqual([r.ok, r.rank, r.rewardDiamonds, r.material, r.diamonds], [true, 2, 200, 20, 200]);
+  assert.strictEqual((await wallet("r2", { action: "raid_claim", previous: true })).error, "already_claimed");
+  await newWallet("r3");
+  assert.strictEqual((await wallet("r3", { action: "raid_claim", previous: true })).error, "no_record");
+});
+
+test("지갑: 동시에 두 번 보내도 다이아가 복사되거나 두 번 빠지지 않아요", async () => {
+  await newWallet("c");
+  fakes.players.c.wallet.value.diamonds = 450;
+  const [a, b] = await Promise.all([
+    call("gacha-summon", "c", { bannerId: "skill", count: 10 }),
+    call("gacha-summon", "c", { bannerId: "skill", count: 10 }),
+  ]);
+  assert.strictEqual([a, b].filter((r) => r.ok).length, 1, "한 번만 성공");
+  assert.strictEqual(fakes.players.c.wallet.value.diamonds, 0);
+  const [x, y] = await Promise.all([
+    wallet("c", { action: "earn", earns: [{ id: "q1", source: "quest_weekly", amount: 100 }] }),
+    wallet("c", { action: "earn", earns: [{ id: "q2", source: "quest_weekly", amount: 100 }] }),
+  ]);
+  assert.strictEqual(fakes.players.c.wallet.value.diamonds, 100, "주간 한도 100 을 넘지 않아요");
+});
+
+test("지갑 코드가 세 파일에서 똑같아요", async () => {
+  const fs = require("fs");
+  const block = (f) => { const s = fs.readFileSync(path.join(SCRIPTS, f), "utf8"); return s.slice(s.indexOf("// <<WALLET_LIB"), s.indexOf("// WALLET_LIB>>")); };
+  assert.strictEqual(block("gacha-summon.js"), block("wallet.js"));
+  assert.strictEqual(block("coupon-redeem.js"), block("wallet.js"));
+});
+
+test("저장 받기 (다른 기기에서 이어 하기)", async () => {
+  assert.strictEqual((await call("save-get", "x")).exists, false);
+  await call("save-put", "x", { json: JSON.stringify({ gold: 7 }) });
+  const r = await call("save-get", "x");
+  assert.strictEqual(JSON.parse(r.json).gold, 7);
 });
 
 test("저장 백업: 크기·JSON 확인", async () => {

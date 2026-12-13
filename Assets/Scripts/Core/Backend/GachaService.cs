@@ -13,6 +13,7 @@ namespace IdleGacha.Core
         public List<string> itemIds = new List<string>();      // grades 와 같은 순서
         public int pityAfter;                                  // 뽑은 뒤 천장 카운트
         public long pullsAfter;                                // 뽑은 뒤 누적 소환 횟수
+        public long diamondsAfter = -1;                        // 서버가 다이아를 뺀 뒤 잔액 (-1 이면 게임이 직접 빼요)
     }
 
     /// <summary>

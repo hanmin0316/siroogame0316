@@ -81,7 +81,7 @@ namespace IdleGacha.Core
         readonly GameManager game;
 
         [Serializable] class Params { public string code; }
-        [Serializable] class Output { public string status; public double gold; public long diamonds; }
+        [Serializable] class Output { public string status; public double gold; public long diamonds; public long balance = -1; }
 
         public UgsCouponService(UgsClient ugs, GameManager game)
         {
@@ -106,7 +106,7 @@ namespace IdleGacha.Core
                     result.diamonds = Math.Max(0, o.diamonds);
                     if (!game.Save.redeemedCoupons.Contains(code)) game.Save.redeemedCoupons.Add(code);
                     game.AddGold(result.gold);
-                    game.AddDiamonds(result.diamonds);
+                    game.Backend.Wallet.ApplyServerBalance(o.balance); // 다이아는 서버 지갑에 이미 들어갔어요
                     game.SaveNow();
                     game.NotifyChanged();
                 }
@@ -262,11 +262,16 @@ namespace IdleGacha.Core
     public class UgsGachaService : IGachaService
     {
         readonly UgsClient ugs;
+        readonly IDiamondWallet wallet;
 
         [Serializable] class Params { public string bannerId; public int count; public long localPulls; public int localPity; }
-        [Serializable] class Output { public bool ok; public string error; public int[] grades; public string[] itemIds; public int pity; public long pulls; }
+        [Serializable] class Output { public bool ok; public string error; public int[] grades; public string[] itemIds; public int pity; public long pulls; public long diamonds = -1; }
 
-        public UgsGachaService(UgsClient ugs) { this.ugs = ugs; }
+        public UgsGachaService(UgsClient ugs, IDiamondWallet wallet)
+        {
+            this.ugs = ugs;
+            this.wallet = wallet;
+        }
 
         public bool IsServer => true;
 
@@ -282,13 +287,22 @@ namespace IdleGacha.Core
                 }
                 Output o = null;
                 try { o = JsonUtility.FromJson<Output>(r.output); } catch (Exception) { }
+                if (o != null && o.diamonds >= 0) wallet.ApplyServerBalance(o.diamonds);
                 if (o == null || !o.ok || o.grades == null || o.itemIds == null || o.grades.Length != o.itemIds.Length)
                 {
-                    string why = o != null && o.error == "unknown_banner" ? "서버 소환표가 게임과 달라요 (서버 소환표를 다시 올려 주세요)" : "소환에 실패했어요. 다이아는 그대로예요";
+                    string why;
+                    switch (o != null ? o.error : null)
+                    {
+                        case "unknown_banner": why = "서버 소환표가 게임과 달라요 (서버 소환표를 다시 올려 주세요)"; break;
+                        case "not_enough_diamonds": why = "다이아가 부족해요"; break;
+                        case "wallet_not_ready": (wallet as UgsDiamondWallet)?.Sync(); why = "서버와 연결하는 중이에요. 잠시 뒤 다시 해 주세요"; break;
+                        case "busy": why = "잠시 뒤 다시 해 주세요"; break;
+                        default: why = "소환에 실패했어요. 다이아는 그대로예요"; break;
+                    }
                     done?.Invoke(new GachaRoll { ok = false, error = why });
                     return;
                 }
-                var roll = new GachaRoll { ok = true, pityAfter = o.pity, pullsAfter = o.pulls };
+                var roll = new GachaRoll { ok = true, pityAfter = o.pity, pullsAfter = o.pulls, diamondsAfter = o.diamonds };
                 for (int i = 0; i < o.grades.Length; i++)
                 {
                     roll.grades.Add((GachaGrade)Mathf.Clamp(o.grades[i], 0, GachaRules.GradeCount - 1));

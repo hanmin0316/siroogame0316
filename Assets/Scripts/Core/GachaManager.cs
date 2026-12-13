@@ -24,7 +24,7 @@ namespace IdleGacha.Core
     ///   세트 효과 = 같은 직업·같은 등급 장비(시트 한 줄)를 여러 개 끼우면 (2·3·4·5세트)
     ///   영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 강화·스킬 레벨 %) x (1 + 소환 보유·장착 효과 %)
     /// 확률은 IGachaService 가 굴려요: 로컬(폰 안) 또는 서버(UGS Cloud Code gacha-summon, 천장·기록을 서버가 관리).
-    /// ⚠️ 서버 소환이어도 다이아는 아직 폰 저장 값이에요. 재화까지 서버가 관리하는 건 다음 단계예요.
+    /// 서버 소환이면 다이아도 서버 지갑에서 빠져요 (폰 저장의 다이아를 고쳐도 소용없어요).
     /// </summary>
     public class GachaManager
     {
@@ -131,16 +131,17 @@ namespace IdleGacha.Core
                     done?.Invoke(null);
                     return;
                 }
-                // 응답을 기다리는 사이 다이아를 다른 데 썼을 수 있어요
+                // 응답을 기다리는 사이 다이아를 다른 데 썼을 수 있어요 (서버 소환은 서버가 이미 확인했어요)
                 long cost = Cost(t, count);
-                if (Save.diamonds < cost)
+                if (roll.diamondsAfter < 0 && Save.diamonds < cost)
                 {
                     game.UI.Toast("다이아가 부족해요 (" + NumberFormat.Short(cost) + "개 필요)", new Color(1f, 0.6f, 0.6f));
                     done?.Invoke(null);
                     return;
                 }
 
-                Save.diamonds -= cost;
+                if (roll.diamondsAfter >= 0) game.Backend.Wallet.ApplyServerBalance(roll.diamondsAfter); // 서버 지갑이 이미 뺐어요
+                else Save.diamonds -= cost;
                 SaveData.Set(Save.gachaPity, t.id, roll.pityAfter);
                 SaveData.Set(Save.gachaPulls, t.id, roll.pullsAfter);
 

@@ -170,6 +170,7 @@ namespace IdleGacha.Core
 
         void OnApplicationQuit() => SaveNow();
 
+
         void OnDestroy()
         {
             GameClock.Synced -= OnClockSynced;
@@ -179,9 +180,45 @@ namespace IdleGacha.Core
         public void SaveNow()
         {
             autoSaveTimer = 0f;
+            if (restarting) return; // 다른 계정의 저장으로 바꾸는 중: 지금 진행을 덮어쓰지 않아요
             if (Save == null) return;
             SaveSystem.Save(Save);
             if (Backend != null) Backend.CloudSave.MarkDirty();
+        }
+
+        bool restarting;
+
+        /// <summary>
+        /// 게임을 처음부터 다시 켜요 (계정을 바꿔 다른 저장을 불러왔을 때). 지금 화면·전투를 모두 지우고 새로 만들어요.
+        /// 그 사이에는 저장하지 않아요.
+        /// </summary>
+        public static void Restart()
+        {
+            if (Instance != null) Instance.restarting = true;
+            var runner = new GameObject("[Restart]").AddComponent<Restarter>();
+            DontDestroyOnLoad(runner.gameObject);
+        }
+
+        class Restarter : MonoBehaviour
+        {
+            System.Collections.IEnumerator Start()
+            {
+                var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                if (scene.buildIndex >= 0)
+                {
+                    // 씬을 다시 불러 모든 오브젝트를 지우고, 불러온 뒤 GameManager 를 새로 만들어요
+                    yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene.buildIndex);
+                }
+                else
+                {
+                    // 빌드 목록에 없는 씬(에디터에서 저장 안 한 씬 등): GameManager 만 지우고 다시 만들어요
+                    if (Instance != null) Destroy(Instance.gameObject);
+                    yield return null;
+                }
+                yield return null;
+                if (FindAnyObjectByType<GameManager>() == null) new GameObject("[IdleGacha]").AddComponent<GameManager>();
+                Destroy(gameObject);
+            }
         }
 
         /// <summary>재화를 직접 바꾼 뒤 화면을 갱신할 때.</summary>

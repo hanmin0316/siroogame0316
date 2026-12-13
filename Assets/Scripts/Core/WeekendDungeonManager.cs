@@ -204,7 +204,7 @@ namespace IdleGacha.Core
                 long diamonds = (long)amount;
                 ResetIfNewWeek();
                 Save.weekendDiamondsThisWeek += diamonds;
-                game.AddDiamonds(diamonds);
+                game.Backend.Wallet.Earn("weekend", diamonds);
             }
             else
             {

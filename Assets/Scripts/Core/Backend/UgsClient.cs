@@ -22,7 +22,8 @@ namespace IdleGacha.Core
     ///   · 로그인: 익명 로그인 (기기마다 계정 1개). 다음에 켜면 저장해 둔 세션 토큰으로 같은 계정에 다시 들어가요.
     ///   · 호출: Cloud Code 스크립트 이름 + 넘길 값(JSON) → 스크립트가 돌려준 값(JSON)
     /// 토큰은 1시간마다 만료돼서, 만료되기 전에 알아서 다시 받아요.
-    /// ⚠️ 앱을 지우면 세션 토큰도 지워져 새 계정이 돼요. 기기를 바꿔도 이어 하려면 구글/애플 로그인 연결이 필요해요 (다음 단계).
+    /// 앱을 지우면 세션 토큰도 지워져 새 계정이 돼요. 그래서 설정 > 계정 연동에서 구글·애플 계정을 붙여 두면
+    /// 다른 기기(또는 다시 설치)에서 같은 계정으로 들어와 이어 할 수 있어요 (<see cref="AccountService"/>).
     /// </summary>
     public class UgsClient : MonoBehaviour
     {
@@ -146,6 +147,93 @@ namespace IdleGacha.Core
             PlayerPrefs.Save();
             idToken = null;
             PlayerId = "";
+        }
+
+        // ---------- 구글·애플 계정 연동 ----------
+
+        public enum LinkResult { Linked, AlreadyLinkedElsewhere, Failed }
+
+        [Serializable] class ExternalId { public string providerId; public string externalId; }
+        [Serializable] class PlayerInfo { public string id; public List<ExternalId> externalIds = new List<ExternalId>(); }
+        [Serializable] class LinkBody { public string token; public bool forceLink; }
+        [Serializable] class ExternalSignInBody { public string token; public bool signInOnly; }
+
+        /// <summary>이 계정에 연동된 로그인 종류 (google-play-games, apple.com …). 실패하면 null.</summary>
+        public void GetLinkedProviders(Action<List<string>> done)
+        {
+            EnsureSignedIn(ok =>
+            {
+                if (!ok) { done?.Invoke(null); return; }
+                StartCoroutine(Get("https://player-auth.services.api.unity.com/v1/users/" + PlayerId, BearerHeaders(), (code, text, success) =>
+                {
+                    if (!success) { done?.Invoke(null); return; }
+                    PlayerInfo info = null;
+                    try { info = JsonUtility.FromJson<PlayerInfo>(text); } catch (Exception) { }
+                    var list = new List<string>();
+                    if (info != null && info.externalIds != null)
+                        foreach (var e in info.externalIds) if (e != null && !string.IsNullOrEmpty(e.providerId)) list.Add(e.providerId);
+                    done?.Invoke(list);
+                }));
+            });
+        }
+
+        /// <summary>지금 (게스트) 계정에 구글·애플 계정을 붙여요. 그 구글·애플 계정이 이미 다른 게임 계정에 붙어 있으면 AlreadyLinkedElsewhere.</summary>
+        public void LinkExternal(string provider, string token, Action<LinkResult> done)
+        {
+            EnsureSignedIn(ok =>
+            {
+                if (!ok) { done?.Invoke(LinkResult.Failed); return; }
+                string body = JsonUtility.ToJson(new LinkBody { token = token, forceLink = false });
+                StartCoroutine(Post(AuthBase + "link/" + provider, body, BearerHeaders(), (code, text, success) =>
+                {
+                    if (success) { done?.Invoke(LinkResult.Linked); return; }
+                    Debug.LogWarning("[UGS] 계정 연동 실패 (" + code + "): " + text);
+                    string lower = (text ?? "").ToLowerInvariant();
+                    bool elsewhere = code == 409 || lower.Contains("already") || lower.Contains("exists");
+                    done?.Invoke(elsewhere ? LinkResult.AlreadyLinkedElsewhere : LinkResult.Failed);
+                }));
+            });
+        }
+
+        /// <summary>구글·애플 계정으로 로그인해서 그 게임 계정으로 바꿔요 (다른 기기에서 이어 하기). 세션도 그 계정으로 저장돼요.</summary>
+        public void SignInExternal(string provider, string token, Action<bool> done)
+        {
+            string body = JsonUtility.ToJson(new ExternalSignInBody { token = token, signInOnly = true });
+            StartCoroutine(Post(AuthBase + "external-token/" + provider, body, AuthHeaders(), (code, text, success) =>
+            {
+                var auth = success ? ParseAuth(text) : null;
+                if (auth == null || string.IsNullOrEmpty(auth.idToken))
+                {
+                    Debug.LogWarning("[UGS] 계정 로그인 실패 (" + code + "): " + text);
+                    done?.Invoke(false);
+                    return;
+                }
+                idToken = auth.idToken;
+                tokenExpiresAt = Realtime + Mathf.Max(60, auth.expiresIn);
+                PlayerId = auth.userId ?? "";
+                PlayerPrefs.SetString(SessionKey, auth.sessionToken ?? "");
+                PlayerPrefs.Save();
+                done?.Invoke(true);
+            }));
+        }
+
+        Dictionary<string, string> BearerHeaders()
+        {
+            var h = AuthHeaders();
+            h["Authorization"] = "Bearer " + idToken;
+            return h;
+        }
+
+        static IEnumerator Get(string url, Dictionary<string, string> headers, Action<long, string, bool> done)
+        {
+            using (var req = UnityWebRequest.Get(url))
+            {
+                if (headers != null)
+                    foreach (var h in headers) req.SetRequestHeader(h.Key, h.Value);
+                req.timeout = TimeoutSeconds;
+                yield return req.SendWebRequest();
+                done(req.responseCode, req.downloadHandler != null ? req.downloadHandler.text : null, req.result == UnityWebRequest.Result.Success);
+            }
         }
 
         // ---------- Cloud Code 호출 ----------

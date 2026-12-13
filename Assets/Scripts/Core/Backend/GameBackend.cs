@@ -8,7 +8,8 @@ namespace IdleGacha.Core
     /// 로컬(서버 없음) 또는 Unity Gaming Services 버전을 골라 끼워요. 게임 코드는 어느 쪽인지 몰라도 돼요.
     ///
     ///   기능          로컬 (지금까지)                     서버 (UGS)
-    ///   저장          폰(PlayerPrefs)                     폰 + 서버 백업 (Cloud Save)
+    ///   저장          폰(PlayerPrefs)                     폰 + 서버 백업 (Cloud Save), 구글·애플 계정으로 다른 기기에서 이어 하기
+    ///   다이아        폰 저장                             서버 지갑이 잔액을 정해요 (wallet). 저장 파일을 고쳐도 소용없어요
     ///   소환          폰에서 확률 굴림                    서버에서 굴리고 천장·기록 보관 (gacha-summon)
     ///   레이드 랭킹   가상 경쟁자                         진짜 플레이어 주간 순위 (Leaderboards)
     ///   닉네임 중복   이 폰 안에서만                      게임 전체 (nickname-check / register)
@@ -31,6 +32,10 @@ namespace IdleGacha.Core
         public IRaidRanking Ranking { get; private set; }
         public IGachaService Gacha { get; private set; }
         public ICloudSave CloudSave { get; private set; }
+        public IDiamondWallet Wallet { get; private set; }
+
+        /// <summary>설정 > 계정 연동 (구글·애플). 로컬 모드에서도 있지만 서버가 없으면 "서버 연결 뒤" 라고 알려 줘요.</summary>
+        public AccountService Account { get; private set; }
 
         [Serializable] class TimeOutput { public double utcMs; }
 
@@ -47,8 +52,10 @@ namespace IdleGacha.Core
                 b.Notices = new UgsNoticeService(ugs);
                 b.Coupons = new UgsCouponService(ugs, game);
                 b.Ranking = new UgsRaidRanking(ugs);
-                b.Gacha = new UgsGachaService(ugs);
+                b.Wallet = new UgsDiamondWallet(ugs, game);
+                b.Gacha = new UgsGachaService(ugs, b.Wallet);
                 b.CloudSave = new UgsCloudSave(ugs, game);
+                b.Account = new AccountService(ugs, game);
                 ugs.SignedIn += b.FetchServerTime;
                 Debug.Log("[Backend] Unity Gaming Services 서버를 써요 (project " + b.Settings.projectId + ", " + b.Settings.environment + ")");
             }
@@ -60,6 +67,8 @@ namespace IdleGacha.Core
                 b.Ranking = new LocalRaidRanking(game.Config.raid.rankingRivals);
                 b.Gacha = new LocalGachaService();
                 b.CloudSave = new NoCloudSave();
+                b.Wallet = new LocalDiamondWallet(game);
+                b.Account = new AccountService(null, game);
             }
             return b;
         }

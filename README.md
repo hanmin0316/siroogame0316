@@ -137,7 +137,7 @@
   - **확률표** 탭에 레벨 1~10 확률표(지금 레벨은 노란 줄)와 천장 규칙이 나와요. 데이터 숫자에서 바로 그리기 때문에 숫자를 바꾸면 공개 확률도 같이 바뀌어요 (한국 확률 공개 의무 대비).
   - 영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 칸 강화·스킬 레벨 %) x (1 + 소환 보유 효과 % + 장착 효과 % + 세트 효과 %).
   - 서버 모드(`ugs`)에서는 **서버가 확률을 굴리고** 천장·누적 횟수·최근 300번 소환 기록을 서버에 보관해요 (Cloud Code `gacha-summon`). 다이아는 결과를 받은 뒤에 빠져요.
-    확률·아이템을 바꾸면 **IdleGacha > 서버 > 소환표를 서버 스크립트에 넣기** 후 다시 Deploy 해야 해요. ⚠️ 다이아 자체는 아직 폰 저장 값이에요 (다음 단계).
+    확률·아이템을 바꾸면 **IdleGacha > 서버 > 소환표·경제표를 서버 스크립트에 넣기** 후 다시 Deploy 해야 해요. 서버 모드에서는 다이아도 서버 지갑에서 빠져요.
 - **장비 창**: 아래 **장비** 탭(분홍색)에서 열려요. (소환 장비가 생기면서 칸이 직업별 6~7칸으로 늘었어요. 아래 소환 설명을 보세요.) 캐릭터 디자인 시트 모양이에요.
   - 위쪽에서 **기사 · 성직자 · 마법사 · 궁수** 를 골라요.
   - 가운데 카드: 리본 제목과 역할, 왼쪽 **무기 2칸**, 가운데 캐릭터, 오른쪽 **장비 2칸** 과 **스킬 2개**. 칸을 누르면 아래 탭이 그쪽으로 바뀌어요.
@@ -160,7 +160,8 @@
 
 ## 게임 서버 (Unity Gaming Services)
 
-저장 백업, 소환, 레이드 랭킹, 닉네임 중복확인, 쿠폰, 공지, 서버 시각을 서버로 옮길 수 있어요.
+저장 백업, **다이아 지갑(잔액을 서버가 관리, 저장 파일을 고쳐도 복사 안 됨)**, 소환, 레이드 랭킹, 닉네임 중복확인, 쿠폰, 공지, 서버 시각을 서버로 옮길 수 있어요.
+설정 > **계정 연동** 에서 구글·애플 계정을 붙이면 기기를 바꿔도 이어 해요 (플러그인 설치 필요).
 `Assets/Resources/Settings/backend.json` 의 `mode` 가 `local` 이면 지금처럼 서버 없이, `ugs` + `projectId` 를 넣으면 서버를 써요.
 처음 설정하는 순서와 아직 안 된 것은 **[docs/SERVER_SETUP.md](docs/SERVER_SETUP.md)** 에 있어요.
 서버 스크립트는 `Assets/CloudCode/*.js` (공지·쿠폰 목록도 여기), 로직 테스트는 `node Server/tests/run-tests.js`.
@@ -248,13 +249,13 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악·효과음), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 로컬은 가상 경쟁자), Backend(GameBackend: 로컬/서버 바꿔 끼우기, UgsClient: UGS 로그인·Cloud Code 호출, 서버용 저장·소환·랭킹·닉네임·쿠폰·공지), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악·효과음), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 로컬은 가상 경쟁자), Backend(GameBackend: 로컬/서버 바꿔 끼우기, UgsClient: UGS 로그인·계정 연동·Cloud Code 호출, DiamondWallet: 다이아 지갑, AccountService/ExternalLogins: 구글·애플 연동, 서버용 저장·소환·랭킹·닉네임·쿠폰·공지), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
 ├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), EquipmentTable(장비 창: 영웅 소개·의상·장비·스킬), GameConfig(배속 포함), DefaultData(기본값)
 ├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
 ├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), ShopPopup(상점 창), EquipmentPopup(장비 창), 배속 버튼, UIFactory(코드로 UI 만들기)
-└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점, 테스트 장비, 서버: 소환표 내보내기)
-Assets/CloudCode   서버(UGS Cloud Code) 스크립트 9개: 저장 백업, 소환, 랭킹 2개, 닉네임 2개, 쿠폰, 공지, 서버 시각
+└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점, 테스트 장비, 서버: 소환표·경제표 내보내기)
+Assets/CloudCode   서버(UGS Cloud Code) 스크립트 11개: 다이아 지갑, 저장 백업·받기, 소환, 랭킹 2개, 닉네임 2개, 쿠폰, 공지, 서버 시각
 ```
 
 ### 다음 컨텐츠를 붙이는 방법

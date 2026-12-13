@@ -1,6 +1,6 @@
 // 장비·스킬 소환 (서버에서 확률을 굴려요). 한국 확률형 아이템 규정 대응:
 //   · 등급 확률, 소환 레벨, 신화 천장(300회), 10회 소환 상급 이상 1개 확정을 게임과 똑같이 서버에서 계산해요.
-//   · 천장 카운트와 누적 소환 횟수는 서버가 보관하고(플레이어가 못 고쳐요), 소환 기록을 최근 300번까지 남겨요.
+//   · 다이아 차감, 천장 카운트, 누적 소환 횟수는 서버 지갑에 보관하고(플레이어가 못 고쳐요), 소환 기록을 최근 300번까지 남겨요.
 // 소환표(GACHA_TABLES)는 유니티 메뉴 [IdleGacha > 서버 > 소환표를 서버 스크립트에 넣기] 로 게임 설정에서 다시 만들 수 있어요.
 // 확률이나 아이템을 바꾸면 그 메뉴를 누르고 이 파일을 다시 올려야(Deploy) 게임과 서버가 같아져요.
 const { DataApi } = require("@unity-services/cloud-save-1.4");
@@ -11,8 +11,6 @@ const GACHA_TABLES = {"equipment":{"singleCost":50,"tenCost":450,"mythPity":300,
 
 const GRADE_COUNT = 5; // 하급, 중급, 상급, 최상급, 신화
 const MYTH = 4, HIGH = 2;
-const STATE_KEY = "gacha";
-const LOG_KEY = "gacha_log";
 const LOG_MAX = 300;
 const MAX_IMPORTED_PULLS = 100000; // 서버 기록이 생기기 전 폰 기록을 한 번 가져올 때의 상한
 
@@ -68,12 +66,40 @@ function pickItem(table, grade, random) {
 
 // ---------- 서버 저장 ----------
 
-async function readItems(api, projectId, playerId, keys) {
-  const res = await api.getProtectedItems(projectId, playerId, keys);
-  const map = {};
-  for (const r of (res && res.data && res.data.results) || []) map[r.key] = r;
-  return map;
+// <<WALLET_LIB (wallet.js, gacha-summon.js, coupon-redeem.js 에 똑같이 들어 있어요. 고치면 세 파일 모두 같이 고쳐요)
+const WALLET_KEY = "wallet";
+const KST_MS = 9 * 60 * 60 * 1000;
+
+function kstDate(nowMs) {
+  return new Date(nowMs + KST_MS).toISOString().slice(0, 10);
 }
+function kstWeek(nowMs) {
+  const d = new Date(nowMs + KST_MS);
+  const sinceMonday = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - sinceMonday)).toISOString().slice(0, 10);
+}
+function kstMonth(nowMs) {
+  return new Date(nowMs + KST_MS).toISOString().slice(0, 7);
+}
+function emptyWallet() {
+  return { diamonds: 0, created: Date.now(), periods: {}, shop: { day: "", counts: {} }, looks: [], raidClaims: [], coupons: [], gacha: {}, ids: [] };
+}
+// 지갑을 읽어요. 없으면 null (새로 만드는 건 wallet.js 의 get 에서만)
+async function loadWallet(api, projectId, playerId) {
+  const res = await api.getProtectedItems(projectId, playerId, [WALLET_KEY]);
+  const found = ((res && res.data && res.data.results) || []).find((r) => r.key === WALLET_KEY);
+  if (!found || !found.value || typeof found.value !== "object") return null;
+  const w = Object.assign(emptyWallet(), found.value);
+  w.diamonds = Math.max(0, Math.floor(Number(w.diamonds) || 0));
+  return { wallet: w, writeLock: found.writeLock };
+}
+// writeLock 이 다르면(그사이 다른 요청이 지갑을 바꿨으면) 실패해요 → 두 번 쓰기·복사 방지
+async function saveWallet(api, projectId, playerId, wallet, writeLock) {
+  await api.setProtectedItem(projectId, playerId, { key: WALLET_KEY, value: wallet, writeLock: writeLock || undefined });
+}
+// WALLET_LIB>>
+
+const LOG_KEY = "gacha_log";
 
 function clampInt(v, min, max) {
   const n = Math.floor(Number(v));
@@ -86,18 +112,21 @@ module.exports = async ({ params, context, logger }) => {
   const table = GACHA_TABLES[bannerId];
   if (!table) return { ok: false, error: "unknown_banner" };
   const count = Number(params.count) >= 10 ? 10 : 1;
+  const cost = count >= 10 ? table.tenCost : table.singleCost * count;
 
   const { projectId, playerId } = context;
   const api = new DataApi(context);
-  const items = await readItems(api, projectId, playerId, [STATE_KEY, LOG_KEY]);
-  const stateItem = items[STATE_KEY];
-  const state = stateItem && stateItem.value && typeof stateItem.value === "object" ? stateItem.value : {};
+  const loaded = await loadWallet(api, projectId, playerId);
+  if (!loaded) return { ok: false, error: "wallet_not_ready" };
+  const w = loaded.wallet;
+  // 다이아는 서버 지갑에서 빼요 (폰 저장의 다이아는 보여 주기용)
+  if (w.diamonds < cost) return { ok: false, error: "not_enough_diamonds", diamonds: w.diamonds };
 
-  let banner = state[bannerId];
+  let banner = w.gacha[bannerId];
   if (!banner) {
-    // 서버 소환을 처음 쓰는 계정: 폰에 있던 기록을 한 번만 가져와요 (천장이 사라지지 않게)
+    // 서버 소환을 처음 쓰는 계정: 폰에 있던 천장·횟수를 한 번만 가져와요 (천장이 사라지지 않게)
     const maxPity = table.mythPity > 0 ? table.mythPity - 1 : 0;
-    banner = { pulls: clampInt(params.localPulls, 0, MAX_IMPORTED_PULLS), pity: clampInt(params.localPity, 0, maxPity), imported: true };
+    banner = { pulls: clampInt(params.localPulls, 0, MAX_IMPORTED_PULLS), pity: clampInt(params.localPity, 0, maxPity) };
   }
 
   const pullsBefore = banner.pulls;
@@ -105,21 +134,25 @@ module.exports = async ({ params, context, logger }) => {
   const grades = rollMany(table, count, pullsBefore, pityRef, Math.random);
   const itemIds = grades.map((g) => pickItem(table, g, Math.random));
 
-  state[bannerId] = { pulls: pullsBefore + count, pity: pityRef.value };
-  const log = items[LOG_KEY] && Array.isArray(items[LOG_KEY].value) ? items[LOG_KEY].value : [];
-  log.push({ t: Date.now(), banner: bannerId, count, level: levelFor(table, pullsBefore), pityBefore: banner.pity, pityAfter: pityRef.value, grades, itemIds });
-  while (log.length > LOG_MAX) log.shift();
-
+  w.diamonds -= cost;
+  w.gacha[bannerId] = { pulls: pullsBefore + count, pity: pityRef.value };
   try {
-    // writeLock: 소환을 동시에 두 번 보내도 천장 카운트가 꼬이지 않아요 (늦게 온 쪽은 실패)
-    await api.setProtectedItem(projectId, playerId, { key: STATE_KEY, value: state, writeLock: stateItem ? stateItem.writeLock : undefined });
+    // writeLock: 소환을 동시에 두 번 보내도 다이아·천장이 꼬이지 않아요 (늦게 온 쪽은 실패)
+    await saveWallet(api, projectId, playerId, w, loaded.writeLock);
   } catch (err) {
-    logger.warning("gacha state conflict", { "error.message": err.message });
+    logger.warning("gacha wallet conflict", { "error.message": err.message });
     return { ok: false, error: "busy" };
   }
+
+  // 소환 기록 (최근 300번)
+  const logRes = await api.getProtectedItems(projectId, playerId, [LOG_KEY]);
+  const logItem = ((logRes && logRes.data && logRes.data.results) || []).find((r) => r.key === LOG_KEY);
+  const log = logItem && Array.isArray(logItem.value) ? logItem.value : [];
+  log.push({ t: Date.now(), banner: bannerId, count, cost, level: levelFor(table, pullsBefore), pityBefore: banner.pity, pityAfter: pityRef.value, grades, itemIds });
+  while (log.length > LOG_MAX) log.shift();
   await api.setProtectedItem(projectId, playerId, { key: LOG_KEY, value: log });
 
-  return { ok: true, grades, itemIds, pity: pityRef.value, pulls: pullsBefore + count };
+  return { ok: true, grades, itemIds, pity: pityRef.value, pulls: pullsBefore + count, diamonds: w.diamonds };
 };
 
 module.exports.params = {

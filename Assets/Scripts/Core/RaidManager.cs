@@ -219,6 +219,11 @@ namespace IdleGacha.Core
                     new Color(1f, 0.6f, 0.6f));
                 return false;
             }
+            if (game.Backend.Wallet.IsServer)
+            {
+                ClaimRankRewardOnServer(season);
+                return true;
+            }
             if (!ranking.HasBoard(season))
             {
                 game.UI.Toast("순위를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요", new Color(1f, 0.6f, 0.6f));
@@ -243,7 +248,7 @@ namespace IdleGacha.Core
             }
             else
             {
-                game.AddDiamonds(reward.diamonds);
+                game.Backend.Wallet.Earn("raid_rank", reward.diamonds);
                 game.AddMaterial(Raid.materialId, reward.material);
                 game.SaveNow();
                 game.UI.Toast("최종 " + rank + "위 보상!  다이아 +" + reward.diamonds + "  " + Raid.materialName + " +" + reward.material,
@@ -251,6 +256,48 @@ namespace IdleGacha.Core
             }
             Changed?.Invoke();
             return true;
+        }
+
+        bool claiming; // 서버 응답을 기다리는 중
+
+        /// <summary>서버 모드: 순위와 보상을 서버가 리더보드에서 직접 계산해요 (폰 기록을 고쳐도 소용없어요).</summary>
+        void ClaimRankRewardOnServer(string season)
+        {
+            if (claiming) return;
+            claiming = true;
+            bool previous = season != Save.raidWeek;
+            game.Backend.Wallet.ClaimRaidRank(previous, r =>
+            {
+                claiming = false;
+                if (r == null || !r.ok)
+                {
+                    string why = r != null ? r.error : "보상을 받지 못했어요";
+                    game.UI.Toast(why, new Color(1f, 0.6f, 0.6f));
+                    // 서버가 이미 받았다거나 기록이 없다고 하면 다시 안 띄워요
+                    if (why == "이미 받은 보상이에요" || why == "이번 시즌 기록이 없어서 보상이 없어요") MarkClaimed(season);
+                    Changed?.Invoke();
+                    return;
+                }
+                MarkClaimed(season);
+                if (r.material > 0) game.AddMaterial(Raid.materialId, r.material);
+                game.SaveNow();
+                if (r.diamonds <= 0 && r.material <= 0)
+                    game.UI.Toast("최종 " + r.rank + "위! 이번에는 보상 구간 밖이에요", Color.white);
+                else
+                    game.UI.Toast("최종 " + r.rank + "위 보상!  다이아 +" + r.diamonds + "  " + Raid.materialName + " +" + r.material, Raid.themeColor);
+                Changed?.Invoke();
+            });
+        }
+
+        void MarkClaimed(string season)
+        {
+            Save.raidRankClaimedWeek = season;
+            if (season == Save.raidPrevWeek)
+            {
+                Save.raidPrevWeek = "";
+                Save.raidPrevScore = 0;
+            }
+            game.SaveNow();
         }
 
         // ---------- 입장 횟수 ----------
@@ -364,7 +411,7 @@ namespace IdleGacha.Core
             string text = title + "  피해량 " + NumberFormat.Short(damage) + " (" + tier + "단계)";
             if (reward != null)
             {
-                game.AddDiamonds(reward.diamonds);
+                game.Backend.Wallet.Earn("raid_tier", reward.diamonds);
                 game.AddMaterial(Raid.materialId, reward.material);
                 text += "\n다이아 +" + reward.diamonds + "  " + Raid.materialName + " +" + reward.material;
             }
