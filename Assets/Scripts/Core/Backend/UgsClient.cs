@@ -22,6 +22,8 @@ namespace IdleGacha.Core
     ///   · 로그인: 익명 로그인 (기기마다 계정 1개). 다음에 켜면 저장해 둔 세션 토큰으로 같은 계정에 다시 들어가요.
     ///   · 호출: Cloud Code 스크립트 이름 + 넘길 값(JSON) → 스크립트가 돌려준 값(JSON)
     /// 토큰은 1시간마다 만료돼서, 만료되기 전에 알아서 다시 받아요.
+    /// 첫 실행 동의(<see cref="Consent"/>)를 받기 전에는 서버 계정을 만들지 않아요.
+    /// 계정 탈퇴 중에는(<see cref="Close"/>) 탈퇴 말고 다른 서버 요청을 보내지 않아요 (지운 데이터가 다시 올라가지 않게).
     /// 앱을 지우면 세션 토큰도 지워져 새 계정이 돼요. 그래서 설정 > 계정 연동에서 구글·애플 계정을 붙여 두면
     /// 다른 기기(또는 다시 설치)에서 같은 계정으로 들어와 이어 할 수 있어요 (<see cref="AccountService"/>).
     /// </summary>
@@ -36,6 +38,8 @@ namespace IdleGacha.Core
         string idToken;
         double tokenExpiresAt;
         bool signingIn;
+        bool closed;  // 계정 탈퇴 중: 탈퇴 스크립트 말고는 보내지 않아요
+        int inFlight; // 응답을 기다리는 Cloud Code 호출 수
         readonly List<Action<bool>> waiting = new List<Action<bool>>();
 
         /// <summary>서버에 로그인한 플레이어 id (로그인 전에는 빈 글자).</summary>
@@ -53,7 +57,28 @@ namespace IdleGacha.Core
             this.settings = settings;
         }
 
-        void Start() => EnsureSignedIn(null);
+        /// <summary>응답을 기다리는 서버 호출이 몇 개인지 (탈퇴 전에 다 끝나길 기다려요).</summary>
+        public int InFlight => inFlight;
+
+        void Start()
+        {
+            if (Consent.Accepted) EnsureSignedIn(null);
+            else Consent.AcceptedNow += OnConsentAccepted; // 동의하면 그때 게스트 계정을 만들어요
+        }
+
+        void OnDestroy() => Consent.AcceptedNow -= OnConsentAccepted;
+
+        void OnConsentAccepted()
+        {
+            Consent.AcceptedNow -= OnConsentAccepted;
+            EnsureSignedIn(null);
+        }
+
+        /// <summary>계정 탈퇴를 시작해요: 이제부터 탈퇴 스크립트 말고는 서버에 보내지 않아요.</summary>
+        public void Close() => closed = true;
+
+        /// <summary>탈퇴가 서버에서 실패해서 그대로 계속할 때.</summary>
+        public void Reopen() => closed = false;
 
         // ---------- 로그인 ----------
 
@@ -76,6 +101,7 @@ namespace IdleGacha.Core
         public void EnsureSignedIn(Action<bool> done)
         {
             if (IsSignedIn) { done?.Invoke(true); return; }
+            if (!Consent.Accepted) { done?.Invoke(false); return; } // 동의 전에는 계정을 만들지 않아요
             if (done != null) waiting.Add(done);
             if (signingIn) return;
             signingIn = true;
@@ -99,7 +125,7 @@ namespace IdleGacha.Core
                     if (code >= 400 && code < 500 && code != 429) needNewAccount = true;
                 });
             }
-            if (auth == null && needNewAccount)
+            if (auth == null && needNewAccount && !closed) // 탈퇴 중에는 새 계정을 만들지 않아요
             {
                 yield return Post(AuthBase + "anonymous", "{}", AuthHeaders(), (code, text, ok) =>
                 {
@@ -217,6 +243,37 @@ namespace IdleGacha.Core
             }));
         }
 
+        /// <summary>
+        /// 지금 로그인한 서버 계정(Unity Authentication)을 지워요. 계정 탈퇴의 마지막 단계예요.
+        /// 게임 데이터는 먼저 account-delete 스크립트로 지워야 해요 (계정만 지우면 데이터가 남아요).
+        /// 이미 없는 계정(404)이면 지워진 것으로 봐요.
+        /// </summary>
+        public void DeletePlayer(Action<bool> done)
+        {
+            EnsureSignedIn(ok =>
+            {
+                if (!ok || string.IsNullOrEmpty(PlayerId)) { done?.Invoke(false); return; }
+                StartCoroutine(Send(UnityWebRequest.kHttpVerbDELETE, "https://player-auth.services.api.unity.com/v1/users/" + PlayerId, BearerHeaders(), (code, text, success) =>
+                {
+                    if (!success && code != 404) Debug.LogWarning("[UGS] 계정 삭제 실패 (" + code + "): " + text);
+                    done?.Invoke(success || code == 404);
+                }));
+            });
+        }
+
+        static IEnumerator Send(string method, string url, Dictionary<string, string> headers, Action<long, string, bool> done)
+        {
+            using (var req = new UnityWebRequest(url, method))
+            {
+                req.downloadHandler = new DownloadHandlerBuffer();
+                if (headers != null)
+                    foreach (var h in headers) req.SetRequestHeader(h.Key, h.Value);
+                req.timeout = TimeoutSeconds;
+                yield return req.SendWebRequest();
+                done(req.responseCode, req.downloadHandler != null ? req.downloadHandler.text : null, req.result == UnityWebRequest.Result.Success);
+            }
+        }
+
         Dictionary<string, string> BearerHeaders()
         {
             var h = AuthHeaders();
@@ -244,10 +301,13 @@ namespace IdleGacha.Core
         /// </summary>
         public void Call(string script, string paramsJson, Action<ServerResult> done)
         {
+            if (closed && script != UgsScripts.AccountDelete) { done?.Invoke(new ServerResult { ok = false, error = "closed" }); return; }
+            inFlight++; // 로그인을 기다리는 동안도 셈에 넣어요
+            Action<ServerResult> finish = r => { inFlight--; done?.Invoke(r); };
             EnsureSignedIn(ok =>
             {
-                if (!ok) { done?.Invoke(new ServerResult { ok = false, error = "auth" }); return; }
-                StartCoroutine(CallRoutine(script, paramsJson, done, true));
+                if (!ok) { finish(new ServerResult { ok = false, error = "auth" }); return; }
+                StartCoroutine(CallRoutine(script, paramsJson, finish, true));
             });
         }
 

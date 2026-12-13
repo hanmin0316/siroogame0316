@@ -6,19 +6,21 @@ const { DataApi } = require("@unity-services/cloud-save-1.4");
 const LEADERBOARD_ID = "raid_weekly";
 const TOP = 50;
 const PLAYER_NAMES_ID = "player_nicknames"; // nickname-register 가 저장해요 (p_playerId → 닉네임)
+const DELETED_ID = "deleted_players";       // account-delete 가 저장해요 (탈퇴한 플레이어는 순위표에서 숨겨요)
 
 function results(res) {
   return (res && res.data && res.data.results) || [];
 }
 
-async function nicknames(dataApi, projectId, playerIds) {
-  const names = {};
+// customId 목록에서 p_playerId 열쇠들을 20개씩 읽어요 → { playerId: 값 }
+async function readByPlayer(dataApi, projectId, customId, playerIds) {
+  const found = {};
   const keys = playerIds.map((id) => "p_" + id);
   for (let i = 0; i < keys.length; i += 20) {
-    const res = await dataApi.getPrivateCustomItems(projectId, PLAYER_NAMES_ID, keys.slice(i, i + 20));
-    for (const r of results(res)) names[r.key.slice(2)] = r.value;
+    const res = await dataApi.getPrivateCustomItems(projectId, customId, keys.slice(i, i + 20));
+    for (const r of results(res)) found[r.key.slice(2)] = r.value;
   }
-  return names;
+  return found;
 }
 
 async function latestArchivedVersion(api, projectId) {
@@ -30,8 +32,10 @@ async function latestArchivedVersion(api, projectId) {
 }
 
 module.exports = async ({ params, context, logger }) => {
-  const { projectId, playerId, accessToken } = context;
-  const api = new LeaderboardsApi({ accessToken });
+  const { projectId, playerId } = context;
+  // 서버 권한(serviceToken)으로 읽어요. 플레이어가 리더보드를 직접 여는 건 접근 제어로 막아서(회원번호가 보이지 않게),
+  // 순위표는 이 스크립트가 닉네임·점수만 골라서 돌려줘요.
+  const api = new LeaderboardsApi(context);
   const dataApi = new DataApi(context);
   const previous = !!params.previous;
 
@@ -46,9 +50,11 @@ module.exports = async ({ params, context, logger }) => {
     try { me = (await api.getLeaderboardPlayerScore(projectId, LEADERBOARD_ID, playerId)).data; } catch (e) { me = null; }
   }
 
-  const rows = results(page).slice();
+  let rows = results(page).slice();
   if (me && me.playerId && !rows.some((r) => r.playerId === me.playerId)) rows.push(me);
-  const names = await nicknames(dataApi, projectId, rows.map((r) => r.playerId));
+  const deleted = await readByPlayer(dataApi, projectId, DELETED_ID, rows.map((r) => r.playerId));
+  rows = rows.filter((r) => !deleted[r.playerId]);
+  const names = await readByPlayer(dataApi, projectId, PLAYER_NAMES_ID, rows.map((r) => r.playerId));
 
   const entries = rows.map((r) => ({
     rank: (Number(r.rank) || 0) + 1, // 리더보드 순위는 0부터, 게임은 1위부터

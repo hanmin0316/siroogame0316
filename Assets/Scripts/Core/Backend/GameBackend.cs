@@ -26,6 +26,13 @@ namespace IdleGacha.Core
 
         public bool IsServer => Ugs != null;
 
+        /// <summary>
+        /// 회원번호(PID): 이 플레이어를 가리키는 하나뿐인 id. 서버 모드면 서버 계정 id(로그인 전에는 빈 글자),
+        /// 로컬이면 이 기기에서 만든 id. 설정 > 계정에 보여 주고, 문의·환불 때 이 번호로 찾아요.
+        /// 서버 데이터는 이 id 로만 나뉘고, 서버 스크립트는 로그인 토큰의 id 만 써서 다른 사람 데이터를 읽거나 쓸 수 없어요.
+        /// </summary>
+        public string PlayerId => Ugs != null ? Ugs.PlayerId : LocalPlayerId.Get();
+
         public INicknameService Nicknames { get; private set; }
         public INoticeService Notices { get; private set; }
         public ICouponService Coupons { get; private set; }

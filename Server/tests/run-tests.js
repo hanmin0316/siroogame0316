@@ -14,6 +14,7 @@ function makeFakes() {
   const custom = {};  // customId -> key -> {value, writeLock}
   const board = {};   // playerId -> score
   const archived = []; // [{id, end, scores: {playerId: score}}]
+  const tokens = [];   // 서비스 SDK 를 어떤 토큰으로 만들었는지 (serviceToken / accessToken)
 
   function setIn(store, key, item) {
     const cur = store[key];
@@ -34,20 +35,29 @@ function makeFakes() {
     async setProtectedItemBatch(projectId, playerId, body) { for (const it of body.data) await this.setProtectedItem(projectId, playerId, it); }
     async getPrivateCustomItems(projectId, id, keys) { return getFrom(custom[id] || {}, keys); }
     async setPrivateCustomItem(projectId, id, item) { setIn((custom[id] = custom[id] || {}), item.key, item); return { data: {} }; }
+    async deletePrivateCustomItem(key, projectId, id) { if (!custom[id] || !custom[id][key]) throw new Error("404 not found"); delete custom[id][key]; }
+    async deleteProtectedItems(projectId, playerId) { delete players[playerId]; }
+    async deleteItems() {}
+    async deletePublicItems() {}
   }
   function ranked(scores) {
     return Object.entries(scores).sort((a, b) => b[1] - a[1]).map(([playerId, score], rank) => ({ playerId, score, rank }));
   }
   class LeaderboardsApi {
-    async addLeaderboardPlayerScore(projectId, id, playerId, body) { board[playerId] = Math.max(board[playerId] || 0, body.score); }
-    async getLeaderboardScores(projectId, id, offset, limit) { const r = ranked(board); return { data: { results: r.slice(offset, offset + limit), total: r.length } }; }
+    // 진짜 SDK 처럼: context 를 넘기면 serviceToken, { accessToken } 을 넘기면 플레이어 토큰
+    constructor(opts) { this.token = opts && opts.serviceToken ? "service" : opts && opts.accessToken ? "player" : "none"; tokens.push(this.token); }
+    async addLeaderboardPlayerScore(projectId, id, playerId, body) {
+      if (this.token !== "service") throw new Error("403 플레이어 토큰으로는 리더보드에 못 써요 (project-access.ac)");
+      board[playerId] = Math.max(board[playerId] || 0, body.score);
+    }
+        async getLeaderboardScores(projectId, id, offset, limit) { const r = ranked(board); return { data: { results: r.slice(offset, offset + limit), total: r.length } }; }
     async getLeaderboardPlayerScore(projectId, id, playerId) { const e = ranked(board).find((r) => r.playerId === playerId); if (!e) throw new Error("404"); return { data: e }; }
     async getLeaderboardVersions() { return { data: { results: archived.map((a) => ({ id: a.id, end: a.end })) } }; }
     async getLeaderboardVersionScores(projectId, id, v, offset, limit) { const r = ranked(archived.find((a) => a.id === v).scores); return { data: { results: r.slice(offset, offset + limit), total: r.length } }; }
     async getLeaderboardVersionPlayerScore(projectId, id, v, playerId) { const e = ranked(archived.find((a) => a.id === v).scores).find((r) => r.playerId === playerId); if (!e) throw new Error("404"); return { data: e }; }
   }
   function resetBoard(id, end) { archived.push({ id, end, scores: { ...board } }); for (const k of Object.keys(board)) delete board[k]; }
-  return { players, custom, board, resetBoard, modules: { "@unity-services/cloud-save-1.4": { DataApi }, "@unity-services/leaderboards-1.1": { LeaderboardsApi } } };
+  return { players, custom, board, tokens, resetBoard, modules: { "@unity-services/cloud-save-1.4": { DataApi }, "@unity-services/leaderboards-1.1": { LeaderboardsApi } } };
 }
 
 let fakes;
@@ -279,6 +289,83 @@ test("저장 백업: 크기·JSON 확인", async () => {
   assert.strictEqual((await call("save-put", "s", { json: "{bad" })).ok, false);
   assert.ok((await call("save-put", "s", { json: JSON.stringify({ gold: 1 }), savedAtTicks: 1 })).ok);
   assert.strictEqual(JSON.parse(fakes.players.s.save.value).gold, 1);
+});
+
+test("계정 탈퇴: 확인 글자가 있어야 하고, 내 데이터만 지워요", async () => {
+  assert.strictEqual((await call("account-delete", "d1", {})).error, "confirm");
+  await call("nickname-register", "d1", { name: "탈퇴할사람" });
+  await call("nickname-register", "d2", { name: "남을사람" });
+  await call("save-put", "d1", { json: JSON.stringify({ gold: 1 }) });
+  await call("save-put", "d2", { json: JSON.stringify({ gold: 2 }) });
+  await newWallet("d1", 100);
+  await newWallet("d2", 200);
+  assert.ok((await call("account-delete", "d1", { confirm: "DELETE" })).ok);
+  assert.strictEqual(fakes.players.d1, undefined, "d1 의 저장·지갑·닉네임이 다 지워져요");
+  assert.strictEqual((await call("save-get", "d1")).exists, false);
+  assert.strictEqual(JSON.parse((await call("save-get", "d2")).json).gold, 2, "다른 사람 데이터는 그대로");
+  assert.strictEqual((await wallet("d2", { action: "get" })).diamonds, 200);
+  assert.strictEqual(fakes.custom.player_nicknames.p_d1, undefined);
+  assert.strictEqual(fakes.custom.player_nicknames.p_d2.value, "남을사람");
+  assert.ok((await call("nickname-register", "d3", { name: "탈퇴할사람" })).ok, "탈퇴한 사람의 닉네임은 풀려요");
+  assert.strictEqual((await call("nickname-check", "d3", { name: "남을사람" })).error, "taken");
+  assert.ok((await call("account-delete", "d1", { confirm: "DELETE" })).ok, "두 번 불러도 괜찮아요 (다시 시도)");
+});
+
+test("계정 탈퇴: 레이드 순위표에서 바로 사라져요", async () => {
+  await call("nickname-register", "k1", { name: "일등" });
+  await call("nickname-register", "k2", { name: "이등" });
+  await call("raid-submit", "k1", { score: 900 });
+  await call("raid-submit", "k2", { score: 100 });
+  await call("account-delete", "k1", { confirm: "DELETE" });
+  const b = await call("raid-board", "k2", {});
+  assert.deepStrictEqual(b.entries.map((e) => e.name), ["이등"]);
+  fakes.resetBoard("v1", "2026-12-14T15:00:00Z");
+  const prev = await call("raid-board", "k2", { previous: true });
+  assert.deepStrictEqual(prev.entries.map((e) => e.name), ["이등"], "지난 시즌 순위표에서도 숨겨요");
+});
+
+test("접근 권한: 모든 스크립트는 부른 사람(context.playerId)의 데이터만 써요", async () => {
+  const fs = require("fs");
+  for (const f of fs.readdirSync(SCRIPTS).filter((n) => n.endsWith(".js"))) {
+    const src = fs.readFileSync(path.join(SCRIPTS, f), "utf8");
+    // 다른 사람 id 를 넘겨받는 파라미터가 없어야 해요
+    assert.ok(!/params\.(playerId|player|otherPlayerId|targetId|userId|uid)\b/.test(src), f + ": 다른 플레이어 id 를 받으면 안 돼요");
+    assert.ok(!/playerId\s*:\s*\{\s*type/.test(src), f + ": playerId 파라미터를 선언하면 안 돼요");
+    // 플레이어 데이터를 읽거나 쓸 때 playerId 는 context 에서만 와요
+    const uses = src.match(/(get|set|delete)(Protected|Public)?Items?(Batch)?\(projectId, ([a-zA-Z.]+)/g) || [];
+    for (const u of uses) assert.ok(/, playerId$/.test(u), f + ": " + u);
+  }
+});
+
+test("접근 권한: 리더보드는 서버 권한으로만 읽고 쓰고, 플레이어 직접 접근은 막아요", async () => {
+  await call("raid-submit", "t1", { score: 5 });
+  assert.strictEqual(fakes.board.t1, 5);
+  assert.strictEqual(fakes.tokens[fakes.tokens.length - 1], "service");
+  const fs = require("fs");
+  const policy = JSON.parse(fs.readFileSync(path.join(SCRIPTS, "project-access.ac"), "utf8"));
+  const denies = policy.Statements.filter((s) => s.Effect === "Deny" && s.Principal === "Player" && (s.Action.includes("Write") || s.Action.includes("*"))).map((s) => s.Resource);
+  assert.ok(denies.includes("urn:ugs:leaderboards:/**"), "플레이어가 리더보드에 직접 점수 쓰기 금지");
+  await call("raid-board", "t1", {});
+  await wallet("t1", { action: "get", localDiamonds: 0 });
+  await wallet("t1", { action: "raid_claim" });
+  assert.ok(fakes.tokens.every((t) => t === "service"), "리더보드는 모두 서버 권한으로 읽고 써요 (플레이어 토큰 " + fakes.tokens.join(",") + ")");
+  for (const f of require("fs").readdirSync(SCRIPTS).filter((n) => n.endsWith(".js")))
+    assert.ok(!/LeaderboardsApi\(\{\s*accessToken/.test(require("fs").readFileSync(path.join(SCRIPTS, f), "utf8")), f + ": 리더보드를 플레이어 토큰으로 열면 접근 제어에 막혀요");
+  assert.ok(denies.includes("urn:ugs:cloud-save:/**"), "플레이어가 Cloud Save 에 직접 쓰기 금지");
+});
+
+test("관리자(테스트) 기능: 운영(production) 서버에서는 다이아 지급이 안 돼요", async () => {
+  await newWallet("adm", 0);
+  envName = "production";
+  const r = await wallet("adm", { action: "earn", earns: [{ id: "x1", source: "dev", amount: 5000 }] });
+  assert.strictEqual(r.diamonds, 0);
+  const iap = await wallet("adm", { action: "earn", earns: [{ id: "x2", source: "iap", amount: 500, ref: "pkg_dia_300" }] });
+  assert.strictEqual(iap.diamonds, 0, "영수증 검사 전에는 운영 서버에서 결제 다이아도 안 들어와요");
+});
+
+test("홈페이지용 약관 HTML 이 게임 안 글과 같아요", async () => {
+  const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "..", "tools", "legal-site.js"), "--check"], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stderr);
 });
 
 (async () => {
