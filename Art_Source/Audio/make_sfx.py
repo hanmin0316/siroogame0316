@@ -5,10 +5,13 @@
   -> Assets/Resources/Audio/SFX/*.ogg     (게임용)
   -> Art_Source/Audio/preview/sfx_all.mp3 (모든 효과음을 이름 순서대로 이어 붙인 미리듣기)
 
+  python3 Art_Source/Audio/make_sfx.py hit crit   # 이름을 주면 그 소리만 게임 파일로 다시 써요
+
 필요한 것: numpy, ffmpeg
 """
 import os
 import subprocess
+import sys
 import wave
 import numpy as np
 
@@ -87,28 +90,108 @@ def chime(freqs, step=0.05, decay=6.0, length=0.6):
                  for i, f in enumerate(freqs)])
 
 
+# ---------- 녹음 소리 + 필터 (평타·치명타용) ----------
+# 평타·치명타는 Kenney "Impact Sounds"(CC0, 저작권 없음)의 실제 녹음 타격음에 낮은 쿵 소리를 겹쳐 만들어요.
+# 쓰는 원본만 Art_Source/Audio/kenney 에 넣어 뒀어요 (출처: https://kenney.nl/assets/impact-sounds).
+KENNEY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kenney")
+
+
+def load(name):
+    """kenney 폴더의 ogg 를 모노 float 로 읽어요 (앞쪽 무음은 잘라요)"""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(KENNEY, name + ".ogg"),
+                          "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32).astype(np.float64)
+    i = int(np.argmax(np.abs(x) > 0.02 * np.max(np.abs(x))))
+    return x[max(0, i - 40):] / np.max(np.abs(x))
+
+
+def biquad(x, kind, f, q=0.707, gain_db=0.0):
+    """RBJ 2차 필터 (lowpass / highpass / bandpass / lowshelf / highshelf / peak)"""
+    w = 2 * np.pi * f / SR
+    cw, sw = np.cos(w), np.sin(w)
+    al = sw / (2 * q)
+    A = 10 ** (gain_db / 40)
+    if kind == "lowpass":
+        b = [(1 - cw) / 2, 1 - cw, (1 - cw) / 2]; a = [1 + al, -2 * cw, 1 - al]
+    elif kind == "highpass":
+        b = [(1 + cw) / 2, -(1 + cw), (1 + cw) / 2]; a = [1 + al, -2 * cw, 1 - al]
+    elif kind == "bandpass":
+        b = [al, 0, -al]; a = [1 + al, -2 * cw, 1 - al]
+    elif kind == "peak":
+        b = [1 + al * A, -2 * cw, 1 - al * A]; a = [1 + al / A, -2 * cw, 1 - al / A]
+    elif kind in ("lowshelf", "highshelf"):
+        sq = 2 * np.sqrt(A) * al
+        s = 1 if kind == "lowshelf" else -1
+        b = [A * ((A + 1) - s * (A - 1) * cw + sq), s * 2 * A * ((A - 1) - s * (A + 1) * cw), A * ((A + 1) - s * (A - 1) * cw - sq)]
+        a = [(A + 1) + s * (A - 1) * cw + sq, -s * 2 * ((A - 1) + s * (A + 1) * cw), (A + 1) + s * (A - 1) * cw - sq]
+    else:
+        raise ValueError(kind)
+    b = [v / a[0] for v in b]; a1, a2 = a[1] / a[0], a[2] / a[0]
+    y = np.zeros_like(x)
+    x1 = x2 = y1 = y2 = 0.0
+    for n, v in enumerate(x):
+        o = b[0] * v + b[1] * x1 + b[2] * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, v, y1, o
+        y[n] = o
+    return y
+
+
+def sweep_band(x, f0, f1, q=1.2, block=256):
+    """대역 통과 주파수를 f0 → f1 로 옮기며 걸러요 (휙 하는 바람 소리)"""
+    out = np.zeros_like(x)
+    n = len(x)
+    for i in range(0, n, block):
+        f = f0 * (f1 / f0) ** (i / n)
+        seg = x[max(0, i - 512):i + block]
+        out[i:i + block] = biquad(seg, "bandpass", f, q)[-len(x[i:i + block]):]
+    return out
+
+
+def room(x, ms=(23, 37, 53, 71), g=0.18, decay=0.55):
+    """아주 짧은 방 울림 (소리가 얇게 들리지 않게)"""
+    out = np.concatenate([x, np.zeros(int(SR * 0.12))])
+    for k, d in enumerate(ms):
+        i = int(SR * d / 1000)
+        tail = lp(x, 6) * g * decay ** k
+        out[i:i + len(x)] += tail
+    return out
+
+
+def soft_clip(x, drive=1.5):
+    return np.tanh(x * drive) / np.tanh(drive)
+
+
+def thump(f0, f1, sec, decay):
+    """낮게 떨어지는 쿵 (사인파)"""
+    return attack(sweep(f0, f1, sec, curve=0.4) * np.exp(-T(sec) * decay), 2)
+
+
 # ---------- 평타 ----------
 
 def sfx_slash():
-    """칼 휘두르기: 짧은 바람 소리 쉭"""
-    t = T(0.16)
-    n = hp(noise(0.16), 1)
-    env = np.sin(np.pi * np.clip(t / 0.16, 0, 1)) ** 2
-    return lp(n, 3) * env * (0.6 + 0.4 * np.sin(2 * np.pi * 12 * t))
+    """칼 휘두르기: 낮고 굵은 바람 소리 '훅' (고음 잡음 대신 대역을 좁혀 둔탁하게)"""
+    sec = 0.2
+    t = T(sec)
+    n = sweep_band(noise(sec), 1800, 600, q=1.4)
+    env = np.sin(np.pi * np.clip(t / sec, 0, 1)) ** 1.5
+    return biquad(n * env, "lowpass", 3000)
 
 
 def sfx_bow():
-    """활 쏘기: 줄 튕기는 '팅' + 화살 바람"""
-    twang = attack(sweep(330, 250, 0.22, shape="tri") * np.exp(-T(0.22) * 18), 1)
-    whoosh = lp(hp(noise(0.12)), 2) * np.sin(np.pi * T(0.12) / 0.12) * 0.35
-    return mix((twang, 0, 0.9), (whoosh, 0.02, 1))
+    """활 쏘기: 낮은 줄 '퉁' + 짧은 화살 바람"""
+    twang = attack(sweep(260, 200, 0.2, shape="tri") * np.exp(-T(0.2) * 20), 1)
+    twang = biquad(twang, "lowpass", 1800)
+    whoosh = sweep_band(noise(0.13), 1600, 700, q=1.5) * np.sin(np.pi * T(0.13) / 0.13)
+    return mix((twang, 0, 0.9), (whoosh, 0.015, 0.8))
 
 
 def sfx_magic():
-    """마법탄: 반짝 올라가는 '퓨잉'"""
-    s = sweep(500, 1400, 0.2, curve=0.6, shape="sq") * np.exp(-T(0.2) * 10)
-    sp = chime([1760, 2349], step=0.04, decay=18, length=0.25)
-    return mix((attack(s, 2), 0, 0.45), (sp, 0.02, 0.35))
+    """마법탄: 낮게 웅 하고 나가는 '부웅' (날카로운 반짝임 빼고)"""
+    body = sweep(330, 660, 0.22, curve=0.7, shape="tri") * np.exp(-T(0.22) * 9)
+    air = sweep_band(noise(0.22), 500, 1400, q=2.0) * np.exp(-T(0.22) * 8)
+    shimmer = chime([880, 1109], step=0.03, decay=16, length=0.22)
+    out = mix((attack(body, 4), 0, 0.6), (air, 0, 0.5), (shimmer, 0.02, 0.12))
+    return biquad(out, "lowpass", 3200)
 
 
 def sfx_heal_cast():
@@ -116,19 +199,39 @@ def sfx_heal_cast():
     return chime([784, 988, 1175], step=0.045, decay=10, length=0.35) * 0.7
 
 
+def fit(x, sec, fade_ms=60):
+    """길이를 sec 로 자르고 끝을 부드럽게 줄여요"""
+    x = x[:int(SR * sec)].copy()
+    n = min(len(x), int(SR * fade_ms / 1000))
+    x[-n:] *= np.linspace(1, 0, n) ** 2
+    return x
+
+
 def sfx_hit():
-    """맞았을 때: 퍽 (몸통 + 짧은 잡음)"""
-    body = attack(sweep(220, 90, 0.12) * np.exp(-T(0.12) * 25), 1)
-    crack = lp(hp(noise(0.05)), 2) * np.exp(-T(0.05) * 70)
-    return mix((body, 0, 1.0), (crack, 0, 0.5))
+    """평타 맞음: 녹음한 주먹 타격 '퍽' + 중저음 몸통.
+    폰 스피커는 200Hz 아래를 거의 못 내서, 몸통을 250~800Hz 에 두고 4kHz 위 쇳소리는 깎아요."""
+    punch = load("impact_punch_medium_000")
+    punch = biquad(punch, "highpass", 90)
+    punch = biquad(punch, "peak", 650, q=0.9, gain_db=4)
+    punch = biquad(punch, "highshelf", 3500, gain_db=-10)
+    body = biquad(attack(sweep(320, 160, 0.1, curve=0.5, shape="tri") * np.exp(-T(0.1) * 32), 2), "lowpass", 1500)
+    snap = biquad(noise(0.03), "bandpass", 1600, q=1.2) * np.exp(-T(0.03) * 150)
+    x = mix((punch, 0, 1.0), (body, 0, 0.35), (snap, 0, 0.9))
+    return fit(soft_clip(room(x, g=0.1), 1.3), 0.3)
 
 
 def sfx_crit():
-    """치명타: 묵직한 쾅 + 반짝 '챙'"""
-    boom = attack(sweep(160, 45, 0.35, curve=0.5) * np.exp(-T(0.35) * 9), 1)
-    crack = lp(hp(noise(0.12)), 2) * np.exp(-T(0.12) * 30)
-    ring = chime([1568, 2093, 3136], step=0.0, decay=9, length=0.45)
-    return mix((boom, 0, 1.0), (crack, 0, 0.7), (ring, 0.01, 0.35))
+    """치명타: 무거운 타격 '콰앙' + 짧은 쇳소리. 높은 '챙' 차임 대신 중음(0.6~1.5kHz) 금속 울림."""
+    punch = load("impact_punch_heavy_002")
+    soft = load("impact_soft_heavy_002")
+    metal = biquad(load("impact_metal_heavy_001"), "lowpass", 2400)
+    metal = biquad(metal, "peak", 1000, q=1.0, gain_db=4)
+    body = biquad(attack(sweep(260, 110, 0.22, curve=0.5, shape="tri") * np.exp(-T(0.22) * 14), 2), "lowpass", 1600)
+    x = mix((punch, 0, 1.0), (soft, 0, 0.45), (body, 0, 0.45), (metal, 0.006, 0.8))
+    x = biquad(x, "highpass", 70)
+    x = biquad(x, "peak", 500, q=0.8, gain_db=3)
+    x = biquad(x, "highshelf", 4000, gain_db=-8)
+    return fit(soft_clip(room(x, g=0.2), drive=1.8), 0.5, 120)
 
 
 def sfx_hurt():
@@ -258,12 +361,14 @@ if __name__ == "__main__":
     for name, fn in SOUNDS.items():
         x = tail_fade(fn())
         x = x / np.max(np.abs(x)) * 0.85  # 모두 같은 최대 크기로 (게임에서 따로 크기 조절)
+        preview += [x, np.zeros(int(0.45 * SR))]
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
         tmp = os.path.join(OUT_PREVIEW, "_" + name + ".wav")
         write_wav(tmp, x)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:a", "libvorbis", "-q:a", "6",
                         os.path.join(OUT_GAME, name + ".ogg")], check=True)
         os.remove(tmp)
-        preview += [x, np.zeros(int(0.45 * SR))]
         print(name, "%.2f초" % (len(x) / SR))
     tmp = os.path.join(OUT_PREVIEW, "_sfx_all.wav")
     write_wav(tmp, np.concatenate(preview))

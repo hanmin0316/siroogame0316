@@ -157,6 +157,7 @@
   - 스킬은 아직 능력치만 올려 주는 방식이라, 스킬 소리는 장비 창에서 **배우기·레벨업** 할 때 나요.
   - 음악 버튼 아래 **효과음 켜짐/꺼짐** 버튼으로 따로 끄고 켤 수 있어요 (저장돼요).
   - 소리는 `Assets/Resources/Audio/SFX` 에 있고 `python3 Art_Source/Audio/make_sfx.py` 로 다시 만들 수 있어요. 스킬 소리 파일 이름은 스킬 id 와 같아요 (예: `knight_skill1.ogg`). 새 스킬을 추가하면 같은 이름으로 파일만 넣으면 돼요.
+  - 평타 맞는 소리(`hit`)·치명타(`crit`)는 무료(CC0) [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) 의 실제 녹음 타격음에 중저음을 겹쳐 만들어요. 폰 스피커에서 쇳소리처럼 높게 들리지 않도록 4kHz 위는 깎고 250~1500Hz 쪽을 살렸어요. 원본은 `Art_Source/Audio/kenney`. 칼·활·마법 휘두르는 소리도 같이 낮췄어요.
 - 진행 상황은 **5분마다** 자동 저장돼요. 소환·강화·구매·스테이지 클리어 때와 앱을 내리거나 끌 때는 바로 저장해요.
 
 ## 실행 방법 (처음 하시는 분용)
@@ -284,6 +285,7 @@ Assets/Scripts
 - 공격은 **기본 공격**과 **치명타 공격** 두 가지예요. 영웅 데이터의 **Crit Chance**(치명타 확률, 기본 15%)와 **Crit Multiplier**(피해 배율, 기본 2배)로 조절해요. 치명타는 더 길게 힘을 모았다 크게 휘두르고, 노란 X자 베기·큰 숫자·화면 흔들림·아주 잠깐 멈춤이 나와요.
 - 평타 모션은 코드로 움직여요 (`Assets/Scripts/Battle/UnitAnimator.cs`). 영웅 데이터의 **Motion** 칸에서 근접/활/마법/회복을 고를 수 있어요. 나중에 Spine 같은 뼈대 애니메이션을 쓰면 이 파일만 바꿔 끼우면 돼요.
 - 그림 크기가 어색하면 `Assets/Scripts/Core/ArtLibrary.cs` 의 `HeroCanvasHeight`, `MonsterCanvasHeight` 숫자로 조절해요.
+- 사냥터에서 캐릭터·몬스터를 한꺼번에 키우거나 줄이려면 `BattleManager.UnitScale` (지금 1.2배) 하나만 바꾸면 돼요. 발 위치는 그대로 두고 위로 커지고, 체력바·이름표·그림자·근접 공격 거리도 따라 맞춰져요.
 - 화면 색은 `Assets/Scripts/Core/Theme.cs` 한 곳에 모여 있어요.
 - 창 모양은 **코믹 팝** 스타일이에요 (굵은 검정 테두리, 그림자, 망점 무늬, 별·집중선 장식). 모든 창·버튼이 `UIFactory.RoundPanel`, `UIFactory.CreateButton`, `UIFactory.TabButton` 을 같이 쓰기 때문에 이 세 곳만 바꾸면 전체 모양이 바뀌어요. 아래 탭 색은 `Theme.TabColor` 에 있어요.
 - 글꼴은 `Assets/Resources/Fonts` 에 있어요 (주아체: 제목·버튼, 고운돋움: 본문). 둘 다 SIL 오픈 폰트 라이선스(OFL)라 게임에 무료로 넣을 수 있고, 라이선스 파일을 같이 두었어요.
