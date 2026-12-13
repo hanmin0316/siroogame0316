@@ -29,7 +29,7 @@ namespace IdleGacha.EditorTools
 
         // 구글 플레이 규칙 (2026년 8월 31일부터 새 앱·업데이트는 Android 16 = API 36 이상을 목표로 해야 해요)
         const int TargetApi = 36;
-        const AndroidSdkVersions MinApi = AndroidSdkVersions.AndroidApiLevel24; // Android 7.0 이상 (2016년 이후 폰)
+        const AndroidSdkVersions MinApi = (AndroidSdkVersions)26; // Android 8.0 이상 (2017년 이후 폰). 최신 Unity 6 는 26 아래를 받지 않아요
 
         const string IconFolder = "Assets/AppIcon";
         const string ScenePath = "Assets/Scenes/Main.unity";
@@ -156,19 +156,36 @@ namespace IdleGacha.EditorTools
             foreach (var kind in PlayerSettings.GetSupportedIconKinds(Android))
             {
                 var icons = PlayerSettings.GetPlatformIcons(Android, kind);
-                bool adaptive = icons.Length > 0 && icons[0].maxLayerCount >= 2; // 적응형만 층이 2개
                 foreach (var platformIcon in icons)
                 {
-                    if (adaptive && bg != null && fg != null) platformIcon.SetTextures(bg, fg); // 0 = 배경, 1 = 앞
-                    else
+                    // 적응형 아이콘은 층이 여러 개(배경, 앞, 유니티 버전에 따라 단색 테마 층까지)예요.
+                    // 버전마다 원하는 층 수가 달라서, 아이콘이 받아 주는 개수를 차례로 시도해요.
+                    var counts = new[] { platformIcon.minLayerCount, platformIcon.maxLayerCount, 2, 3, 1 }
+                        .Where(c => c >= 1).Distinct();
+                    bool done = false;
+                    foreach (int n in counts)
                     {
-                        var layers = new Texture2D[Math.Max(1, platformIcon.minLayerCount)];
-                        layers[0] = icon;
-                        platformIcon.SetTextures(layers);
+                        try { platformIcon.SetTextures(Layers(n, icon, bg, fg)); done = true; break; }
+                        catch (InvalidOperationException) { }
                     }
+                    if (!done) Debug.LogWarning("[폰 빌드] 아이콘 한 칸(" + kind + ")을 못 채웠어요. Player Settings → Icon 에서 직접 넣어 주세요.");
                 }
                 PlayerSettings.SetPlatformIcons(Android, kind, icons);
             }
+        }
+
+        /// <summary>층 n개: 1개면 아이콘 그대로, 2개 이상이면 [배경, 앞, (단색 테마 층은 비워 둠)].</summary>
+        static Texture2D[] Layers(int n, Texture2D icon, Texture2D bg, Texture2D fg)
+        {
+            var layers = new Texture2D[n];
+            if (n == 1 || bg == null || fg == null)
+            {
+                for (int i = 0; i < n; i++) layers[i] = i == 0 ? icon : null;
+                return layers;
+            }
+            layers[0] = bg;
+            layers[1] = fg;
+            return layers;
         }
 
         /// <summary>아이콘 그림은 압축하지 않고 그대로 (흐려지지 않게).</summary>
@@ -268,7 +285,7 @@ namespace IdleGacha.EditorTools
 
         // ---------- 도우미 ----------
 
-        static string MinApiLabel() => MinApi == AndroidSdkVersions.AndroidApiLevel24 ? "7.0" : MinApi.ToString();
+        static string MinApiLabel() => (int)MinApi == 26 ? "8.0" : ((int)MinApi).ToString();
 
         /// <summary>API 36 을 목표로 하려면 Unity 6000.0.46f1 이상이 필요해요.</summary>
         static string VersionWarning()
