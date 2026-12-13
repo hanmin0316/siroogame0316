@@ -53,7 +53,7 @@ namespace IdleGacha.UI
             detailText.supportRichText = true;
 
             UIFactory.Label(Area(box, 0.595f, 0.64f), "피해량 단계별 보상 (한 판 기준)", 34, TextAnchor.MiddleCenter, new Color(0.8f, 0.8f, 0.85f));
-            tiersText = UIFactory.Label(Area(box, 0.19f, 0.595f), "", 31, TextAnchor.UpperCenter, Color.white);
+            tiersText = UIFactory.Label(Area(box, 0.19f, 0.595f), "", 25, TextAnchor.UpperCenter, Color.white);
             tiersText.supportRichText = true;
 
             // 도전 / 소탕 / 랭킹 / 닫기
@@ -150,10 +150,13 @@ namespace IdleGacha.UI
                 var t = data.tiers[i];
                 int tier = i + 1;
                 string line = tier + "단계   " + NumberFormat.Short(t.damage) + " 이상   다이아 " + t.diamonds + " · 돌파 재료 " + t.material;
+                if (tier == data.ImmortalTier) line += "  <color=#ff7de0>★불사</color>";
                 if (tier == bestTier) line = "<color=#ffd84d>" + line + "  ← 최고</color>";
                 else if (tier > bestTier) line = "<color=#9a9aa8>" + line + "</color>";
                 sb.Append(line).Append('\n');
             }
+            if (data.ImmortalTier > 0)
+                sb.Append("<color=#ff7de0>★" + data.ImmortalTier + "단계부터 보스가 죽지 않아요. 피해량이 끝없이 쌓여 랭킹 점수가 돼요</color>");
             tiersText.text = sb.ToString();
 
             SetButton(enterImage, raid.CheckEnter() == null, Ready);

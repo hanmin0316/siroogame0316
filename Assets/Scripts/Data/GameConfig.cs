@@ -63,7 +63,8 @@ namespace IdleGacha.Data
                 // 던전이 생기기 전에 만든 에셋이면 빠진 던전만 기본값으로 채웁니다.
                 bool needDaily = config.dailyDungeons == null || !config.dailyDungeons.IsValid();
                 bool needWeekend = config.weekendDungeons == null || !config.weekendDungeons.IsValid();
-                bool needRaid = config.raid == null || !config.raid.IsValid();
+                bool needRaid = config.raid == null || !config.raid.IsValid()
+                                || config.raid.version < RaidData.CurrentVersion; // 단계·보상이 바뀌기 전 에셋
                 bool needShop = config.shop == null || !config.shop.IsValid();
                 bool needEquipment = config.equipment == null || !config.equipment.IsValid();
                 bool needGachaEquipment = config.gachaEquipment == null || !config.gachaEquipment.IsValid();

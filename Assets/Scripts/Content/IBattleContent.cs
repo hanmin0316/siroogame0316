@@ -35,6 +35,8 @@ namespace IdleGacha.Content
         public double gold;
         public float sizeScale;
         public bool isBoss;
+        /// <summary>죽지 않는 몬스터 (레이드 불사 보스). 체력바가 다 깎이면 다시 차요.</summary>
+        public bool immortal;
     }
 
     /// <summary>앞으로 추가할 컨텐츠 종류. UI 탭과 저장 데이터에서 같이 씁니다.</summary>

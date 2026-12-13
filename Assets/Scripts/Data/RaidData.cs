@@ -33,6 +33,11 @@ namespace IdleGacha.Data
     [CreateAssetMenu(fileName = "Raid", menuName = "IdleGacha/Raid")]
     public class RaidData : ScriptableObject
     {
+        /// <summary>기본값이 바뀔 때 올려요. 예전 버전으로 만든 에셋은 새 기본값으로 바꿔 써요.</summary>
+        public const int CurrentVersion = 2;
+        [Tooltip("데이터 버전. CurrentVersion 보다 낮으면 실행할 때 새 기본값을 써요 (직접 고친 에셋을 쓰려면 이 값을 CurrentVersion 으로)")]
+        public int version; // 예전 에셋에는 이 칸이 없어서 0 으로 읽혀요
+
         public string id = "raid";
         public string displayName = "레이드";
         public Color themeColor = new Color(0.85f, 0.35f, 1f);
@@ -49,7 +54,10 @@ namespace IdleGacha.Data
         public MonsterData boss;
         [Tooltip("보스 공격력 = 보스 기본 공격력 x 최고 스테이지 공격 배율 x 이 값")]
         [Min(0.1f)] public float bossAttackMultiplier = 1.5f;
-        [Tooltip("보스 체력 = 마지막 보상 단계 피해량 x 이 값 (보통은 시간 안에 못 잡을 만큼 크게)")]
+        [Tooltip("이 단계에 도달하면 보스가 더 이상 죽지 않아요 (불사). 보스 체력 = 이 단계 피해량.\n"
+                 + "그 뒤로는 시간이 끝나거나 파티가 쓰러질 때까지 피해량이 끝없이 쌓여 랭킹 점수가 돼요. 0이면 끔")]
+        [Min(0)] public int immortalFromTier = 10;
+        [Tooltip("불사를 끈 경우(immortalFromTier = 0)에만: 보스 체력 = 마지막 보상 단계 피해량 x 이 값")]
         [Min(1f)] public float bossHpOverTopTier = 1.5f;
         public float bossSizeMultiplier = 2.4f;
 
@@ -94,7 +102,19 @@ namespace IdleGacha.Data
         /// <summary>단계(1부터)의 보상. 0이면 null.</summary>
         public RaidRewardTier Reward(int tier) => tier >= 1 && tier <= tiers.Count ? tiers[tier - 1] : null;
 
-        public double BossHp => tiers.Count == 0 ? 1000 : tiers[tiers.Count - 1].damage * bossHpOverTopTier;
+        /// <summary>보스가 불사가 되는 단계 (1부터). 0이면 불사 없음.</summary>
+        public int ImmortalTier => immortalFromTier >= 1 && immortalFromTier <= tiers.Count ? immortalFromTier : 0;
+
+        /// <summary>불사가 켜져 있으면 불사 단계 피해량 = 보스 체력 (체력바가 그 단계까지의 진행도).</summary>
+        public double BossHp
+        {
+            get
+            {
+                if (tiers.Count == 0) return 1000;
+                if (ImmortalTier > 0) return tiers[ImmortalTier - 1].damage;
+                return tiers[tiers.Count - 1].damage * bossHpOverTopTier;
+            }
+        }
 
         public bool IsValid() => boss != null && tiers != null && tiers.Count > 0 && !string.IsNullOrEmpty(materialId);
     }

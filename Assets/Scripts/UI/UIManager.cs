@@ -101,6 +101,8 @@ namespace IdleGacha.UI
                 waveText.supportRichText = true;
                 waveText.text = "레이드  남은 <color=#ffd84d>" + Mathf.CeilToInt(game.Battle.TimeLeft) + "초</color>"
                                 + "  ·  피해량 " + NumberFormat.Short(damage) + " (" + (tier > 0 ? tier + "단계" : "단계 전") + ")";
+                int immortalTier = game.Raid.Raid.ImmortalTier;
+                if (immortalTier > 0 && tier >= immortalTier) waveText.text += "  <color=#ff7de0>불사! 피해량 무한 누적</color>";
             }
             else if (raidHudActive)
             {

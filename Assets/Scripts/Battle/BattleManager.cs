@@ -206,6 +206,8 @@ namespace IdleGacha.Battle
             unit.attackRange = data.attackRange * Mathf.Max(1f, spawn.sizeScale * 0.7f);
             unit.moveSpeed = data.moveSpeed;
             unit.isBoss = spawn.isBoss;
+            unit.immortal = spawn.immortal;
+            unit.immortalBreaks = 0;
             unit.motion = unit.attackRange >= 2f ? AttackMotion.Magic : AttackMotion.Melee;
             unit.attackRange = ScaledRange(unit.attackRange);
             unit.goldReward = spawn.gold;
