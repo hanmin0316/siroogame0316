@@ -334,11 +334,18 @@ namespace IdleGacha.Battle
                 if (ranged)
                 {
                     Color c = heal ? new Color(0.5f, 1f, 0.5f) : projectileColor;
+                    // 영웅 평타는 직업마다 달라요: 성직자 = 성광 빛살, 마법사 = 비전 불꽃 구슬
                     var style = heal ? ProjectileStyle.Heal
                         : m == AttackMotion.Bow ? ProjectileStyle.Arrow
+                        : team == Team.Hero && isHealer ? ProjectileStyle.Holy
+                        : team == Team.Hero && m == AttackMotion.Magic ? ProjectileStyle.Arcane
                         : ProjectileStyle.Magic;
                     Vector3 from = animator != null ? animator.MuzzlePosition : transform.position;
-                    float speed = heal ? 7f : (style == ProjectileStyle.Arrow ? 12f : 9f);
+                    float speed = heal ? 7f
+                        : style == ProjectileStyle.Arrow ? 12f
+                        : style == ProjectileStyle.Holy ? 11f   // 빛살은 빠르게 쭉
+                        : style == ProjectileStyle.Arcane ? 8f  // 불꽃 구슬은 조금 묵직하게
+                        : 9f;
                     if (crit) speed *= 1.4f;
                     Projectile.Spawn(from, target, c, speed, hit, style, crit);
                 }
