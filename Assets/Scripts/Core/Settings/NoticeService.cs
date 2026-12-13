@@ -55,7 +55,13 @@ namespace IdleGacha.Core
             {
                 Debug.LogWarning("[Notice] 공지 파일을 읽지 못했어요: " + e.Message);
             }
-            // 중요한 공지 먼저, 그다음 최신 날짜 먼저
+            return Sorted(result);
+        }
+
+        /// <summary>중요한 공지 먼저, 그다음 최신 날짜 먼저.</summary>
+        public static List<Notice> Sorted(List<Notice> result)
+        {
+            result.RemoveAll(n => n == null);
             result.Sort((a, b) =>
             {
                 if (a.important != b.important) return a.important ? -1 : 1;

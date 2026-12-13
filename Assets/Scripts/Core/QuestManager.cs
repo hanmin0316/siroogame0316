@@ -178,7 +178,7 @@ namespace IdleGacha.Core
                 return false;
             }
             Save.questClaimed.Add(q.id);
-            string text = Grant(q.rewards);
+            string text = Grant(q.rewards, QuestSource(q.period));
             game.SaveNow();
             game.UI.Toast(q.displayName + " 완료!\n" + text, Theme.StarYellow);
             Changed?.Invoke();
@@ -207,7 +207,7 @@ namespace IdleGacha.Core
                 game.UI.Toast("받을 보상이 없어요", Color.white);
                 return 0;
             }
-            string text = Grant(rewards);
+            string text = Grant(rewards, QuestSource(period));
             game.SaveNow();
             game.UI.Toast("퀘스트 " + count + "개 보상!\n" + text, Theme.StarYellow);
             Changed?.Invoke();
@@ -255,7 +255,7 @@ namespace IdleGacha.Core
             int day = AttendanceToday;
             Save.attendanceDay = day;
             Save.attendanceDate = GameClock.DateKey();
-            string text = Grant(Table.attendance[day - 1].rewards);
+            string text = Grant(Table.attendance[day - 1].rewards, "attendance");
             game.SaveNow();
             game.UI.Toast("출석 " + day + "일째!\n" + text, Theme.StarYellow);
             Changed?.Invoke();
@@ -264,7 +264,18 @@ namespace IdleGacha.Core
 
         // ---------- 보상 ----------
 
-        string Grant(List<QuestReward> rewards)
+        /// <summary>서버 다이아 지갑이 기간 한도를 셀 때 쓰는 이름.</summary>
+        static string QuestSource(QuestPeriod period)
+        {
+            switch (period)
+            {
+                case QuestPeriod.Weekly: return "quest_weekly";
+                case QuestPeriod.Monthly: return "quest_monthly";
+                default: return "quest_daily";
+            }
+        }
+
+        string Grant(List<QuestReward> rewards, string diamondSource)
         {
             // 같은 종류는 합쳐서 한 줄로 보여 줘요
             double gold = 0;
@@ -292,7 +303,7 @@ namespace IdleGacha.Core
             }
             if (diamonds > 0)
             {
-                game.AddDiamonds(diamonds);
+                game.Backend.Wallet.Earn(diamondSource, diamonds);
                 if (sb.Length > 0) sb.Append("  ");
                 sb.Append("다이아 +").Append(diamonds);
             }

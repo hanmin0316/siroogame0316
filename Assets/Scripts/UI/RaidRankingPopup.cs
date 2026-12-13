@@ -101,7 +101,11 @@ namespace IdleGacha.UI
             List<RaidRankEntry> board = showPrev ? raid.ClaimableBoard() : raid.CurrentBoard();
             int myRank = RaidManager.MyRank(board);
 
-            if (showPrev)
+            if (!raid.BoardReady(showPrev))
+            {
+                statusText.text = "<b>순위를 불러오는 중이에요...</b>\n인터넷이 연결돼 있어야 순위가 보여요";
+            }
+            else if (showPrev)
             {
                 statusText.text = "<b>지난 시즌 최종 순위</b>\n보상을 받으면 이번 시즌 순위가 보여요";
             }
@@ -133,7 +137,7 @@ namespace IdleGacha.UI
             }
             boardText.text = sb.ToString();
 
-            var rewards = new StringBuilder("<b>순위 보상</b>  (총 " + board.Count + "명)\n");
+            var rewards = new StringBuilder("<b>순위 보상</b>  (총 " + raid.PlayerCount(board, showPrev) + "명)\n");
             int prevMax = 0;
             foreach (var r in data.rankRewards)
             {

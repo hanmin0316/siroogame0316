@@ -484,12 +484,12 @@ namespace IdleGacha.UI
                 return;
             }
             pendingBuyId = null;
-            string reason = eq.SelectLook(h, option);
-            if (reason != null)
+            eq.SelectLook(h, option, reason =>
             {
-                game.UI.Toast(reason, new Color(1f, 0.6f, 0.6f));
+                if (this == null) return; // 기다리는 사이 창을 닫았어요
+                if (reason != null) game.UI.Toast(reason, new Color(1f, 0.6f, 0.6f));
                 BuildContent();
-            }
+            });
         }
 
         void SetLookSlot(LookSlot slot)

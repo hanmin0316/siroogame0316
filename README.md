@@ -33,10 +33,8 @@
     숫자를 글자처럼(sh1t, 6M), 비슷하게 생긴 외국 글자, 전각 문자(ＧＭ), 영어 글자 늘이기(fuuuck).
   - 금지어 목록은 **`Assets/Resources/Nickname/nickname_rules.txt`** 글자 파일이에요. 코드를 안 고쳐도 단어를 더하거나 뺄 수 있어요
     (파일 맨 위에 쓰는 법이 있어요). 괜찮은 말이 잘못 막히면 `[allow]` 칸에 넣으면 돼요 (예: 시바견, 성기사).
-  - ⚠️ **중복확인은 아직 이 폰 안에서만** 돼요. 다른 사람과 겹치는지는 모든 사람의 닉네임을 가진 **서버**만 알 수 있어요.
-    지금은 시험용으로 `[taken]` 칸에 적은 이름(용사, 기사, 방치왕 …)을 "이미 있는 이름" 으로 쳐요.
-    서버가 생기면 `INicknameService` 를 서버 버전으로 만들어 `GameManager` 에서 바꿔 끼우면 돼요 (해야 할 일은 `NicknameService.cs` 설명에 있어요).
-    서버도 같은 금지어 검사를 꼭 다시 해야 해요.
+  - 중복확인: 서버 모드(`ugs`)에서는 **게임 전체**에서 확인해요 (Cloud Code `nickname-check` / `nickname-register`). 이름을 바꾸면 예전 이름은 다른 사람이 쓸 수 있게 풀려요.
+    서버 없이(`local`) 돌리면 이 폰 안에서만, 시험용 `[taken]` 칸의 이름(용사, 기사, 방치왕 …)을 "이미 있는 이름" 으로 쳐요. → [게임 서버 연결하기](docs/SERVER_SETUP.md)
   - 레이드 랭킹에 "나" 대신 내 닉네임이 나와요.
 - **첫 플레이 튜토리얼**: 닉네임을 정하면 바로 시작해요. 화면을 어둡게 하고 설명할 버튼만 노랗게 빛내면서, 성직자가 말풍선으로 짧게 알려 줘요.
   - 순서: 자동 사냥 → 골드·방치 보상 → 프로필 → 무기 강화(접혀 있으면 [강화 열기] 부터) → 장비·스킬 → 장비/스킬 소환 → 요일 던전 → 주말 던전 → 레이드 → 상점 → 출석·퀘스트 → 설정 → 사냥 탭.
@@ -73,8 +71,7 @@
   - **주간 랭킹**: 월~토요일이 한 시즌이에요. 한 주 동안 준 피해량을 모두 더한 점수로 순위를 매겨요.
     **일요일은 정산일**이라 레이드는 쉬고, 순위가 확정되고, 레이드 창의 **랭킹** 버튼에서 순위 보상을 받아요 (1위 / 2~3위 / 4~10위 / 11~20위 / 21~30위).
     일요일에 못 받았으면 다음 주에 "지난 시즌 보상"으로 받을 수 있어요.
-  - ⚠️ 아직 서버가 없어서 랭킹의 다른 참가자 29명은 **가상의 경쟁자**예요. 진짜 다른 사람과 겨루려면 서버(Firebase, PlayFab 등)가 필요하고,
-    그때는 `IRaidRanking` 을 서버 버전으로 바꿔 끼우면 돼요.
+  - 서버 모드(`ugs`)에서는 **진짜 플레이어 주간 순위**(UGS 리더보드 `raid_weekly`, 상위 50명 + 내 순위)예요. 서버 없이(`local`) 돌리면 다른 참가자 29명은 **가상의 경쟁자**예요.
 - **2배속**: 상점의 **2배속 영구 이용권 (5,900원)** 을 사야 쓸 수 있어요. 사기 전에는 전투 화면 오른쪽 위 버튼이 회색 **2배속 잠김** 이고, 누르면 상점으로 안내해요.
   - 이용권을 사면 버튼이 **1배속 / 2배속** 토글로 바뀌어요. 사냥·요일 던전·주말 던전·레이드 모두에 적용되고, 껐다 켜도 기억해요.
   - ⚠️ 아직 진짜 결제가 없어요. **에디터와 개발용 빌드**에서는 "테스트 구매" 로 돈 없이 바로 받아지고, 정식 빌드에서는 "결제 준비 중" 으로 나와요.
@@ -139,7 +136,8 @@
   - 같은 걸 또 뽑으면 **별(★)이 하나 올라** 보유 효과가 커져요 (별 하나마다 +50%, 최대 ★5 = 3배). ★5 뒤에는 재료로 바뀌어요 (장비는 무기 돌파 재료, 스킬은 스킬북: 하급 1 · 중급 2 · 상급 5 · 최상급 10 · 신화 30개).
   - **확률표** 탭에 레벨 1~10 확률표(지금 레벨은 노란 줄)와 천장 규칙이 나와요. 데이터 숫자에서 바로 그리기 때문에 숫자를 바꾸면 공개 확률도 같이 바뀌어요 (한국 확률 공개 의무 대비).
   - 영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 칸 강화·스킬 레벨 %) x (1 + 소환 보유 효과 % + 장착 효과 % + 세트 효과 %).
-  - ⚠️ 지금은 폰 안에서 뽑아요. 출시 전에는 뽑기와 천장 기록을 서버에서 해야 조작을 막을 수 있어요.
+  - 서버 모드(`ugs`)에서는 **서버가 확률을 굴리고** 천장·누적 횟수·최근 300번 소환 기록을 서버에 보관해요 (Cloud Code `gacha-summon`). 다이아는 결과를 받은 뒤에 빠져요.
+    확률·아이템을 바꾸면 **IdleGacha > 서버 > 소환표·경제표를 서버 스크립트에 넣기** 후 다시 Deploy 해야 해요. 서버 모드에서는 다이아도 서버 지갑에서 빠져요.
 - **장비 창**: 아래 **장비** 탭(분홍색)에서 열려요. (소환 장비가 생기면서 칸이 직업별 6~7칸으로 늘었어요. 아래 소환 설명을 보세요.) 캐릭터 디자인 시트 모양이에요.
   - 위쪽에서 **기사 · 성직자 · 마법사 · 궁수** 를 골라요.
   - 가운데 카드: 리본 제목과 역할, 왼쪽 **무기 2칸**, 가운데 캐릭터, 오른쪽 **장비 2칸** 과 **스킬 2개**. 칸을 누르면 아래 탭이 그쪽으로 바뀌어요.
@@ -159,6 +157,14 @@
   - 소리는 `Assets/Resources/Audio/SFX` 에 있고 `python3 Art_Source/Audio/make_sfx.py` 로 다시 만들 수 있어요. 스킬 소리 파일 이름은 스킬 id 와 같아요 (예: `knight_skill1.ogg`). 새 스킬을 추가하면 같은 이름으로 파일만 넣으면 돼요.
   - 평타 맞는 소리(`hit`)·치명타(`crit`)는 무료(CC0) [Kenney Impact Sounds](https://kenney.nl/assets/impact-sounds) 의 실제 녹음 타격음에 중저음을 겹쳐 만들어요. 폰 스피커에서 쇳소리처럼 높게 들리지 않도록 4kHz 위는 깎고 250~1500Hz 쪽을 살렸어요. 원본은 `Art_Source/Audio/kenney`. 칼·활·마법 휘두르는 소리도 같이 낮췄어요.
 - 진행 상황은 **5분마다** 자동 저장돼요. 소환·강화·구매·스테이지 클리어 때와 앱을 내리거나 끌 때는 바로 저장해요.
+
+## 게임 서버 (Unity Gaming Services)
+
+저장 백업, **다이아 지갑(잔액을 서버가 관리, 저장 파일을 고쳐도 복사 안 됨)**, 소환, 레이드 랭킹, 닉네임 중복확인, 쿠폰, 공지, 서버 시각을 서버로 옮길 수 있어요.
+설정 > **계정 연동** 에서 구글·애플 계정을 붙이면 기기를 바꿔도 이어 해요 (플러그인 설치 필요).
+`Assets/Resources/Settings/backend.json` 의 `mode` 가 `local` 이면 지금처럼 서버 없이, `ugs` + `projectId` 를 넣으면 서버를 써요.
+처음 설정하는 순서와 아직 안 된 것은 **[docs/SERVER_SETUP.md](docs/SERVER_SETUP.md)** 에 있어요.
+서버 스크립트는 `Assets/CloudCode/*.js` (공지·쿠폰 목록도 여기), 로직 테스트는 `node Server/tests/run-tests.js`.
 
 ## 실행 방법 (처음 하시는 분용)
 
@@ -243,12 +249,13 @@
 
 ```
 Assets/Scripts
-├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악·효과음), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 지금은 가상 경쟁자), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
+├─ Core      GameManager(재화·강화·스테이지·저장·방치보상), AudioManager(배경음악·효과음), EquipmentManager(장비 창: 꾸미기·장비 강화·스킬·전투력), DailyDungeonManager / WeekendDungeonManager(던전 입장 횟수·보상·다이아 한도), RaidManager(레이드 주간 횟수·보상·시즌), ShopManager(상점 가격·하루 구매 제한·구매), RaidRanking(주간 랭킹, 로컬은 가상 경쟁자), Backend(GameBackend: 로컬/서버 바꿔 끼우기, UgsClient: UGS 로그인·계정 연동·Cloud Code 호출, DiamondWallet: 다이아 지갑, AccountService/ExternalLogins: 구글·애플 연동, 서버용 저장·소환·랭킹·닉네임·쿠폰·공지), GameClock(오늘 요일·테스트 요일), Bootstrap, SaveSystem, 도형/폰트 도우미
 ├─ Data      ScriptableObject 데이터: HeroData, MonsterData, StageTable, WeaponData, DailyDungeonData/Table, WeekendDungeonData/Table, RaidData, ShopTable/ShopProduct(상점 상품), EquipmentTable(장비 창: 영웅 소개·의상·장비·스킬), GameConfig(배속 포함), DefaultData(기본값)
 ├─ Content   IBattleContent(컨텐츠 규칙 인터페이스), StageContent(기본 사냥), DailyDungeonContent(요일 던전), WeekendDungeonContent(주말 던전), RaidContent(레이드, 제한 시간)
 ├─ Battle    BattleManager(웨이브 진행), Unit(자동 이동·공격·회복), Projectile, DamagePopup
 ├─ UI        UIManager(화면 전체), DailyDungeonPopup(요일 던전 창), WeekendDungeonPopup(주말 던전 창), RaidPopup / RaidRankingPopup(레이드·랭킹 창), ShopPopup(상점 창), EquipmentPopup(장비 창), 배속 버튼, UIFactory(코드로 UI 만들기)
-└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점, 테스트 장비)
+└─ Editor    IdleGacha 메뉴(기본 데이터 만들기, 저장 초기화, 테스트 요일, 테스트 레이드, 테스트 상점, 테스트 장비, 서버: 소환표·경제표 내보내기)
+Assets/CloudCode   서버(UGS Cloud Code) 스크립트 11개: 다이아 지갑, 저장 백업·받기, 소환, 랭킹 2개, 닉네임 2개, 쿠폰, 공지, 서버 시각
 ```
 
 ### 다음 컨텐츠를 붙이는 방법

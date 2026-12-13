@@ -468,10 +468,15 @@ namespace IdleGacha.UI
         void DoSummon(int count)
         {
             if (resultLayer != null) return; // 결과 화면이 떠 있는 동안은 무시
+            if (gacha.IsSummoning) return; // 서버 응답을 기다리는 중
             var t = Table;
-            var results = gacha.Summon(t, count);
-            if (results == null) return; // 다이아 부족 등 (토스트로 알려 줘요)
-            ShowResults(t, results, count);
+            gacha.Summon(t, count, results =>
+            {
+                if (this == null) return;              // 기다리는 사이 창을 닫았어요 (결과는 도감에 들어갔어요)
+                if (results == null) return;           // 다이아 부족, 서버 실패 등 (토스트로 알려 줘요)
+                if (resultLayer != null) return;
+                ShowResults(t, results, count);
+            });
         }
 
         void ShowResults(GachaTable t, List<GachaPull> results, int count)
