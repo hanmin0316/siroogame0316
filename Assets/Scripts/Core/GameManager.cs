@@ -33,6 +33,9 @@ namespace IdleGacha.Core
         public QuestManager Quests { get; private set; }
         public AudioManager Audio { get; private set; }
         /// <summary>닉네임 중복확인·등록. 지금은 서버가 없어서 기기 안에서만 확인해요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
+        /// <summary>서버가 필요한 기능 (저장 백업, 소환, 랭킹, 닉네임, 쿠폰, 공지). 로컬 또는 UGS.</summary>
+        public GameBackend Backend { get; private set; }
+
         public INicknameService Nicknames { get; private set; }
         /// <summary>공지사항. 지금은 게임 안 파일에서 읽어요 (서버가 생기면 서버 버전으로 바꿔 끼워요).</summary>
         public INoticeService Notices { get; private set; }
@@ -92,6 +95,7 @@ namespace IdleGacha.Core
             GameClock.InitFromSave(Save.lastSaveUtcTicks); // 폰 시계 대신 마지막 저장 시각에서 시작 (시계 조작 방지)
             GameClock.Synced += OnClockSynced;
             timeSync = gameObject.AddComponent<TimeSync>(); // 인터넷에서 진짜 시각 받기
+            Backend = GameBackend.Create(this, gameObject); // 로컬 또는 서버 (Resources/Settings/backend.json)
             DailyDungeon = new DailyDungeonManager(this);
             WeekendDungeon = new WeekendDungeonManager(this);
             Raid = new RaidManager(this);
@@ -100,9 +104,9 @@ namespace IdleGacha.Core
             Gacha = new GachaManager(this);
             Growth = new HeroGrowthManager(this);
             Quests = new QuestManager(this);
-            Nicknames = new LocalNicknameService(NicknameRules.Load());
-            Notices = new LocalNoticeService();
-            Coupons = new LocalCouponService(this);
+            Nicknames = Backend.Nicknames;
+            Notices = Backend.Notices;
+            Coupons = Backend.Coupons;
             Push = new LocalPushNotificationService();
             if (!Loc.SetLanguage(Save.language)) Save.language = Loc.DefaultLanguage;
             Push.Apply(Save.pushEnabled);
@@ -137,6 +141,7 @@ namespace IdleGacha.Core
         {
             autoSaveTimer += Time.unscaledDeltaTime;
             if (autoSaveTimer >= AutoSaveInterval) SaveNow();
+            if (Backend != null) Backend.CloudSave.Tick(Time.unscaledDeltaTime); // 서버 백업 (몰아서 1분에 한 번)
 
             // 앱을 켜 둔 채 0시가 지나면 퀘스트를 새로 시작해요 (몇 초에 한 번만 확인)
             questCheckTimer += Time.unscaledDeltaTime;
@@ -153,6 +158,7 @@ namespace IdleGacha.Core
             {
                 if (offlinePending) offlineActiveSeconds += Realtime - offlineAnchorRealtime;
                 SaveNow();
+                Backend.CloudSave.FlushNow(); // 앱을 내릴 때 서버에도 바로 올려요
                 GameClock.MarkUnsynced(); // 내려가 있는 동안 폰 시계가 바뀔 수 있으니 돌아오면 다시 받아요
             }
             else
@@ -173,7 +179,9 @@ namespace IdleGacha.Core
         public void SaveNow()
         {
             autoSaveTimer = 0f;
-            if (Save != null) SaveSystem.Save(Save);
+            if (Save == null) return;
+            SaveSystem.Save(Save);
+            if (Backend != null) Backend.CloudSave.MarkDirty();
         }
 
         /// <summary>재화를 직접 바꾼 뒤 화면을 갱신할 때.</summary>

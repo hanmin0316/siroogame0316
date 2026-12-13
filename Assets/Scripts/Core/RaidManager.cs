@@ -25,8 +25,8 @@ namespace IdleGacha.Core
         public RaidManager(GameManager game)
         {
             this.game = game;
-            // 서버가 생기면 여기만 서버용 랭킹으로 바꾸면 돼요.
-            ranking = new LocalRaidRanking(game.Config.raid.rankingRivals);
+            // 로컬(가상 경쟁자) / 서버(UGS) 랭킹은 GameBackend 가 설정(backend.json)에 맞춰 골라 줘요.
+            ranking = game.Backend.Ranking;
         }
 
         public RaidData Raid => game.Config.raid;
@@ -163,6 +163,21 @@ namespace IdleGacha.Core
             return board;
         }
 
+        /// <summary>순위표를 받아 왔는지 (서버 랭킹은 처음 열 때 잠깐 걸려요).</summary>
+        public bool BoardReady(bool previousSeason)
+        {
+            string season = previousSeason ? ClaimableSeason : Save.raidWeek;
+            return season == null || ranking.HasBoard(season);
+        }
+
+        /// <summary>참가 인원 (서버 랭킹은 전체 인원, 가상 랭킹은 순위표 줄 수).</summary>
+        public int PlayerCount(List<RaidRankEntry> board, bool previousSeason)
+        {
+            string season = previousSeason ? ClaimableSeason : Save.raidWeek;
+            int total = season != null ? ranking.TotalPlayers(season) : 0;
+            return Mathf.Max(total, board != null ? board.Count : 0);
+        }
+
         public static int MyRank(List<RaidRankEntry> board)
         {
             foreach (var e in board) if (e.isMe) return e.rank;
@@ -202,6 +217,12 @@ namespace IdleGacha.Core
             {
                 game.UI.Toast(IsSettlementDay ? "받을 랭킹 보상이 없어요 (이번 주 기록이 없음)" : "랭킹 보상은 일요일 정산 때 받을 수 있어요",
                     new Color(1f, 0.6f, 0.6f));
+                return false;
+            }
+            if (!ranking.HasBoard(season))
+            {
+                game.UI.Toast("순위를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요", new Color(1f, 0.6f, 0.6f));
+                ClaimableBoard(); // 아직 안 받았으면 받기 시작
                 return false;
             }
             var board = ClaimableBoard();
@@ -337,6 +358,7 @@ namespace IdleGacha.Core
         {
             UseEntry();
             Save.raidSeasonScore += damage;
+            ranking.SubmitScore(Save.raidWeek, Save.raidSeasonScore);
             int tier = Raid.TierFor(damage);
             var reward = Raid.Reward(tier);
             string text = title + "  피해량 " + NumberFormat.Short(damage) + " (" + tier + "단계)";
@@ -384,6 +406,7 @@ namespace IdleGacha.Core
         {
             ResetIfNewWeek();
             Save.raidSeasonScore += amount;
+            ranking.SubmitScore(Save.raidWeek, Save.raidSeasonScore);
             game.SaveNow();
             Changed?.Invoke();
         }

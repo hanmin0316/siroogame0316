@@ -15,7 +15,7 @@ namespace IdleGacha.Core
     /// <summary>
     /// 레이드 주간 랭킹을 가져오는 곳.
     /// 지금은 서버가 없어서 <see cref="LocalRaidRanking"/> 이 가상의 경쟁자를 만들어 순위를 보여 줘요.
-    /// 나중에 서버(Firebase, PlayFab 등)가 생기면 이 인터페이스를 서버 버전으로 하나 더 만들어 바꿔 끼우면 됩니다.
+    /// 서버 버전은 <see cref="UgsRaidRanking"/> (Unity Gaming Services) 이고, GameBackend 가 설정에 맞춰 골라 끼워요.
     /// </summary>
     public interface IRaidRanking
     {
@@ -24,6 +24,15 @@ namespace IdleGacha.Core
         /// <param name="baseline">경쟁자 점수의 기준값 (내 전투력으로 추정한 한 주 피해량)</param>
         /// <param name="progress">시즌 진행도 0~1 (월요일 0시=0, 토요일 24시=1)</param>
         List<RaidRankEntry> GetBoard(string seasonKey, double myScore, double baseline, float progress);
+
+        /// <summary>그 시즌 순위표를 받아 왔는지. 서버 버전은 처음 받기 전까지 false (그동안 보상 받기를 막아요).</summary>
+        bool HasBoard(string seasonKey);
+
+        /// <summary>그 시즌에 참가한 사람 수 (모르면 0 → 순위표 줄 수로 대신해요).</summary>
+        int TotalPlayers(string seasonKey);
+
+        /// <summary>내 이번 시즌 누적 점수를 올려요 (레이드를 끝낼 때마다).</summary>
+        void SubmitScore(string seasonKey, double score);
     }
 
     /// <summary>
@@ -41,6 +50,12 @@ namespace IdleGacha.Core
         {
             this.rivalCount = Math.Max(1, rivalCount);
         }
+
+        public bool HasBoard(string seasonKey) => true;
+
+        public int TotalPlayers(string seasonKey) => 0;
+
+        public void SubmitScore(string seasonKey, double score) { }
 
         public List<RaidRankEntry> GetBoard(string seasonKey, double myScore, double baseline, float progress)
         {

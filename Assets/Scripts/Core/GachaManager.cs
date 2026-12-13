@@ -23,7 +23,8 @@ namespace IdleGacha.Core
     ///               스킬은 뽑으면 Lv.1, 골드 + 스킬북으로 레벨업 → 장착 효과 x (1 + (레벨-1) x 0.2)
     ///   세트 효과 = 같은 직업·같은 등급 장비(시트 한 줄)를 여러 개 끼우면 (2·3·4·5세트)
     ///   영웅 공격력 = 기본 x 무기 강화 배율 x (1 + 장비 창 강화·스킬 레벨 %) x (1 + 소환 보유·장착 효과 %)
-    /// ⚠️ 지금은 기기 안에서 뽑아요. 출시 전에는 서버에서 뽑고 기록해야 조작을 막을 수 있어요 (기획안 구현 원칙).
+    /// 확률은 IGachaService 가 굴려요: 로컬(폰 안) 또는 서버(UGS Cloud Code gacha-summon, 천장·기록을 서버가 관리).
+    /// ⚠️ 서버 소환이어도 다이아는 아직 폰 저장 값이에요. 재화까지 서버가 관리하는 건 다음 단계예요.
     /// </summary>
     public class GachaManager
     {
@@ -99,45 +100,81 @@ namespace IdleGacha.Core
             return null;
         }
 
-        /// <summary>count 번 소환해요 (1 또는 10). 못 하면 null 과 함께 토스트로 이유를 보여 줘요.</summary>
-        public List<GachaPull> Summon(GachaTable t, int count)
+        /// <summary>서버 응답을 기다리는 중인지 (그동안 소환 버튼을 막아요).</summary>
+        public bool IsSummoning { get; private set; }
+
+        /// <summary>
+        /// count 번 소환해요 (1 또는 10). 결과는 done 으로 와요 (서버 소환이면 응답이 온 뒤).
+        /// 못 하면 done(null) 과 함께 토스트로 이유를 보여 줘요.
+        /// 확률은 <see cref="IGachaService"/> (폰 또는 서버) 가 굴리고, 여기서는 결과를 다이아·도감에 반영만 해요.
+        /// 다이아는 결과를 받은 뒤에 빼요 (서버 연결이 실패해도 다이아가 사라지지 않게).
+        /// </summary>
+        public void Summon(GachaTable t, int count, Action<List<GachaPull>> done)
         {
+            if (IsSummoning) { done?.Invoke(null); return; }
             string reason = CheckSummon(t, count);
             if (reason != null)
             {
                 game.UI.Toast(reason, new Color(1f, 0.6f, 0.6f));
-                return null;
+                done?.Invoke(null);
+                return;
             }
 
+            IsSummoning = true;
             int levelBefore = Level(t);
-            long before = TotalPulls(t);
-            Save.diamonds -= Cost(t, count);
-            int pity = Pity(t);
-            var grades = t.rules.RollMany(count, before, ref pity, random.NextDouble);
-            SaveData.Set(Save.gachaPity, t.id, pity);
-            SaveData.Set(Save.gachaPulls, t.id, before + count);
+            game.Backend.Gacha.Roll(t, count, TotalPulls(t), Pity(t), roll =>
+            {
+                IsSummoning = false;
+                if (roll == null || !roll.ok)
+                {
+                    game.UI.Toast(roll != null && !string.IsNullOrEmpty(roll.error) ? roll.error : "소환에 실패했어요", new Color(1f, 0.6f, 0.6f));
+                    done?.Invoke(null);
+                    return;
+                }
+                // 응답을 기다리는 사이 다이아를 다른 데 썼을 수 있어요
+                long cost = Cost(t, count);
+                if (Save.diamonds < cost)
+                {
+                    game.UI.Toast("다이아가 부족해요 (" + NumberFormat.Short(cost) + "개 필요)", new Color(1f, 0.6f, 0.6f));
+                    done?.Invoke(null);
+                    return;
+                }
 
-            var results = new List<GachaPull>();
-            foreach (var grade in grades) results.Add(Grant(t, grade));
-            game.Quests.Report(QuestEvent.Summon, count);
+                Save.diamonds -= cost;
+                SaveData.Set(Save.gachaPity, t.id, roll.pityAfter);
+                SaveData.Set(Save.gachaPulls, t.id, roll.pullsAfter);
 
-            RecalculateBonus();
-            game.Battle.RefreshPartyStats();
-            game.SaveNow();
-            Changed?.Invoke();
-            game.NotifyChanged();
+                var results = new List<GachaPull>();
+                for (int i = 0; i < roll.grades.Count; i++)
+                    results.Add(Grant(t, roll.grades[i], i < roll.itemIds.Count ? roll.itemIds[i] : null));
+                game.Quests.Report(QuestEvent.Summon, count);
 
-            int levelAfter = Level(t);
-            if (levelAfter > levelBefore)
-                game.UI.Toast(t.bannerName + " 레벨 " + levelAfter + " 달성! 좋은 등급이 더 잘 나와요", Theme.StarYellow);
-            return results;
+                RecalculateBonus();
+                game.Battle.RefreshPartyStats();
+                game.SaveNow();
+                Changed?.Invoke();
+                game.NotifyChanged();
+
+                int levelAfter = Level(t);
+                if (levelAfter > levelBefore)
+                    game.UI.Toast(t.bannerName + " 레벨 " + levelAfter + " 달성! 좋은 등급이 더 잘 나와요", Theme.StarYellow);
+                done?.Invoke(results);
+            });
         }
 
-        /// <summary>등급 안에서 아이템을 고르게 하나 골라 도감에 넣어요.</summary>
-        GachaPull Grant(GachaTable t, GachaGrade grade)
+        /// <summary>뽑힌 아이템을 도감에 넣어요. itemId 가 없거나 이 등급에 없는 id 면 등급 안에서 고르게 하나 골라요.</summary>
+        GachaPull Grant(GachaTable t, GachaGrade grade, string itemId)
         {
             var pool = t.ItemsOf(grade);
-            var item = pool[random.Next(pool.Count)];
+            GachaItem item = null;
+            if (!string.IsNullOrEmpty(itemId))
+                foreach (var candidate in pool)
+                    if (candidate.id == itemId) { item = candidate; break; }
+            if (item == null)
+            {
+                if (!string.IsNullOrEmpty(itemId)) Debug.LogWarning("[Gacha] 서버가 보낸 아이템 " + itemId + " 이(가) 게임 소환표에 없어요. 서버 소환표를 다시 올려 주세요.");
+                item = pool[random.Next(pool.Count)];
+            }
             int stars = Stars(item);
             var pull = new GachaPull { item = item, grade = grade, isNew = stars == 0 };
 
