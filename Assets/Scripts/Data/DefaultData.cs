@@ -128,8 +128,10 @@ namespace IdleGacha.Data
         /// <summary>
         /// 레이드 기본값. 기획안: 일정 스테이지(2-1) 도달 후 열림, 제한 시간 동안 준 피해량으로 보상 단계,
         /// 무기 돌파 재료와 다이아 보상. 사용자 요청으로 한 주 2회, 월~토 시즌 + 일요일 랭킹 정산.
-        /// 피해량 단계: 300부터 1.6배씩 10단계 (300, 480, 768 … 약 20.6K).
-        /// 무기 0강 파티가 30초 동안 약 1K 피해 → 3단계쯤, 강화할수록 높은 단계로.
+        /// 피해량 단계: 500부터 1.6배씩 15단계 (500, 800, 1.28K … 10단계 약 34K … 15단계 약 361K).
+        /// 무기 0강 파티가 30초 동안 약 1K 피해 → 2단계쯤, 강화·조합을 맞출수록 높은 단계로.
+        /// 10단계(불사 단계)부터 보스가 죽지 않아 피해량이 끝없이 쌓이고, 그 피해량이 그대로 랭킹 점수가 돼요.
+        /// 보상: 단계마다 다이아 20, 돌파 재료 3씩 늘어요 (15단계 다이아 300 · 재료 45).
         /// </summary>
         public static RaidData CreateRaid()
         {
@@ -139,11 +141,13 @@ namespace IdleGacha.Data
             raid.displayName = "레이드: 심연의 군주";
             raid.themeColor = new Color(0.85f, 0.35f, 1f);
             raid.boss = Monster("abyss_lord", "심연의 군주", new Color(0.55f, 0.20f, 0.75f), 1.0f, 1000, 8, 1.6f, 1.4f, 0.8f, 0);
+            raid.version = RaidData.CurrentVersion;
+            raid.immortalFromTier = 10;
 
-            double damage = 300;
-            for (int tier = 1; tier <= 10; tier++)
+            double damage = 500;
+            for (int tier = 1; tier <= 15; tier++)
             {
-                raid.tiers.Add(new RaidRewardTier { damage = System.Math.Floor(damage), material = tier * 2, diamonds = tier * 10 });
+                raid.tiers.Add(new RaidRewardTier { damage = System.Math.Floor(damage), material = tier * 3, diamonds = tier * 20 });
                 damage *= 1.6;
             }
 

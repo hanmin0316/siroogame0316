@@ -31,6 +31,11 @@ namespace IdleGacha.Battle
         public event Action<Unit, double> Damaged;
 
         public bool IsAlive => hp > 0;
+
+        /// <summary>불사 (레이드 보스): 체력이 바닥나면 다시 가득 차고 죽지 않아요. 준 피해는 넘친 만큼까지 모두 집계돼요.</summary>
+        public bool immortal;
+        /// <summary>불사 상태에서 체력바를 몇 번 다 깎았는지.</summary>
+        public int immortalBreaks;
         public float HpRatio => maxHp <= 0 ? 0f : (float)(hp / maxHp);
 
         BattleManager battle;
@@ -379,8 +384,16 @@ namespace IdleGacha.Battle
             if (team == Team.Hero) AudioManager.Sfx("hurt", 0.5f, 0.1f);
             else if (crit) AudioManager.Sfx("crit", 1f, 0.03f);
             else AudioManager.Sfx("hit", isBoss ? 0.9f : 0.6f, 0.1f);
-            Damaged?.Invoke(this, Math.Min(amount, hp));
+            Damaged?.Invoke(this, immortal ? amount : Math.Min(amount, hp));
             hp -= amount;
+            if (immortal && hp <= 0 && maxHp > 0)
+            {
+                // 죽지 않고 체력바가 다시 차요 (넘친 피해는 다음 줄에서 이어서 깎여요)
+                int loops = (int)Math.Min(1000, Math.Floor(-hp / maxHp) + 1);
+                hp += maxHp * loops;
+                if (hp <= 0) hp = maxHp;
+                immortalBreaks += loops;
+            }
             flashTimer = 0.1f;
             if (animator != null) animator.PlayHit(team == Team.Hero ? -1f : 1f, crit);
             if (crit)

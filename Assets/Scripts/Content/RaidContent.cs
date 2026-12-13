@@ -7,6 +7,8 @@ namespace IdleGacha.Content
     /// <summary>
     /// 레이드 한 판. 보스 1마리와 제한 시간. 시간이 끝나거나, 파티가 쓰러지거나, 보스를 잡으면 끝나고
     /// 그때까지 준 피해량(BattleManager.DamageDealt)으로 보상 단계가 정해져요.
+    /// 불사 단계(기본 10단계)가 켜져 있으면 보스 체력 = 그 단계 피해량이고, 다 깎아도 죽지 않아
+    /// 시간이 끝나거나 파티가 쓰러질 때까지 피해량이 끝없이 쌓여요 (랭킹 점수).
     /// </summary>
     public class RaidContent : IBattleContent, ITimedContent
     {
@@ -38,7 +40,8 @@ namespace IdleGacha.Content
                     attackScale = attackScale,
                     gold = 0, // 보상은 끝날 때 피해량 단계로 한 번에
                     sizeScale = raid.bossSizeMultiplier,
-                    isBoss = true
+                    isBoss = true,
+                    immortal = raid.ImmortalTier > 0
                 }
             };
         }
